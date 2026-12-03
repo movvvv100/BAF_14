@@ -382,7 +382,7 @@ JSON만 출력:
             <h3>구독해 볼 채널</h3>
             ${R.channels.length ? `<div class="chcards" style="grid-template-columns:1fr">${R.channels.map(c=>`<a class="chcard" href="https://www.youtube.com/channel/${encodeURIComponent(c.id)}" target="_blank" rel="noopener"><img src="${esc(c.thumb||'')}" alt=""><div><b>${esc(c.title)}</b><span>${esc(c.desc||'')}</span></div></a>`).join('')}</div>` : '<p class="small">채널을 찾지 못했습니다. 위 검색어로 직접 찾아보세요.</p>'}
           </div>
-          ${R.videos.length?`<div class="panel wide"><h3>오늘 첫 영상으로</h3><div class="grid" style="margin-top:12px">${R.videos.map(v=>`<a class="card" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"><div class="thumb"><img loading="lazy" src="${esc(v.thumb)}" alt="">${v.dur?`<span class="dur">${esc(v.dur)}</span>`:''}</div><div class="meta"><h3 class="title">${esc(v.title)}</h3><div class="sub">${esc(v.channel)} · 조회수 ${views(v.views)}</div></div></a>`).join('')}</div></div>`:''}
+          ${R.videos.length?`<div class="panel wide"><h3>오늘 첫 영상으로</h3><div class="grid" style="margin-top:12px">${R.videos.map(v=>cardHTML(v,{noKind:true})).join('')}</div></div>`:''}
         </div>`;
       const order = CAT_IDS.map((_,i)=>i).sort((i,j)=>(R.target[j]-R.target[i])||(cur[j]-cur[i]));
       const m = Math.max(...R.target, ...cur, 0.01);
