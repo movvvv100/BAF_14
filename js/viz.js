@@ -349,9 +349,9 @@ JSON만 출력:
         const names = (r.channels||[]).slice(0,4);
         const chs = await Promise.all(names.map(q => ytTry('search', {part:'snippet', type:'channel', q, maxResults:1})));
         res.channels = chs.map((s,i) => { const it = s.items?.[0]; return it ? {id:it.id.channelId, title:it.snippet.channelTitle||it.snippet.title, thumb:it.snippet.thumbnails?.default?.url, desc:(it.snippet.description||'').slice(0,80), asked:names[i]} : null; }).filter(Boolean);
-        const vs = await Promise.all(res.searches.slice(0,2).map(q => ytTry('search', {part:'snippet', type:'video', q, maxResults:4, regionCode:'KR', relevanceLanguage:'ko', safeSearch:'moderate'})));
+        const vs = await Promise.all(res.searches.slice(0,2).map(q => ytTry('search', {part:'snippet', type:'video', q, maxResults:8, videoDuration:'medium', regionCode:'KR', relevanceLanguage:'ko', safeSearch:'moderate'})));
         const vids = vs.flatMap(s => (s.items||[]).map(i=>i.id?.videoId)).filter(Boolean);
-        if (vids.length){ const V = await videoDetails([...new Set(vids)]); res.videos = Object.values(V).slice(0,8); }
+        if (vids.length){ const V = await videoDetails([...new Set(vids)]); res.videos = Object.values(V).filter(v => !v.short).slice(0,8); }
         S.restore = S.restore || {}; S.restore[asp] = res; save();
         this.draw(asp, res);
       } catch(e){ console.error(e); $('restoreOut').innerHTML = `<div class="error">${esc(e.message||String(e))}</div>`; }

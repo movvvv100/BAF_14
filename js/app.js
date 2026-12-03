@@ -19,6 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function LOG(text, cls){ if (typeof Stage !== 'undefined') Stage.log(text, cls); }   // 분석 화면에 한 줄 쏟아내기
 function views(n){ n=+n||0; if(n>=1e8) return (n/1e8).toFixed(1).replace(/\.0$/,'')+'억회'; if(n>=1e4) return (n/1e4).toFixed(n>=1e5?0:1).replace(/\.0$/,'')+'만회'; if(n>=1e3) return (n/1e3).toFixed(1).replace(/\.0$/,'')+'천회'; return n+'회'; }
 function ago(iso){ const d=(Date.now()-new Date(iso))/864e5; if(d<1) return Math.max(1,Math.round(d*24))+'시간 전'; if(d<30) return Math.round(d)+'일 전'; if(d<365) return Math.round(d/30)+'개월 전'; return Math.round(d/365)+'년 전'; }
+function secs(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||''); return m ? (+m[1]||0)*3600 + (+m[2]||0)*60 + (+m[3]||0) : 0; }
 function dur(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||''); if(!m) return ''; const h=+m[1]||0, mi=+m[2]||0, s=+m[3]||0; return (h? h+':'+String(mi).padStart(2,'0') : mi)+':'+String(s).padStart(2,'0'); }
 
 /* ───────── API ───────── */
@@ -201,11 +202,16 @@ async function videoDetails(ids){
   const V = {};
   for (let i=0;i<ids.length;i+=50){
     const r = await ytTry('videos', {part:'snippet,statistics,contentDetails', id:ids.slice(i,i+50).join(',')});
-    for (const it of (r.items||[])) V[it.id] = {
+    for (const it of (r.items||[])) {
+    V[it.id] = {
       id:it.id, title:it.snippet.title, channel:it.snippet.channelTitle, desc:(it.snippet.description||'').replace(/\s+/g,' ').slice(0,160),
       thumb:it.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`,
       views:+it.statistics?.viewCount||0, at:it.snippet.publishedAt, dur:dur(it.contentDetails?.duration), cat:+it.snippet.categoryId
     };
+    // 쇼츠 판별: 3분 이하이거나 제목·설명에 #shorts (세로 썸네일이 잘려 보기 싫어서 제외)
+    const v = V[it.id], sec = secs(it.contentDetails?.duration);
+    v.short = it.contentDetails?.duration === 'P0D' || sec <= CONFIG.SHORTS_MAX_SEC || /#shorts?\b/i.test(it.snippet.title + ' ' + (it.snippet.description||''));
+    }
   }
   return V;
 }
@@ -214,25 +220,25 @@ async function buildFeed(A){
   const lang = region==='KR' ? 'ko' : undefined;
   const mine = new Set((A.allChannels||[]).map(norm));
   const P = A.plan, pools = {same:[], other:[], cat:[], foreign:[], rookie:[]};
-  const sp = q => { const o = {part:'snippet', type:'video', q, maxResults:15, regionCode:region, safeSearch:'moderate'}; if(lang) o.relevanceLanguage = lang; return o; };
+  const sp = q => { const o = {part:'snippet', type:'video', q, maxResults:25, regionCode:region, safeSearch:'moderate'}; if(lang) o.relevanceLanguage = lang; return o; };
   const ids = r => (r.items||[]).map(i=>i.id?.videoId||i.id).filter(x=>typeof x==='string');
   const jobs = [];
   P.sameDifferent.forEach(s => jobs.push(ytTry('search', sp(s.q)).then(r => { LOG(`검색 '${s.q}' → 영상 ${ids(r).length}개`); pools.same.push({ids:ids(r), reason:s.reason, tag:s.q}); })));
   P.otherPerspective.forEach(s => jobs.push(ytTry('search', sp(s.q)).then(r => { LOG(`검색 '${s.q}' → 영상 ${ids(r).length}개`); pools.other.push({ids:ids(r), reason:s.reason, tag:s.q}); })));
-  jobs.push(ytTry('search', {...sp(P.rookie.q), order:'date', maxResults:50, publishedAfter:new Date(Date.now()-30*864e5).toISOString()})
+  jobs.push(ytTry('search', {...sp(P.rookie.q), order:'date', maxResults:50, videoDuration:'medium', publishedAfter:new Date(Date.now()-30*864e5).toISOString()})
     .then(r => pools.rookie.push({ids:ids(r), reason:P.rookie.reason, tag:P.rookie.q})));
   let fallback = 0;
   for (const c of missingCats(A)){
     const cnt = A.catCount[c]||0;
     const reason = cnt ? `피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${cnt}개뿐입니다. 다른 사람들은 지금 이걸 많이 봅니다.` : `피드 ${A.n}개 중 '${CATS[c]}' 영상은 하나도 없었습니다. 다른 사람들은 지금 이걸 많이 봅니다.`;
-    jobs.push(yt('videos', {part:'id', chart:'mostPopular', regionCode:region, videoCategoryId:c, maxResults:10})
+    jobs.push(yt('videos', {part:'id', chart:'mostPopular', regionCode:region, videoCategoryId:c, maxResults:30})
       .catch(() => (fallback++ < CONFIG.CAT_SEARCH_FALLBACK)
-        ? ytTry('search', {part:'snippet', type:'video', videoCategoryId:c, regionCode:region, maxResults:10, publishedAfter:new Date(Date.now()-90*864e5).toISOString(), ...(lang?{relevanceLanguage:lang, q:CAT_Q[c]||CATS[c]}:{order:'viewCount'})})
+        ? ytTry('search', {part:'snippet', type:'video', videoCategoryId:c, regionCode:region, maxResults:25, videoDuration:'medium', publishedAfter:new Date(Date.now()-90*864e5).toISOString(), ...(lang?{relevanceLanguage:lang, q:CAT_Q[c]||CATS[c]}:{order:'viewCount'})})
         : {items:[]})
       .then(r => { const l = ids(r); LOG(`사각지대 '${CATS[c]}' 인기 영상 → ${l.length}개`); if (l.length) pools.cat.push({ids:l, reason, tag:CATS[c]}); }));
   }
   for (const rc of shuffle(CONFIG.FOREIGN.filter(r=>r!==region)).slice(0, CONFIG.SETS)){
-    jobs.push(ytTry('videos', {part:'id', chart:'mostPopular', regionCode:rc, maxResults:6}).then(r => {
+    jobs.push(ytTry('videos', {part:'id', chart:'mostPopular', regionCode:rc, maxResults:20}).then(r => {
       const l = ids(r); LOG(`${COUNTRY[rc]} 실시간 인기 → ${l.length}개`); if (l.length) pools.foreign.push({ids:l, tag:COUNTRY[rc],
         reason:`피드의 ${pct(A.mainCountryShare)}%가 ${COUNTRY[region]||region} 영상입니다. 이건 지금 ${COUNTRY[rc]}에서 가장 많이 보는 영상이에요.`});
     }));
@@ -243,7 +249,7 @@ async function buildFeed(A){
   LOG(`영상 상세 정보 ${Object.keys(V).length}개 수신 (조회수·길이·채널)`);
   const used = new Set();
   for (const k in pools) for (const p of pools[k]){
-    p.items = p.ids.map(id=>V[id]).filter(v => v && !mine.has(norm(v.channel)));
+    p.items = p.ids.map(id=>V[id]).filter(v => v && !v.short && !mine.has(norm(v.channel)));
     if (k==='rookie') p.items = p.items.filter(v=>v.views<=CONFIG.ROOKIE_MAX_VIEWS).sort((a,b)=>a.views-b.views);
   }
   const lowIds = new Set(), low = [];
