@@ -21,6 +21,7 @@ const CONFIG = {
   MAX_IMAGES: 16,
   FOREIGN: ['IN','BR','JP','US','MX','FR','DE','ID','TR','EG','VN','TH','GB','ES'],
   ROOKIE_MAX_VIEWS: 2000,
+  SHORTS_MAX_SEC: 180,              // 이 길이(초) 이하 영상은 쇼츠로 보고 추천에서 뺀다
   CAT_SEARCH_FALLBACK: 2
 };
 

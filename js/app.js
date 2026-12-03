@@ -16,8 +16,10 @@ const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Ma
 const norm = s => String(s||'').toLowerCase().replace(/\s+/g,'');
 const pct = x => Math.round(x*100);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+function LOG(text, cls){ if (typeof Stage !== 'undefined') Stage.log(text, cls); }   // 분석 화면에 한 줄 쏟아내기
 function views(n){ n=+n||0; if(n>=1e8) return (n/1e8).toFixed(1).replace(/\.0$/,'')+'억회'; if(n>=1e4) return (n/1e4).toFixed(n>=1e5?0:1).replace(/\.0$/,'')+'만회'; if(n>=1e3) return (n/1e3).toFixed(1).replace(/\.0$/,'')+'천회'; return n+'회'; }
 function ago(iso){ const d=(Date.now()-new Date(iso))/864e5; if(d<1) return Math.max(1,Math.round(d*24))+'시간 전'; if(d<30) return Math.round(d)+'일 전'; if(d<365) return Math.round(d/30)+'개월 전'; return Math.round(d/365)+'년 전'; }
+function secs(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||''); return m ? (+m[1]||0)*3600 + (+m[2]||0)*60 + (+m[3]||0) : 0; }
 function dur(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||''); if(!m) return ''; const h=+m[1]||0, mi=+m[2]||0, s=+m[3]||0; return (h? h+':'+String(mi).padStart(2,'0') : mi)+':'+String(s).padStart(2,'0'); }
 
 /* ───────── API ───────── */
@@ -66,8 +68,13 @@ function fileToJpeg(file){
       const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
+      // 평균 밝기(0~1): 흰 화면이면 높고 다크모드면 낮다
+      const t = document.createElement('canvas'); t.width = 64; t.height = 36;
+      const tc = t.getContext('2d'); tc.drawImage(c, 0, 0, 64, 36);
+      const px = tc.getImageData(0, 0, 64, 36).data; let L = 0;
+      for (let i=0;i<px.length;i+=4) L += (0.2126*px[i] + 0.7152*px[i+1] + 0.0722*px[i+2]) / 255;
       const data = c.toDataURL('image/jpeg', 0.82);
-      res({b64: data.split(',')[1], url: data});
+      res({b64: data.split(',')[1], url: data, w: img.width, h: img.height, lum: L/(px.length/4)});
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽지 못했습니다: '+file.name)); };
     img.src = url;
@@ -125,6 +132,7 @@ async function deepChannels(A){
   for (const ch of A.topChannels){
     const s = await ytTry('search', {part:'snippet', type:'channel', q:ch.name, maxResults:1});
     const id = s.items?.[0]?.id?.channelId; if (id) found.push({ch, id});
+    LOG(`채널 검색 '${ch.name}' (${ch.count}회 등장) → ${id ? '찾음' : '못 찾음'}`);
   }
   if (!found.length) return;
   const info = await ytTry('channels', {part:'snippet,statistics,contentDetails', id:found.map(f=>f.id).join(',')});
@@ -135,6 +143,7 @@ async function deepChannels(A){
     f.ch.subs = +c.statistics?.subscriberCount||0;
     const up = c.contentDetails?.relatedPlaylists?.uploads;
     if (up){ const p = await ytTry('playlistItems', {part:'snippet', playlistId:up, maxResults:8}); f.ch.recent = (p.items||[]).map(i=>i.snippet.title); }
+    LOG(`  ${f.ch.name} · 구독자 ${views(f.ch.subs).replace('회','명')} · 최근 영상 ${(f.ch.recent||[]).length}개${f.ch.recent?.[0] ? ` · "${f.ch.recent[0]}"` : ''}`);
   }));
 }
 async function trendDist(region){
@@ -193,11 +202,16 @@ async function videoDetails(ids){
   const V = {};
   for (let i=0;i<ids.length;i+=50){
     const r = await ytTry('videos', {part:'snippet,statistics,contentDetails', id:ids.slice(i,i+50).join(',')});
-    for (const it of (r.items||[])) V[it.id] = {
+    for (const it of (r.items||[])) {
+    V[it.id] = {
       id:it.id, title:it.snippet.title, channel:it.snippet.channelTitle, desc:(it.snippet.description||'').replace(/\s+/g,' ').slice(0,160),
       thumb:it.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`,
       views:+it.statistics?.viewCount||0, at:it.snippet.publishedAt, dur:dur(it.contentDetails?.duration), cat:+it.snippet.categoryId
     };
+    // 쇼츠 판별: 3분 이하이거나 제목·설명에 #shorts (세로 썸네일이 잘려 보기 싫어서 제외)
+    const v = V[it.id], sec = secs(it.contentDetails?.duration);
+    v.short = it.contentDetails?.duration === 'P0D' || sec <= CONFIG.SHORTS_MAX_SEC || /#shorts?\b/i.test(it.snippet.title + ' ' + (it.snippet.description||''));
+    }
   }
   return V;
 }
@@ -206,35 +220,36 @@ async function buildFeed(A){
   const lang = region==='KR' ? 'ko' : undefined;
   const mine = new Set((A.allChannels||[]).map(norm));
   const P = A.plan, pools = {same:[], other:[], cat:[], foreign:[], rookie:[]};
-  const sp = q => { const o = {part:'snippet', type:'video', q, maxResults:15, regionCode:region, safeSearch:'moderate'}; if(lang) o.relevanceLanguage = lang; return o; };
+  const sp = q => { const o = {part:'snippet', type:'video', q, maxResults:25, regionCode:region, safeSearch:'moderate'}; if(lang) o.relevanceLanguage = lang; return o; };
   const ids = r => (r.items||[]).map(i=>i.id?.videoId||i.id).filter(x=>typeof x==='string');
   const jobs = [];
-  P.sameDifferent.forEach(s => jobs.push(ytTry('search', sp(s.q)).then(r => pools.same.push({ids:ids(r), reason:s.reason, tag:s.q}))));
-  P.otherPerspective.forEach(s => jobs.push(ytTry('search', sp(s.q)).then(r => pools.other.push({ids:ids(r), reason:s.reason, tag:s.q}))));
-  jobs.push(ytTry('search', {...sp(P.rookie.q), order:'date', maxResults:50, publishedAfter:new Date(Date.now()-30*864e5).toISOString()})
+  P.sameDifferent.forEach(s => jobs.push(ytTry('search', sp(s.q)).then(r => { LOG(`검색 '${s.q}' → 영상 ${ids(r).length}개`); pools.same.push({ids:ids(r), reason:s.reason, tag:s.q}); })));
+  P.otherPerspective.forEach(s => jobs.push(ytTry('search', sp(s.q)).then(r => { LOG(`검색 '${s.q}' → 영상 ${ids(r).length}개`); pools.other.push({ids:ids(r), reason:s.reason, tag:s.q}); })));
+  jobs.push(ytTry('search', {...sp(P.rookie.q), order:'date', maxResults:50, videoDuration:'medium', publishedAfter:new Date(Date.now()-30*864e5).toISOString()})
     .then(r => pools.rookie.push({ids:ids(r), reason:P.rookie.reason, tag:P.rookie.q})));
   let fallback = 0;
   for (const c of missingCats(A)){
     const cnt = A.catCount[c]||0;
     const reason = cnt ? `피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${cnt}개뿐입니다. 다른 사람들은 지금 이걸 많이 봅니다.` : `피드 ${A.n}개 중 '${CATS[c]}' 영상은 하나도 없었습니다. 다른 사람들은 지금 이걸 많이 봅니다.`;
-    jobs.push(yt('videos', {part:'id', chart:'mostPopular', regionCode:region, videoCategoryId:c, maxResults:10})
+    jobs.push(yt('videos', {part:'id', chart:'mostPopular', regionCode:region, videoCategoryId:c, maxResults:30})
       .catch(() => (fallback++ < CONFIG.CAT_SEARCH_FALLBACK)
-        ? ytTry('search', {part:'snippet', type:'video', videoCategoryId:c, regionCode:region, maxResults:10, publishedAfter:new Date(Date.now()-90*864e5).toISOString(), ...(lang?{relevanceLanguage:lang, q:CAT_Q[c]||CATS[c]}:{order:'viewCount'})})
+        ? ytTry('search', {part:'snippet', type:'video', videoCategoryId:c, regionCode:region, maxResults:25, videoDuration:'medium', publishedAfter:new Date(Date.now()-90*864e5).toISOString(), ...(lang?{relevanceLanguage:lang, q:CAT_Q[c]||CATS[c]}:{order:'viewCount'})})
         : {items:[]})
-      .then(r => { const l = ids(r); if (l.length) pools.cat.push({ids:l, reason, tag:CATS[c]}); }));
+      .then(r => { const l = ids(r); LOG(`사각지대 '${CATS[c]}' 인기 영상 → ${l.length}개`); if (l.length) pools.cat.push({ids:l, reason, tag:CATS[c]}); }));
   }
   for (const rc of shuffle(CONFIG.FOREIGN.filter(r=>r!==region)).slice(0, CONFIG.SETS)){
-    jobs.push(ytTry('videos', {part:'id', chart:'mostPopular', regionCode:rc, maxResults:6}).then(r => {
-      const l = ids(r); if (l.length) pools.foreign.push({ids:l, tag:COUNTRY[rc],
+    jobs.push(ytTry('videos', {part:'id', chart:'mostPopular', regionCode:rc, maxResults:20}).then(r => {
+      const l = ids(r); LOG(`${COUNTRY[rc]} 실시간 인기 → ${l.length}개`); if (l.length) pools.foreign.push({ids:l, tag:COUNTRY[rc],
         reason:`피드의 ${pct(A.mainCountryShare)}%가 ${COUNTRY[region]||region} 영상입니다. 이건 지금 ${COUNTRY[rc]}에서 가장 많이 보는 영상이에요.`});
     }));
   }
   await Promise.all(jobs);
 
   const V = await videoDetails([...new Set(Object.values(pools).flat().flatMap(p=>p.ids))]);
+  LOG(`영상 상세 정보 ${Object.keys(V).length}개 수신 (조회수·길이·채널)`);
   const used = new Set();
   for (const k in pools) for (const p of pools[k]){
-    p.items = p.ids.map(id=>V[id]).filter(v => v && !mine.has(norm(v.channel)));
+    p.items = p.ids.map(id=>V[id]).filter(v => v && !v.short && !mine.has(norm(v.channel)));
     if (k==='rookie') p.items = p.items.filter(v=>v.views<=CONFIG.ROOKIE_MAX_VIEWS).sort((a,b)=>a.views-b.views);
   }
   const lowIds = new Set(), low = [];
@@ -283,62 +298,111 @@ function placeholderFeed(A){
   return sets;
 }
 
-/* ───────── 1·2. 거울과 반전 무대 ───────── */
+/* ───────── 1·2. 분석 텍스트 → 캡처 넘기기 → 반전 ───────── */
 const Stage = {
-  skip: false, timer: null,
-  open(feed){
-    this.skip = false;
-    const st = $('stage'), m = $('mirror');
-    m.classList.remove('flip'); st.style.opacity = 1; st.style.transition = '';
-    $('mLogoText').textContent = '내 유튜브'; $('mLogo').style.transform = ''; $('mLogo').querySelector('i').style.background = '';
-    $('mLabel').textContent = '거울: 당신이 매일 보는 화면';
-    $('mProg').classList.add('hidden');
-    const front = $('mFront');
-    if (images.length){
-      front.innerHTML = `<img class="shot" id="mShot" alt="내가 올린 유튜브 홈 캡처" src="${images[0].url}">`;
-      let i = 0; clearInterval(this.timer);
-      if (images.length > 1) this.timer = setInterval(() => { const im = $('mShot'); if (im){ i = (i+1) % images.length; im.src = images[i].url; } }, 1400);
-    } else {
-      const hue = id => (CAT_IDS.indexOf(+id)*37 + 200) % 360;
-      front.innerHTML = `<div class="mgrid">${(feed||[]).slice(0,16).map(v =>
-        `<div class="mc"><div class="mt" data-c="${esc(CATS[v.cat]||'')}" style="background:linear-gradient(135deg,hsl(${hue(v.cat)} 28% 28%),hsl(${hue(v.cat)} 22% 16%))"></div><b>${esc(v.t)}</b><span>${esc(v.ch||'추천 영상')}</span></div>`).join('')}</div>`;
-    }
+  on:false, skip:false, q:[], timer:null, beat:null,
+  open(){
+    this.on = true; this.skip = false; this.q = []; clearTimeout(this.timer); this.timer = null; this.stopBeat();
+    const st = $('stage'); st.style.transition = ''; st.style.opacity = 1;
+    $('log').innerHTML = ''; $('log').classList.remove('hidden');
+    $('slides').classList.add('hidden'); $('slides').classList.remove('inv'); $('slides').innerHTML = '';
+    $('stPhase').textContent = ''; this.step('알고리즘 분석'); st.classList.remove('sliding');
     st.classList.remove('hidden'); document.body.style.overflow = 'hidden';
   },
-  scanning(on){
-    const front = $('mFront'); front.querySelector('.scan')?.remove();
-    if (on){ const s = document.createElement('div'); s.className = 'scan'; front.appendChild(s); }
+  step(t){ $('stStep').textContent = t; },
+  log(text, cls){ if (!this.on) return; this.q.push([String(text), cls||'']); this.pump(); },
+  pump(){
+    if (this.timer) return;
+    const tick = () => {
+      if (!this.q.length){ this.timer = null; return; }
+      const box = $('log'), n = this.skip ? this.q.length : this.q.length > 40 ? 4 : this.q.length > 12 ? 2 : 1;
+      for (let i=0;i<n && this.q.length;i++){ const [t,c] = this.q.shift(); const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; box.appendChild(d); }
+      while (box.children.length > 240) box.firstChild.remove();
+      this.timer = setTimeout(tick, this.skip ? 0 : this.q.length > 12 ? 18 : 55);
+    };
+    tick();
   },
-  async wait(ms){ if (this.skip) return; await sleep(ms); },
-  async transform(){
-    const front = $('mFront'), m = $('mirror'), logo = $('mLogo'), lt = $('mLogoText');
-    this.scanning(false); $('mProg').classList.add('hidden');
-    await this.wait(700);
-    $('mLabel').textContent = '반전: 지금부터 거꾸로 봅니다';
-    const gaps = [160,140,120,110,100,90,80,70,60,50,45,40];
-    for (let i=0;i<gaps.length && !this.skip;i++){
-      front.classList.toggle('inv');
-      lt.textContent = i%2 ? '내 유튜브' : '브튜유 내';
-      await sleep(gaps[i]);
+  async drain(){ while (this.q.length || this.timer) await sleep(40); },
+  heartbeat(lines){ this.stopBeat(); let i = 0; this.beat = setInterval(() => this.log('· ' + lines[i++ % lines.length] + '…', 'dim'), 700); },
+  stopBeat(){ clearInterval(this.beat); this.beat = null; },
+  wait(ms){ return this.skip ? Promise.resolve() : sleep(ms); },
+  // 캡처가 없을 때 쓰는 가상 유튜브 화면 (피드 제목으로 만든다)
+  fakeScreens(feed, theme){
+    const hue = id => (CAT_IDS.indexOf(+id)*37 + 200) % 360, list = (feed && feed.length ? feed : SAMPLE.feed), out = [];
+    for (let k=0;k<4;k++){
+      const part = list.slice((k*8) % list.length).concat(list).slice(0, 8);
+      out.push(`<div class="fake ${theme}"><div class="fbar"><i></i>YouTube<span></span></div><div class="fg">${part.map(v =>
+        `<div class="fc"><div class="ft" style="background:linear-gradient(135deg,hsl(${hue(v.cat)} 35% ${theme==='light'?72:30}%),hsl(${hue(v.cat)} 25% ${theme==='light'?58:18}%))"></div><b>${esc(v.t)}</b><span>${esc(v.ch||CATS[v.cat]||'')}</span></div>`).join('')}</div></div>`);
     }
-    front.classList.add('inv');
-    lt.textContent = 'ebuTuoY'; logo.querySelector('i').style.background = 'var(--accent)'; logo.style.transform = 'scaleX(-1)';
-    await this.wait(350);
-    logo.style.transform = '';
-    m.classList.add('flip');
-    await this.wait(1300);
-    this.close();
+    return out;
   },
-  close(){
-    clearInterval(this.timer);
+  // 올린 캡처를 처음엔 천천히, 점점 빠르게 넘기다 마지막 장에서 멈춘다
+  async flipThrough(shots, feed, theme){
+    this.stopBeat(); await this.drain();
+    this.step('내가 올린 화면'); $('stPhase').textContent = '';
+    $('log').classList.add('hidden'); $('stage').classList.add('sliding');
+    const sl = $('slides'); sl.classList.remove('hidden', 'inv');
+    const frames = shots.length ? shots.map(s => s.url) : this.fakeScreens(feed, theme);
+    const n = frames.length, show = i => {
+      sl.innerHTML = (shots.length ? `<img alt="올린 캡처 ${i+1}" src="${frames[i]}">` : frames[i]) + `<span class="count">${i+1} / ${n}</span>`;
+    };
+    for (let i=0;i<n;i++){
+      show(i);
+      if (i < n-1) await this.wait(Math.max(70, 420 * Math.pow(1 - i/n, 1.8)));
+    }
+    await this.wait(900);
+  },
+  // 색반전: 처음엔 천천히 깜빡이다 갑자기 미친 듯이 빨라진다
+  async flicker(){
+    const sl = $('slides'), fl = $('flash');
+    this.step('반전'); $('stPhase').textContent = 'ALGORITHM REVERSED';
+    for (const ms of [700, 560, 460, 380, 320]){ sl.classList.toggle('inv'); await this.wait(ms); }
+    for (let i=0;i<34 && !this.skip;i++){ sl.classList.toggle('inv'); await sleep(i < 10 ? 45 : 28); }
+    sl.classList.add('inv');
+    fl.style.transition = 'none'; fl.style.opacity = .85; void fl.offsetWidth;
+    fl.style.transition = 'opacity .35s'; fl.style.opacity = 0;
+    await this.wait(260);
+  },
+  async reveal(theme){
+    setTheme(theme);
+    this.on = false; this.stopBeat();
     const st = $('stage');
-    st.style.transition = 'opacity .5s'; st.style.opacity = 0;
-    setTimeout(() => { st.classList.add('hidden'); $('mFront').classList.remove('inv'); document.body.style.overflow = ''; }, this.skip ? 0 : 500);
+    st.style.transition = 'opacity .45s'; st.style.opacity = 0;
+    await sleep(this.skip ? 0 : 450);
+    st.classList.add('hidden'); document.body.style.overflow = '';
     animateCards();
   }
 };
-$('btnSkip').onclick = () => { Stage.skip = true; if (!STATE_PENDING) Stage.close(); };
-let STATE_PENDING = false;
+$('btnSkip').onclick = () => { Stage.skip = true; };
+function setTheme(t){ if (t === 'light') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; }
+// 캡처 밝기 → 캡처가 흰 화면이면 사이트는 검게, 다크모드면 사이트는 하얗게
+function themesFor(imgs){
+  if (!imgs.length) return {shot:'light', site:'dark'};
+  const ls = imgs.map(i => i.lum ?? 0.5).sort((a,b)=>a-b), med = ls[Math.floor(ls.length/2)];
+  return med >= 0.5 ? {shot:'light', site:'dark'} : {shot:'dark', site:'light'};
+}
+// 분석 결과를 텍스트로 쏟아내기
+function logAnalysis(A, raw){
+  LOG(`영상 ${A.n}개 판독 완료`, 'h');
+  (raw ? raw.videos : A.feed).forEach(v => LOG(`[${CATS[v.cat]||CATS[22]}] ${v.t}${v.ch ? '  — ' + v.ch : ''}`));
+  LOG('카테고리 분포', 'h');
+  CAT_IDS.map(id => [id, (A.catCount[id]||0)/A.n]).sort((a,b)=>b[1]-a[1]).forEach(([id,p]) =>
+    LOG(`${CATS[id].padEnd(8,'　')} ${'█'.repeat(Math.round(p*40)) || '·'} ${pct(p)}%`, p ? '' : 'dim'));
+  LOG('관심사 키워드: ' + (A.keywords||[]).slice(0,24).map(k=>k.w).join(' · '), 'k');
+  const top = CAT_IDS.map(id => [id, A.catCount[id]||0]).sort((a,b)=>b[1]-a[1])[0];
+  LOG(`당신의 피드 ${pct(top[1]/A.n)}%는 ${CATS[top[0]]}입니다`, 'big');
+  if (A.summary) LOG(A.summary, 'k');
+}
+function logPlan(A){
+  LOG('채널 성향', 'h');
+  (A.topChannels||[]).forEach(c => c.tendency && LOG(`${c.name}: ${c.tendency}`));
+  LOG('반대 기준', 'h');
+  (A.plan.sameDifferent||[]).forEach(x => LOG(`같은 관심사, 다른 것 → '${x.q}'  ${x.reason}`));
+  (A.plan.otherPerspective||[]).forEach(x => LOG(`다른 관점 → '${x.q}'  ${x.reason}`));
+  LOG(`신인 영상 → '${A.plan.rookie.q}'`);
+  const zero = CAT_IDS.filter(id => !A.catCount[id]).map(id => CATS[id]);
+  if (zero.length) LOG(`한 번도 안 나온 카테고리 ${zero.length}개: ${zero.join(' · ')}`, 'k');
+}
 
 /* ───────── 화면 그리기 ───────── */
 let STATE = null, current = 0;
@@ -366,63 +430,87 @@ function show(state){
   STATE = state; current = 0;
   $('viewUpload').classList.add('hidden'); $('viewResult').classList.remove('hidden');
   $('sideResult').classList.remove('hidden'); $('sideStart').classList.add('hidden');
+  setTheme(STATE.A.siteTheme || 'dark');
   renderFeed(); window.scrollTo(0,0); setNav('s-feed');
   try { Viz.render(STATE); } catch(e){ console.error('시각화 오류', e); }
 }
 function save(){ try { store.set('result', JSON.stringify(STATE)); } catch {} }
 
 /* ───────── 전체 흐름 ───────── */
-function step(name, status){ const li = document.querySelector(`#steps li[data-s="${name}"]`); if(li) li.className = status; }
 function profileFromInputs(){ return {mbti:$('pMbti').value, age:$('pAge').value, gender:$('pGender').value}; }
 async function run(){
   $('error').classList.add('hidden');
   $('btnRun').disabled = true; $('btnSample').disabled = true;
-  Stage.open(); Stage.scanning(true);
-  $('mProg').classList.remove('hidden'); document.querySelectorAll('#steps li').forEach(l=>l.className='');
-  $('mProg').querySelector('.error')?.remove();
-  ytUnits = {search:0, other:0}; STATE_PENDING = true;
+  const shots = images.slice(), th = themesFor(shots);
+  Stage.open(); ytUnits = {search:0, other:0};
   try {
-    step('read','run'); const A = summarize(await readScreens()); step('read','done');
-    A.profile = profileFromInputs();
-    step('chan','run'); await deepChannels(A); A.trend = await trendDist(COUNTRY[A.mainCountry]?A.mainCountry:'KR'); step('chan','done');
-    step('plan','run'); await makePlan(A); step('plan','done');
-    step('feed','run'); let sets, live = true;
-    try { sets = await buildFeed(A); } catch(e){ console.warn(e); sets = placeholderFeed(A); live = false; }
-    step('feed','done');
+    Stage.step('1/4 캡처 읽기');
+    LOG(`$ ebutuoy analyze --captures ${shots.length}`, 'h');
+    shots.forEach((im,i) => LOG(`캡처 ${i+1}/${shots.length} · ${im.w||'?'}×${im.h||'?'} · 밝기 ${pct(im.lum??.5)}% · ${(im.lum??.5) >= .5 ? '흰 화면' : '다크 모드'}`));
+    LOG(`브라우저 화면은 ${th.shot==='light'?'흰색':'검은색'} → 반전된 사이트는 ${th.site==='dark'?'검은색':'흰색'}`, 'k');
+    LOG('Gemini에 캡처 전송, 영상 카드 판독 시작', 'h');
+    Stage.heartbeat(['영상 카드 경계 찾는 중','썸네일 아래 제목 줄 판독 중','채널명과 조회수 줄 분리 중','광고 카드 걸러내는 중','유튜브 카테고리 15종과 대조 중','제작 국가 추정 중','관심사 키워드 묶는 중']);
+    const raw = await readScreens(); Stage.stopBeat();
+    const A = summarize(raw); A.profile = profileFromInputs(); A.shotTheme = th.shot; A.siteTheme = th.site;
+    logAnalysis(A, raw);
+
+    Stage.step('2/4 채널 깊이 보기'); LOG('자주 나온 채널 깊이 보기', 'h');
+    await deepChannels(A);
+    const region = COUNTRY[A.mainCountry] ? A.mainCountry : 'KR';
+    LOG(`${COUNTRY[region]} 실시간 인기 영상 50개의 카테고리 분포 수집`);
+    A.trend = await trendDist(region);
+    if (A.trend){ const t = Object.entries(A.trend).sort((a,b)=>b[1]-a[1]).slice(0,4); LOG('지금 사람들이 많이 보는 것: ' + t.map(([id,c]) => `${CATS[id]} ${c}개`).join(' · '), 'k'); }
+
+    Stage.step('3/4 반대 기준 만들기'); LOG('Gemini에 채널 정보 전송, 반대 기준 생성', 'h');
+    Stage.heartbeat(['채널 소개글 읽는 중','최근 영상 제목으로 성향 추정 중','같은 관심사 안의 반대 찾는 중','다른 관점의 검색어 고르는 중','당신이 모르는 세계 정리 중']);
+    await makePlan(A); Stage.stopBeat();
+    logPlan(A);
+
+    Stage.step('4/4 반대 영상 모으기'); LOG('반대 영상 수집', 'h');
+    let sets, live = true;
+    try { sets = await buildFeed(A); } catch(e){ console.warn(e); LOG('YouTube 한도 초과: 검색 링크로 대신합니다', 'err'); sets = placeholderFeed(A); live = false; }
+    LOG(`반대 피드 ${sets.length}묶음 × 12칸 완성`, 'h');
+    LOG('알고리즘을 뒤집습니다.', 'big');
     delete A.titles;
-    STATE_PENDING = false;
     show({A, sets, live, at:Date.now()}); save();
     console.info('YouTube 호출 수', ytUnits);
-    await Stage.transform();
+    await Stage.flipThrough(shots, A.feed, th.shot);
+    await Stage.flicker();
+    await Stage.reveal(th.site);
   } catch(e){
-    STATE_PENDING = false;
-    console.error(e);
-    Stage.scanning(false);
-    const box = document.createElement('div'); box.className = 'error';
-    box.innerHTML = esc(e.message || String(e)) + '<br><button class="skip" style="margin-top:8px">닫고 돌아가기</button>';
-    box.querySelector('button').onclick = () => { $('stage').classList.add('hidden'); document.body.style.overflow=''; };
-    $('mProg').appendChild(box);
-    document.querySelectorAll('#steps li.run').forEach(l=>l.className='');
+    console.error(e); Stage.stopBeat();
+    LOG('오류: ' + (e.message || String(e)), 'err');
+    LOG('건너뛰기를 누르면 처음 화면으로 돌아갑니다.', 'dim');
+    $('btnSkip').onclick = () => { $('stage').classList.add('hidden'); document.body.style.overflow = ''; Stage.on = false; $('btnSkip').onclick = () => { Stage.skip = true; }; };
   } finally { $('btnRun').disabled = !images.length; $('btnSample').disabled = false; }
 }
 async function runSample(){
-  const A = JSON.parse(JSON.stringify(SAMPLE)); A.allChannels = [];
+  const A = JSON.parse(JSON.stringify(SAMPLE)); A.allChannels = []; A.shotTheme = 'light'; A.siteTheme = 'dark';
   const p = profileFromInputs(); if (p.mbti||p.age||p.gender) A.profile = p;
-  const savedImages = images.splice(0); // 샘플은 가상 거울로
-  Stage.open(A.feed); Stage.scanning(true); STATE_PENDING = true;
+  Stage.open();
+  LOG('$ ebutuoy analyze --sample', 'h');
+  LOG('샘플 피드: 가상의 사용자 한 명의 유튜브 홈 화면', 'dim');
+  logAnalysis(A, null);
+  Stage.step('반대 영상 모으기'); logPlan(A); LOG('반대 영상 수집', 'h');
   let sets = null, live = false;
-  const fetching = buildFeed(A).then(s => { sets = s; live = true; }).catch(e => console.warn(e));
-  await Promise.all([fetching, sleep(1600)]);
-  images.push(...savedImages);
-  STATE_PENDING = false;
-  show({A, sets: sets || placeholderFeed(A), live}); save();
-  await Stage.transform();
+  await Promise.all([buildFeed(A).then(s => { sets = s; live = true; }).catch(e => console.warn(e)), sleep(2500)]);
+  if (!sets) sets = placeholderFeed(A);
+  LOG(`반대 피드 ${sets.length}묶음 × 12칸 완성`, 'h'); LOG('알고리즘을 뒤집습니다.', 'big');
+  show({A, sets, live}); save();
+  await Stage.flipThrough([], A.feed, 'light');
+  await Stage.flicker();
+  await Stage.reveal('dark');
 }
-function replay(){
+async function replay(){
   if (!STATE) return;
-  Stage.open(STATE.A.feed);
-  window.scrollTo(0,0);
-  Stage.transform();
+  const A = STATE.A;
+  Stage.open(); window.scrollTo(0,0);
+  LOG('$ ebutuoy replay', 'h');
+  logAnalysis(A, null);
+  await sleep(1200);
+  await Stage.flipThrough(images.slice(), A.feed, A.shotTheme || 'light');
+  await Stage.flicker();
+  await Stage.reveal(A.siteTheme || 'dark');
 }
 
 /* ───────── 이벤트 ───────── */
@@ -453,7 +541,7 @@ $('btnSampleSide').onclick = runSample;
 $('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
 $('chips').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ current = +i; renderFeed(); animateCards(); } };
 $('btnNew').onclick = () => {
-  store.del('result'); STATE = null;
+  store.del('result'); STATE = null; setTheme('dark');
   $('viewResult').classList.add('hidden'); $('viewUpload').classList.remove('hidden');
   $('sideResult').classList.add('hidden'); $('sideStart').classList.remove('hidden');
   setNav('top'); window.scrollTo(0,0);
