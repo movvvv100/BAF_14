@@ -139,7 +139,7 @@ async function deepChannels(A){
   const byId = Object.fromEntries((info.items||[]).map(i=>[i.id,i]));
   await Promise.all(found.map(async f => {
     const c = byId[f.id]; if(!c) return;
-    f.ch.desc = (c.snippet?.description||'').slice(0,300);
+    f.ch.desc = (c.snippet?.description||'').slice(0,300); f.ch.id = f.id; f.ch.thumb = c.snippet?.thumbnails?.default?.url || '';
     f.ch.subs = +c.statistics?.subscriberCount||0;
     const up = c.contentDetails?.relatedPlaylists?.uploads;
     if (up){ const p = await ytTry('playlistItems', {part:'snippet', playlistId:up, maxResults:8}); f.ch.recent = (p.items||[]).map(i=>i.snippet.title); }
@@ -204,7 +204,7 @@ async function videoDetails(ids){
     const r = await ytTry('videos', {part:'snippet,statistics,contentDetails', id:ids.slice(i,i+50).join(',')});
     for (const it of (r.items||[])) {
     V[it.id] = {
-      id:it.id, title:it.snippet.title, channel:it.snippet.channelTitle, desc:(it.snippet.description||'').replace(/\s+/g,' ').slice(0,160),
+      id:it.id, title:it.snippet.title, channel:it.snippet.channelTitle, chId:it.snippet.channelId, desc:(it.snippet.description||'').replace(/\s+/g,' ').slice(0,160),
       thumb:it.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`,
       views:+it.statistics?.viewCount||0, at:it.snippet.publishedAt, dur:dur(it.contentDetails?.duration), cat:+it.snippet.categoryId
     };
@@ -213,6 +213,13 @@ async function videoDetails(ids){
     v.short = it.contentDetails?.duration === 'P0D' || sec <= CONFIG.SHORTS_MAX_SEC || /#shorts?\b/i.test(it.snippet.title + ' ' + (it.snippet.description||''));
     }
   }
+  // 채널 프로필 사진 (50개당 1단위)
+  const chIds = [...new Set(Object.values(V).map(v => v.chId).filter(Boolean))], av = {};
+  for (let i=0;i<chIds.length;i+=50){
+    const r = await ytTry('channels', {part:'snippet', id:chIds.slice(i,i+50).join(',')});
+    for (const c of (r.items||[])) av[c.id] = c.snippet?.thumbnails?.default?.url;
+  }
+  for (const v of Object.values(V)) v.avatar = av[v.chId] || '';
   return V;
 }
 async function buildFeed(A){
@@ -406,22 +413,40 @@ function logPlan(A){
 
 /* ───────── 화면 그리기 ───────── */
 let STATE = null, current = 0;
+const MORE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
+const avaColor = t => `hsl(${[...String(t||'?')].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7)} 45% 42%)`;
+// 유튜브 홈과 같은 영상 카드 (반대 피드와 복원에서 같이 씀)
+function cardHTML(v, opt={}){
+  const href = v.ph ? 'https://www.youtube.com/results?search_query='+encodeURIComponent(v.q) : 'https://www.youtube.com/watch?v='+encodeURIComponent(v.id);
+  const what = v.ph ? '눌러서 유튜브에서 직접 찾아보세요.' : (v.desc || `${v.channel} 채널의 ${CATS[v.cat]||''} 영상입니다.`);
+  const ava = v.avatar ? `<img loading="lazy" src="${esc(v.avatar)}" alt="">` : esc(String(v.channel||'?').trim().charAt(0));
+  const why = v.reason ? `<div class="why"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div></div>` : '';
+  const kind = v.kind && !opt.noKind ? `<span class="badge">${esc(KIND[v.kind])}${v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):''}</span>` : '';
+  return `<a class="card" href="${href}" target="_blank" rel="noopener">
+    <div class="thumb">${v.ph ? `<div class="ph">${esc(v.tag)}</div>` : `<img loading="lazy" src="${esc(v.thumb)}" alt="">`}${v.dur?`<span class="dur">${esc(v.dur)}</span>`:''}${kind}${why}</div>
+    <div class="details">
+      <span class="ava" style="background:${v.avatar?'var(--surface-2)':avaColor(v.channel)}">${ava}</span>
+      <div class="meta"><h3 class="title">${esc(v.title)}</h3>
+        <div class="sub">${esc(v.channel)}</div>
+        ${v.ph ? '' : `<div class="sub">조회수 ${views(v.views)} · ${ago(v.at)}</div>`}
+      </div>
+      <span class="more" aria-hidden="true">${MORE}</span>
+    </div></a>`;
+}
 function renderFeed(){
   const sets = STATE.sets;
-  $('chips').innerHTML = sets.map((_,i)=>`<button class="chip" aria-pressed="${i===current}" data-i="${i}">${i+1}</button>`).join('')
-    + `<span class="note">${STATE.A.sample?'샘플 데이터 · ':''}숫자를 누르면 다른 추천 묶음으로 바뀝니다${STATE.live?'':' · 지금은 YouTube 한도 초과로 검색 링크만 표시됩니다'}</span>`;
-  $('grid').innerHTML = sets[current].map(v => {
-    const href = v.ph ? 'https://www.youtube.com/results?search_query='+encodeURIComponent(v.q) : 'https://www.youtube.com/watch?v='+encodeURIComponent(v.id);
-    const what = v.ph ? '눌러서 유튜브에서 직접 찾아보세요.' : (v.desc || `${v.channel} 채널의 ${CATS[v.cat]||''} 영상입니다.`);
-    return `<a class="card" href="${href}" target="_blank" rel="noopener">
-      <div class="thumb">${v.ph ? `<div class="ph">${esc(v.tag)}</div>` : `<img loading="lazy" src="${esc(v.thumb)}" alt="">`}
-        ${v.dur?`<span class="dur">${esc(v.dur)}</span>`:''}
-        <div class="why"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div></div>
-      </div>
-      <div class="meta"><span class="kind">${esc(KIND[v.kind])}${v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):''}</span>
-        <h3 class="title">${esc(v.title)}</h3>
-        <div class="sub">${esc(v.channel)}${v.ph?'':` · 조회수 ${views(v.views)} · ${ago(v.at)}`}</div></div></a>`;
-  }).join('');
+  $('chips').innerHTML = sets.map((_,i)=>`<button class="chip" aria-pressed="${i===current}" data-i="${i}">추천 ${i+1}</button>`).join('')
+    + `<span class="note">${STATE.A.sample?'샘플 데이터 · ':''}누를 때마다 다른 반대 영상 12개${STATE.live?'':' · 지금은 YouTube 한도 초과로 검색 링크만 표시됩니다'}</span>`;
+  $('grid').innerHTML = sets[current].map(v => cardHTML(v)).join('');
+}
+// 사이드바 '구독' 자리에 내 알고리즘을 채운 채널
+function renderSideChannels(){
+  const list = (STATE?.A?.topChannels||[]).slice(0,7);
+  $('sideChannels').innerHTML = list.length ? `<div class="navh">내 알고리즘의 채널 <span style="font-weight:400">›</span></div>` + list.map(c => {
+    const href = c.id ? `https://www.youtube.com/channel/${encodeURIComponent(c.id)}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(c.name)}`;
+    const ava = c.thumb ? `<img src="${esc(c.thumb)}" alt="">` : `<span class="ch-ava" style="background:${avaColor(c.name)}">${esc(c.name.replace(/^\(샘플\)\s*/,'').charAt(0))}</span>`;
+    return `<a class="nav" href="${href}" target="_blank" rel="noopener" title="${esc(c.name)} · 피드에 ${c.count}회">${ava}<span style="overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</span><span class="dot"></span></a>`;
+  }).join('') + '<hr>' : '';
 }
 function animateCards(){
   document.querySelectorAll('#grid .card').forEach((c,i) => { c.classList.remove('enter'); void c.offsetWidth; c.style.animationDelay = (i*70)+'ms'; c.classList.add('enter'); });
@@ -431,7 +456,8 @@ function show(state){
   $('viewUpload').classList.add('hidden'); $('viewResult').classList.remove('hidden');
   $('sideResult').classList.remove('hidden'); $('sideStart').classList.add('hidden');
   setTheme(STATE.A.siteTheme || 'dark');
-  renderFeed(); window.scrollTo(0,0); setNav('s-feed');
+  renderFeed(); renderSideChannels(); window.scrollTo(0,0); setNav('s-feed');
+  const pm = STATE.A.profile?.mbti; $('avatar').textContent = pm ? pm.slice(0,2) : '나';
   try { Viz.render(STATE); } catch(e){ console.error('시각화 오류', e); }
 }
 function save(){ try { store.set('result', JSON.stringify(STATE)); } catch {} }
@@ -538,12 +564,18 @@ $('thumbs').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ 
 $('btnRun').onclick = run;
 $('btnSample').onclick = runSample;
 $('btnSampleSide').onclick = runSample;
+$('searchForm').onsubmit = e => { e.preventDefault(); const q = $('q').value.trim(); if (q) window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q), '_blank', 'noopener'); };
+$('btnMic').onclick = () => {
+  const P = STATE?.A?.plan, qs = P ? [...P.sameDifferent, ...P.otherPerspective, P.rookie].map(x=>x.q).filter(Boolean) : SAMPLE.plan.sameDifferent.map(x=>x.q);
+  $('q').value = qs[Math.floor(Math.random()*qs.length)]; $('q').focus();
+};
+$('btnCreate').onclick = () => { if (STATE) $('btnNew').click(); else { window.scrollTo({top:0, behavior:'smooth'}); $('drop').focus(); } };
 $('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
 $('chips').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ current = +i; renderFeed(); animateCards(); } };
 $('btnNew').onclick = () => {
   store.del('result'); STATE = null; setTheme('dark');
   $('viewResult').classList.add('hidden'); $('viewUpload').classList.remove('hidden');
-  $('sideResult').classList.add('hidden'); $('sideStart').classList.remove('hidden');
+  $('sideResult').classList.add('hidden'); $('sideStart').classList.remove('hidden'); $('avatar').textContent = '나';
   setNav('top'); window.scrollTo(0,0);
 };
 
