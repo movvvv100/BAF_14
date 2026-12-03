@@ -36,7 +36,7 @@ const Viz = (() => {
     $('rBlind').innerHTML = ids.slice().sort((a,b)=>share(b)-share(a)).map(id => {
       const s = share(id); if(!s) return `<div class="cell zero" data-tip="${esc(CATS[id])}: 피드에 0개"><span class="n">${esc(CATS[id])}</span><span class="p">사각지대</span></div>`;
       const step = Math.min(4, 1+Math.floor(s/mx*3.999));
-      return `<div class="cell" style="background:var(--seq-${step});color:${step>=4?'#0f0f0f':'var(--text)'}" data-tip="${esc(CATS[id])}: ${A.catCount[id]}개 (${pct(s)}%)"><span class="n">${esc(CATS[id])}</span><span class="p">${pct(s)}%</span></div>`;
+      return `<div class="cell" style="background:var(--seq-${step});color:${step>=4?'var(--seq-ink-4)':'var(--text)'}" data-tip="${esc(CATS[id])}: ${A.catCount[id]}개 (${pct(s)}%)"><span class="n">${esc(CATS[id])}</span><span class="p">${pct(s)}%</span></div>`;
     }).join('');
 
     if (A.trend){
@@ -156,7 +156,7 @@ const Viz = (() => {
         : `<span><i style="background:var(--series-1)"></i>내 피드의 카테고리</span>${scene===1?'<span><i style="border:1.5px dashed var(--text-3)"></i>한 번도 안 나온 곳</span>':''}`;
       svg.select('circle.outer').transition(T)
         .attr('cx', L.outer.x).attr('cy', L.outer.y).attr('r', L.outer.r).style('opacity', L.outer.o)
-        .attr('fill','rgba(47,179,68,.06)').attr('stroke', C.accent).attr('stroke-width', 2.5);
+        .attr('fill','var(--bubble-fill)').attr('stroke', C.accent).attr('stroke-width', 2.5);
       if (prev === 1 && scene === 2) this.pop(L.outer);
       const g = svg.select('g.nodes').selectAll('g.n').data(L.nodes, d => d.id)
         .join(enter => { const e = enter.append('g').attr('class','n').attr('transform',`translate(${L.outer.x},${L.outer.y})`);

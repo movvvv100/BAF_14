@@ -21,7 +21,7 @@
   <div class="hidden" id="sideResult">
     <hr>
     <div class="navh">내 알고리즘</div>
-    <button class="nav" id="navMirror"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8l6 8"/></svg>1. 거울 · 2. 반전</button>
+    <button class="nav" id="navMirror"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8l6 8"/></svg>1·2. 분석과 반전 다시 보기</button>
     <a class="nav" href="#s-feed" data-sec="s-feed"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>3. 반대 피드</a>
     <a class="nav" href="#s-bubble" data-sec="s-bubble"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="2.5"/><circle cx="14.5" cy="13.5" r="3"/></svg>4. 필터 버블</a>
     <a class="nav" href="#s-report" data-sec="s-report"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg>리포트 상세</a>
@@ -169,25 +169,12 @@
   </section>
 </main>
 
-<!-- 1·2. 거울과 반전 무대 -->
+<!-- 1·2. 분석 텍스트 → 캡처 넘기기 → 반전 -->
 <div class="stage hidden" id="stage" aria-live="polite">
-  <div class="bar">
-    <span class="mlogo" id="mLogo"><i></i><span id="mLogoText">내 유튜브</span></span>
-    <span class="label" id="mLabel">거울: 당신이 매일 보는 화면</span>
-    <button class="skip" id="btnSkip">건너뛰기</button>
-  </div>
-  <div class="mirror" id="mirror">
-    <div class="face front" id="mFront"></div>
-    <div class="face back"><span class="reveal-word">ebuTuoY</span></div>
-  </div>
-  <div class="prog hidden" id="mProg">
-    <ul class="steps" id="steps">
-      <li data-s="read"><i></i>캡처에서 영상 제목·채널 읽고 성향 분석 (Gemini)</li>
-      <li data-s="chan"><i></i>자주 나온 채널 깊이 보기 (YouTube)</li>
-      <li data-s="plan"><i></i>채널 성향 분석과 반대 기준 만들기 (Gemini)</li>
-      <li data-s="feed"><i></i>반대 영상 모으기 (YouTube)</li>
-    </ul>
-  </div>
+  <div class="top"><b>ebuTuoY</b><span id="stStep">알고리즘 분석</span><span class="phase" id="stPhase"></span><button class="skip" id="btnSkip">건너뛰기</button></div>
+  <div class="log" id="log"></div>
+  <div class="slides hidden" id="slides"></div>
+  <div class="flash" id="flash"></div>
 </div>
 <div class="tip hidden" id="tip"></div>
 
