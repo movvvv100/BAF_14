@@ -332,7 +332,7 @@ main{position:relative;z-index:1}
 .universe g.planet:hover .pimg{filter:brightness(1.25)}
 .universe g.planet.off .pimg{filter:grayscale(1) brightness(.5);opacity:.5}
 .universe g.planet.off .ring{display:block}
-.universe g.planet.opened .pimg{filter:drop-shadow(0 0 10px rgba(255,255,255,.7))}
+.universe g.planet.opened .pimg{filter:drop-shadow(0 0 3px rgba(255,255,255,.5))}
 .universe g.planet.opened .ring{display:block;stroke:#fff;stroke-opacity:.8;stroke-dasharray:2 6;animation:ringspin 12s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes ringspin{to{transform:rotate(360deg)}}
 @keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.8}}

@@ -50,6 +50,12 @@ for i, cid in enumerate(ORDER):
     yy, xx = np.mgrid[:2 * half, :2 * half]
     d = np.hypot(xx - half, yy - half) / half
     pad *= np.clip((1.0 - d) / 0.08, 0, 1)[..., None]
+    # 몸통 바깥의 흐린 네온 번짐은 지우고, 밝은 고리·위성 선만 남긴다
+    db = np.hypot(xx - half, yy - half) / rad
+    v = pad.max(axis=2) / 255
+    keep = np.clip((v - 0.42) / 0.3, 0, 1)
+    edge = np.clip((db - 1.0) / 0.05, 0, 1)
+    pad *= (1 - edge + edge * keep)[..., None]
     save(black_to_alpha(pad), f'{OUT}/planets/p{cid}.webp', 384)
     info[cid] = (gx, gy, round(rad))
 print('planets', info)
