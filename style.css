@@ -306,8 +306,7 @@ select,.input{height:38px;padding:0 12px;border-radius:8px;border:1px solid var(
 
 /* ═════════ 탐험: 게이지 · 배경 물들임 ═════════ */
 main{position:relative;z-index:1}
-#tint{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.13;transition:background 1.2s}
-:root[data-theme="light"] #tint{opacity:.16}
+#tint{display:none}   /* 배경 물들임은 끔: 흰·검은 배경을 그대로 */
 .gauge{position:fixed;right:16px;bottom:16px;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.28)}
 .g-tube{position:relative;width:110px;height:12px;border-radius:6px;background:var(--surface-2);overflow:hidden}
 .g-fill{position:absolute;left:0;top:0;bottom:0;width:var(--w,0);border-radius:6px;transition:width .8s cubic-bezier(.2,.7,.2,1),background .5s}
