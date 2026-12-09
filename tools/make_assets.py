@@ -76,8 +76,8 @@ fx = np.clip(np.minimum(np.arange(cw_), cw_ - 1 - np.arange(cw_)) / (cw_ * .12),
 fy = np.clip((ch_ - 1 - np.arange(ch_)) / (ch_ * .08), 0, 1)
 crop *= (fy[:, None] * fx[None, :])[..., None]
 a = black_to_alpha(crop, 1.1)
-Image.fromarray(a.astype(np.uint8), 'RGBA').resize((cw_ * 2 // 3, ch_ * 2 // 3), Image.LANCZOS).save(f'{OUT}/iceberg.webp', 'WEBP', quality=90, method=4)
-print('iceberg crop', (x0, y0, x1, y1), 'size', (cw_ * 2 // 3, ch_ * 2 // 3))
+Image.fromarray(a.astype(np.uint8), 'RGBA').save(f'{OUT}/iceberg.webp', 'WEBP', quality=88, method=4)  # 잠수 화면에서 크게 쓰므로 원본 해상도
+print('iceberg crop', (x0, y0, x1, y1), 'size', (cw_, ch_))
 # 빙산 외곽선(행마다 왼쪽·오른쪽 끝) → 핑 위치 계산용
 v = crop.max(axis=2)
 rows = []

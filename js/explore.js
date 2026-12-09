@@ -132,7 +132,7 @@ const Explore = (() => {
       svg.append('g').attr('stroke', GOLD).attr('stroke-opacity', .3)
         .call(g => { g.append('line').attr('x1',0).attr('x2',W).attr('y1',cy).attr('y2',cy); g.append('line').attr('y1',0).attr('y2',H).attr('x1',cx).attr('x2',cx); });
       // 별자리 (장식): 바깥 고리 너머에 금빛 선으로
-      const cons = svg.append('g');
+      const cons = svg.append('g').attr('class','cons'); this.cons = cons;
       for (let k = 0, made = 0; k < 80 && made < 13; k++){
         let x = 20 + rnd()*(W-40), y = 20 + rnd()*(H-40);
         if (Math.hypot(x-cx, y-cy) < R*.9 || (x > W-240 && y < 190) || (x < 380 && y < 90)) continue;
@@ -149,7 +149,7 @@ const Explore = (() => {
         });
       }
       // 바깥 눈금 고리 (다이얼)
-      const dial = svg.append('g').attr('transform', `translate(${cx},${cy})`).attr('stroke', GOLD);
+      const dial = svg.append('g').attr('transform', `translate(${cx},${cy})`).attr('stroke', GOLD); this.dial = dial;
       dial.append('circle').attr('r', R*.99).attr('fill','none').attr('stroke-opacity', .45);
       dial.append('circle').attr('r', R*.93).attr('fill','none').attr('stroke-opacity', .2).attr('stroke-dasharray','2 6');
       for (let d = 0; d < 360; d += 5){
@@ -174,11 +174,13 @@ const Explore = (() => {
       });
       this.planets = planets;
       // 궤도
-      this.g.append('g').selectAll('circle').data(planets.filter(p=>p.mine)).join('circle')
+      this.orbits = this.g.append('g');
+      this.orbits.selectAll('circle').data(planets.filter(p=>p.mine)).join('circle')
         .attr('r', p => p.r).attr('fill','none').attr('stroke','#d9b46a').attr('stroke-opacity', .32);
       this.g.append('circle').attr('r', Rout).attr('fill','none').attr('stroke','#d9b46a').attr('stroke-opacity', .4).attr('stroke-dasharray','5 6');
       this.g.append('circle').attr('r', R*0.82).attr('fill','none').attr('stroke','#d9b46a').attr('stroke-opacity', .14);
-      this.g.append('g').selectAll('line').data(planets.filter(p=>p.mine)).join('line')
+      this.spokes = this.g.append('g');
+      this.spokes.selectAll('line').data(planets.filter(p=>p.mine)).join('line')
         .attr('x1',0).attr('y1',0).attr('x2', p => p.r*Math.cos(p.a)).attr('y2', p => p.r*Math.sin(p.a))
         .attr('stroke','#e8eeff').attr('stroke-opacity', .22);
       // 빛의 길 (탐험한 별까지)
@@ -217,6 +219,7 @@ const Explore = (() => {
       sys.append('text').attr('class','plabel me').attr('text-anchor','middle').attr('y', 7).text('나');
 
       this.paint();
+      this.intro(box);
       // 천천히 공전 (마우스를 올리면 멈춤)
       box.onmouseenter = () => this.paused = true; box.onmouseleave = () => this.paused = false;
       let last = 0;
@@ -226,6 +229,35 @@ const Explore = (() => {
         this.g.attr('transform', `rotate(${this.angle})`);
         this.g.selectAll('.pin').attr('transform', `rotate(${-this.angle})`);
       });
+    },
+    // 스크롤로 처음 보일 때: 행성이 나에게서 퍼져 나가 자리를 잡고, 궤도·별자리가 그려진다
+    intro(box){
+      if (this.played || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const P = this.g.selectAll('g.planet'), pos = p => `translate(${p.r*Math.cos(p.a)},${p.r*Math.sin(p.a)})`;
+      const orb = this.orbits.selectAll('circle'), spk = this.spokes.selectAll('line'), st = this.g.selectAll('g.star');
+      const con = this.cons.selectAll('path,circle');
+      P.attr('transform', 'translate(0,0) scale(.05)').style('opacity', 0);
+      orb.attr('stroke-dasharray', p => `0 ${2*Math.PI*p.r}`);
+      spk.attr('x2', 0).attr('y2', 0);
+      st.style('opacity', 0); con.style('opacity', 0); this.dial.style('opacity', 0);
+      d3.select(box).classed('pre', true);
+      if (this.io) this.io.disconnect();
+      this.io = new IntersectionObserver(es => {
+        if (!es[0].isIntersecting) return;
+        this.io.disconnect(); this.played = true; d3.select(box).classed('pre', false);
+        const order = new Map([...this.planets].sort((a,b) => b.s - a.s).map((p,i) => [p.id, i]));
+        const delay = p => 250 + order.get(p.id)*110;
+        this.dial.transition().duration(900).style('opacity', 1);
+        orb.transition().delay(p => delay(p) - 100).duration(1300).ease(d3.easeCubicInOut)
+          .attr('stroke-dasharray', p => `${2*Math.PI*p.r} 0`).on('end', function(){ d3.select(this).attr('stroke-dasharray', null); });
+        P.transition().delay(delay).duration(1500).ease(d3.easeBackOut.overshoot(1.1))
+          .attr('transform', p => `${pos(p)} scale(1)`).style('opacity', 1);
+        spk.transition().delay(p => delay(p) + 300).duration(1100).ease(d3.easeCubicOut)
+          .attr('x2', p => p.r*Math.cos(p.a)).attr('y2', p => p.r*Math.sin(p.a));
+        con.transition().delay(() => 900 + Math.random()*1400).duration(900).style('opacity', 1);
+        st.transition().delay(() => 1500 + Math.random()*1600).duration(700).style('opacity', 1);
+      }, {threshold: .35});
+      this.io.observe(box);
     },
     paint(){
       const done = new Set(explored().map(x => x.id)), doneCat = new Set(explored().map(x => x.cat));
@@ -272,77 +304,114 @@ const Explore = (() => {
     }
   };
 
-  /* ───────── 알고리즘 빙산 (음파 단면도) ───────── */
+  /* ───────── 알고리즘 빙산: 스크롤로 잠수하는 음파 단면도 ───────── */
   const LAYERS = [
-    {kind:'same',    depth:50,   name:'같은 관심사', note:'같은 관심사 안의, 내가 안 보던 것'},
-    {kind:'other',   depth:300,  name:'다른 관점',   note:'다른 관점, 다른 사람들의 일상'},
-    {kind:'cat',     depth:1500, name:'사각지대',    note:'한 번도 안 가 본 카테고리'},
-    {kind:'foreign', depth:4000, name:'해외',        note:'지금 다른 나라에서 보는 것'},
-    {kind:'rookie',  depth:8000, name:'심해',        note:'아직 아무도 보지 않은 영상'}
+    {kind:'same',    depth:50,   name:'같은 관심사', zone:'얕은 바다',
+     desc:'아직 햇빛이 드는 얕은 곳. 내가 좋아하는 주제 안에 있지만, 알고리즘이 굳이 보여 주지 않던 채널과 영상입니다. 취향은 그대로 두고 시야만 조금 넓혀 보세요.'},
+    {kind:'other',   depth:300,  name:'다른 관점',   zone:'박광층',
+     desc:'같은 세상을 다른 사람의 눈으로 보는 깊이. 나와 나이·직업·사는 곳이 다른 사람들의 일상과 생각입니다. 내 피드는 나와 비슷한 사람들의 이야기로 채워져 있었어요.'},
+    {kind:'cat',     depth:1500, name:'사각지대',    zone:'빛이 끊기는 곳',
+     desc:'빛이 거의 닿지 않는 곳. 내 피드에 한 번도 나온 적 없는 카테고리입니다. 알고리즘에게 이 분야의 나는 ‘관심 없음’으로 기록돼 있어서, 여기서 영상을 열면 위 유니버스의 꺼진 행성이 켜집니다.'},
+    {kind:'foreign', depth:4000, name:'해외',        zone:'심해',
+     desc:'언어의 벽 너머. 지금 다른 나라 사람들이 실제로 많이 보고 있는 영상입니다. 한국어로 쓰는 내 피드에서는 거의 떠오르지 않아요.'},
+    {kind:'rookie',  depth:8000, name:'심해',        zone:'초심해대',
+     desc:'가장 깊은 곳. 조회수가 거의 없는, 아직 아무에게도 발견되지 않은 영상입니다. 추천 알고리즘은 많이 본 영상을 더 밀어 주기 때문에 여기까지는 절대 내려오지 않습니다.'}
   ];
-  // 빙산 그림 안의 위치 (그림 높이·너비에 대한 비율). 수면 .286, 각 층 높이와 그 높이에서 얼음의 왼쪽·오른쪽 끝
+  // 빙산 그림 안의 위치 (그림 높이·너비에 대한 비율): 수면 .286, 층마다 [높이, 얼음 왼쪽 끝, 오른쪽 끝]
   const BERG = {water:.286, rows:[[.36,.211,.773],[.50,.248,.756],[.64,.289,.68],[.78,.37,.634],[.90,.454,.558]]};
+  const FOCUS = [.17, ...BERG.rows.map(r => r[0]), .985], DEPTHS = [0, ...LAYERS.map(L => L.depth), 8000];
   const Iceberg = {
-    pick: {},
+    pick: {}, ok: false,
     render(){
       const A = S.A, vids = allVideos(), oc = $('ocean');
-      const top = CAT_IDS.map(id => [id, A.catCount[id]||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);
+      const top = CAT_IDS.map(id => [id, A.catCount[id]||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      const lists = LAYERS.map(L => vids.filter(v => v.kind === L.kind).slice(0, 6));
+      const fmt = d => d.toLocaleString() + 'm';
       oc.innerHTML = `
-        <div class="bs-stage">
-          <div class="bs-berg"><img src="assets/iceberg.webp" alt="" draggable="false"><div class="bs-pings"></div></div>
-          <div class="bs-sky">
-            <div class="bs-eyebrow">SONAR CROSS-SECTION · DEPTH TELEMETRY</div>
-            <div class="bs-hud">
-              <div><span>BIAS PRESSURE</span><b id="bsBias"></b><small id="bsBias0"></small></div>
-              <div><span>TARGET DEPTH</span><b id="bsDepth">0m</b><small>스크롤해서 잠수</small></div>
-            </div>
-            <div class="bs-tip"><span>수면 위 · 내 알고리즘이 보여주는 세계 (영상 ${A.n}개)</span>
-              ${top.map(([id,c])=>`<b style="--c:${NEON[id]}">${esc(CATS[id])} ${pct(c/A.n)}%</b>`).join('')}</div>
+      <div class="dive">
+        <div class="dive-stick">
+          <div class="dive-world">
+            <div class="dw-water"></div><div class="dw-rays"></div><div class="dw-snow"></div>
+            <div class="bs-berg"><img src="assets/iceberg.webp" alt="" draggable="false"><div class="bs-pings"></div></div>
           </div>
-          <div class="bs-ruler"><span>0m</span></div>
+          <div class="dive-hud">
+            <div><span>DEPTH</span><b id="bsDepth">0m</b><small id="bsZone">수면</small></div>
+            <div><span>BIAS PRESSURE</span><b id="bsBias"></b><small id="bsBias0"></small></div>
+          </div>
+          <div class="dive-ruler"><i id="bsMark"></i>
+            <em style="top:${BERG.water*100}%">0m</em>
+            ${LAYERS.map((L,li) => `<em style="top:${BERG.rows[li][0]*100}%">${fmt(L.depth)}</em>`).join('')}
+          </div>
+        </div>
+        <div class="dive-steps">
+          <section class="dstep intro"><div class="dcard">
+            <div class="dk">SONAR CROSS-SECTION · 0m · 수면</div>
+            <h3>물 위에 보이는 건 10%뿐</h3>
+            <p>빙산은 대부분이 물 아래에 잠겨 있습니다. 유튜브도 마찬가지예요. 알고리즘은 내가 이미 좋아하는 것만 골라 수면 위로 띄워 줍니다. 지금 내 피드 영상 ${A.n}개는 이 카테고리들로 채워져 있어요.</p>
+            <div class="bs-tip">${top.map(([id,c])=>`<b style="--c:${NEON[id]}">${esc(CATS[id])} ${pct(c/A.n)}%</b>`).join('')}</div>
+            <p class="hint">↓ 스크롤을 내리면 잠수를 시작합니다. 층마다 알고리즘이 데려가지 않던 영상이 기다리고 있어요.</p>
+          </div></section>
           ${LAYERS.map((L,li) => {
-            const list = vids.filter(v => v.kind === L.kind).slice(0, 6);
-            const [y] = BERG.rows[li];
-            return `<section class="layer" data-depth="${L.depth}" data-li="${li}" style="top:calc(${(y*100).toFixed(1)}% - 42px)">
-              <div class="dl"><b>${L.depth.toLocaleString()}m</b></div>
-              <div class="lab">${L.name}<small>${L.note}</small>${list.length > 1 ? `<div class="nav2"><button type="button" data-step="-1" aria-label="이전 영상">‹</button><em>1 / ${list.length}</em><button type="button" data-step="1" aria-label="다음 영상">›</button></div>` : ''}</div>
+            const list = lists[li];
+            return `<section class="dstep layer" data-li="${li}" data-depth="${L.depth}"><div class="dcard" style="--c:${['#7ee8ff','#ff9ad9','#c9a8ff','#ffc07a','#3dffa8'][li]}">
+              <div class="dk">PING 0${li+1} · ${fmt(L.depth)} · ${L.zone}</div>
+              <h3>${L.name}</h3>
+              <p>${L.desc}</p>
               <div class="cards">${list.length ? list.map((v,i) => `
                 <a class="creature${i?'':' on'}" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"
                    data-id="${esc(v.id)}" data-cat="${catOf(v.cat)}" data-kind="${esc(v.kind)}" data-title="${esc(v.title)}" data-i="${i}" style="--c:${NEON[catOf(v.cat)]}"
                    data-tip="${esc(v.reason||'')}">
                   <img loading="lazy" src="${esc(v.thumb)}" alt="">
-                  <div><small>PING ${String(li+1).padStart(2,'0')}·${i+1} · ${L.depth.toLocaleString()}m · ${esc(v.tag || CATS[catOf(v.cat)])}</small>
-                  <b>${esc(v.title)}</b><span>${esc(v.channel)} · 조회수 ${views(v.views)}</span></div></a>`).join('')
+                  <div><small>${esc(v.tag || CATS[catOf(v.cat)])}</small><b>${esc(v.title)}</b><span>${esc(v.channel)} · 조회수 ${views(v.views)}</span></div></a>`).join('')
                 : '<p class="empty">이 깊이에서는 영상을 찾지 못했습니다.</p>'}</div>
-            </section>`;
+              ${list.length > 1 ? `<div class="nav2"><button type="button" data-step="-1" aria-label="이전 영상">‹</button><em>1 / ${list.length}</em><button type="button" data-step="1" aria-label="다음 영상">›</button><span>얼음 위 점을 눌러도 바뀝니다</span></div>` : ''}
+            </div></section>`;
           }).join('')}
+          <section class="dstep bed"><div class="dcard">
+            <div class="dk">SEABED · 해저 도착</div>
+            <h3>여기까지 내려온 당신의 편향 지수 <b id="bedBias"></b></h3>
+            <p>영상을 하나 열어 볼 때마다 지수가 내려가고, 탐험한 영상은 빙산 위에서 초록빛으로 빛납니다. 수면 위의 세계만 보던 알고리즘에게 이 깊이를 알려 주세요.</p>
+            <button type="button" class="up" id="btnSurface">↑ 다시 수면으로</button>
+          </div></section>
         </div>
-        <div class="seabed">해저 ${LAYERS[LAYERS.length-1].depth.toLocaleString()}m · 여기까지 내려온 당신의 편향 지수는 <b id="bedBias"></b></div>`;
+      </div>`;
       // 얼음 위의 음파 점: 층마다 영상 수만큼
-      const pings = oc.querySelector('.bs-pings');
-      pings.innerHTML = LAYERS.map((L,li) => {
-        const n = vids.filter(v => v.kind === L.kind).slice(0,6).length, [y,l,rr] = BERG.rows[li];
+      oc.querySelector('.bs-pings').innerHTML = LAYERS.map((L,li) => {
+        const n = lists[li].length, [y,l,rr] = BERG.rows[li];
         return Array.from({length:n}, (_,i) => {
-          const x = l + (rr-l) * (n === 1 ? .5 : .14 + .72*i/(n-1));
-          return `<button type="button" class="ping${i?'':' on'}" data-li="${li}" data-i="${i}" style="left:${(x*100).toFixed(1)}%;top:${(y*100).toFixed(1)}%" aria-label="${L.name} ${i+1}번 영상"></button>`;
+          const x = l + (rr-l) * (n === 1 ? .5 : .12 + .76*i/(n-1));
+          const yy = (rr - l) < .4 && n > 3 ? y + (i % 2 ? .016 : -.006) : y;   // 얼음이 좁은 깊은 층은 지그재그로
+          return `<button type="button" class="ping${i?'':' on'}" data-li="${li}" data-i="${i}" style="left:${(x*100).toFixed(1)}%;top:${(yy*100).toFixed(1)}%" aria-label="${L.name} ${i+1}번 영상"></button>`;
         }).join('');
       }).join('');
       this.pick = {};
       oc.onclick = e => {
+        if (e.target.closest('#btnSurface')) return $('s-iceberg').scrollIntoView({behavior:'smooth'});
         const step = e.target.closest('.nav2 button'), ping = e.target.closest('.ping');
         if (step || ping){
           e.preventDefault();
           const li = +(step ? step.closest('.layer').dataset.li : ping.dataset.li);
           const n = oc.querySelectorAll(`.layer[data-li="${li}"] .creature`).length;
           const cur = this.pick[li] || 0, next = ping ? +ping.dataset.i : (cur + +step.dataset.step + n) % n;
+          if (ping) oc.querySelector(`.layer[data-li="${li}"]`).scrollIntoView({behavior:'smooth', block:'center'});
           return this.select(li, next);
         }
         const c = e.target.closest('a.creature'); if (!c) return;
         add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});
       };
-      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('seen'); }), {threshold:.25});
-      oc.querySelectorAll('.layer').forEach(l => io.observe(l));
-      this.mark();
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('seen'); }), {threshold:.3});
+      oc.querySelectorAll('.dstep').forEach(l => io.observe(l));
+      this.ok = true; this.layout(); this.mark(); this.onScroll();
+    },
+    // 빙산을 화면 높이의 1.6배로 키워, 스크롤에 따라 카메라가 내려가게 한다
+    layout(){
+      const st = $('ocean')?.querySelector('.dive-stick'); if (!st) return;
+      const W = st.clientWidth, Hs = st.clientHeight, Hi = Math.round(W > 900 ? Math.max(Hs * 1.6, 900) : Math.max(Hs * 1.35, 640));   // 좁은 화면은 덜 확대
+      const bw = Hi * 744/786, textW = W > 900 ? Math.min(480, W*.42) + 24 : 0;
+      const bx = textW ? textW + (W - textW)/2 - bw/2 : W/2 - bw/2;
+      this.Hs = Hs; this.Hi = Hi; this.Hw = Math.round(Hi * 1.25);   // 빙산 아래로 심해가 조금 더 이어진다
+      this.anchor = W > 900 ? .5 : .3;   // 좁은 화면은 카드가 아래를 덮으니 위쪽을 비춘다
+      st.style.setProperty('--hi', Hi + 'px'); st.style.setProperty('--hw', this.Hw + 'px'); st.style.setProperty('--bw', bw + 'px'); st.style.setProperty('--bx', bx + 'px');
     },
     select(li, i){
       this.pick[li] = i;
@@ -364,28 +433,40 @@ const Explore = (() => {
       if ($('bsBias')){ $('bsBias').innerHTML = `${b}<i> / 100</i>`; $('bsBias0').textContent = `처음 ${b0}${b < b0 ? ` → ${b0 - b} 낮아짐` : ''}`; }
     },
     onScroll(){
-      const oc = $('ocean'); if (!oc || !S) return;
-      const st = oc.querySelector('.bs-stage'); if (!st) return;
-      const r = st.getBoundingClientRect(), mid = innerHeight * .5;
-      const ls = [...st.querySelectorAll('.layer')];
-      if (r.top > mid || r.bottom < mid){
-        ls.forEach(l => l.classList.remove('active'));
-        if (Gauge.depth != null){ Gauge.depth = null; Gauge.update(); } return;
-      }
-      // 화면 가운데 높이 → 수심 (층 사이를 선형 보간)
-      const ys = [r.top + r.height*BERG.water, ...ls.map(l => l.getBoundingClientRect().top + l.offsetHeight/2)];
-      const ds = [0, ...LAYERS.map(L => L.depth)];
-      let d = 0, act = -1;
-      for (let i = 1; i < ys.length; i++){
-        if (mid < ys[i]){ d = ds[i-1] + (ds[i]-ds[i-1]) * Math.max(0, (mid - ys[i-1])/(ys[i]-ys[i-1])); act = (mid - ys[i-1]) > (ys[i] - mid) ? i-1 : i-2; break; }
-        d = ds[i]; act = i-1;
-      }
-      ls.forEach((l,i) => l.classList.toggle('active', i === act));
-      Gauge.depth = Math.round(d/10)*10; Gauge.update();
-      if ($('bsDepth')) $('bsDepth').textContent = Gauge.depth.toLocaleString() + 'm';
+      const oc = $('ocean'); if (!oc || !S || !this.ok) return;
+      const dive = oc.querySelector('.dive'), world = oc.querySelector('.dive-world'); if (!dive) return;
+      const r = dive.getBoundingClientRect(), st = oc.querySelector('.dive-stick').getBoundingClientRect();
+      const mid = st.top + st.height/2;
+      const steps = [...oc.querySelectorAll('.dstep')];
+      const cs = steps.map(e => { const b = e.getBoundingClientRect(); return b.top + b.height/2; });
+      let f = 0;
+      if (mid >= cs[cs.length-1]) f = cs.length - 1;
+      else for (let i = 0; i < cs.length - 1; i++) if (mid >= cs[i] && mid < cs[i+1]){ f = i + (mid - cs[i])/(cs[i+1] - cs[i]); break; }
+      const i0 = Math.floor(f), i1 = Math.min(i0 + 1, FOCUS.length - 1), t = f - i0;
+      const ease = t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2;          // 층 사이를 부드럽게
+      const focus = FOCUS[i0] + (FOCUS[i1] - FOCUS[i0]) * ease;
+      const depth = Math.round((DEPTHS[i0] + (DEPTHS[i1] - DEPTHS[i0]) * t) / 10) * 10;
+      const ty = Math.max(this.Hs - this.Hw, Math.min(0, this.Hs*this.anchor - focus*this.Hi));
+      world.style.transform = `translate3d(0,${ty.toFixed(1)}px,0)`;
+      const act = Math.round(f);
+      steps.forEach((e,i) => e.classList.toggle('active', i === act));
+      const li = act - 1;
+      oc.querySelectorAll('.ping').forEach(p => p.classList.toggle('dim', li >= 0 && li < LAYERS.length && +p.dataset.li !== li));
+      $('bsMark').style.top = (focus*100).toFixed(2) + '%';
+      $('bsDepth').textContent = depth.toLocaleString() + 'm';
+      $('bsZone').textContent = act === 0 ? '수면' : act > LAYERS.length ? '해저' : LAYERS[act-1].zone;
+      const inView = r.top < innerHeight*.5 && r.bottom > innerHeight*.5;
+      const gd = inView ? depth : null;
+      if (Gauge.depth !== gd){ Gauge.depth = gd; Gauge.update(); }
     }
   };
-  addEventListener('scroll', () => Iceberg.onScroll(), {passive:true});
+  // 섹션 제목이 스크롤로 떠오르게
+  if ('IntersectionObserver' in window){
+    const rv = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); rv.unobserve(e.target); } }), {threshold:.12});
+    document.querySelectorAll('.sec').forEach(sec => { sec.classList.add('rv'); rv.observe(sec); });
+  }
+  let ticking = false;
+  addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; Iceberg.onScroll(); }); }, {passive:true});
 
   /* ───────── 관점의 스펙트럼 ───────── */
   const mixColor = c => {
@@ -463,10 +544,10 @@ JSON만 출력:
     render(state){
       S = state; S.explored = S.explored || [];
       Gauge.depth = null; Gauge.update(); Tint.update(); Spectrum.update();
-      Universe.render(); Iceberg.render(); Bridge.render();
+      Universe.played = false; Universe.render(); Iceberg.render(); Bridge.render();
     },
     add, reset(){ S = null; $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); },
-    resize(){ if (S) Universe.render(); }
+    resize(){ if (S){ Universe.render(); Iceberg.layout(); Iceberg.onScroll(); } }
   };
 })();
 let exRz; addEventListener('resize', () => { clearTimeout(exRz); exRz = setTimeout(() => Explore.resize(), 250); });
