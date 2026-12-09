@@ -30,6 +30,9 @@
 | `js/explore.js` | 탐험 기록, 편향 지수 게이지, 배경 물들임, 유니버스, 빙산, 스펙트럼, 다리 놓기 |
 | `js/vendor/d3.min.js` | 시각화 라이브러리 D3 (인터넷이 없어도 발표 가능하도록 저장소에 포함) |
 | `data/friends.json` | 친구들의 결과 코드 모음 (피드 지도에 표시) |
+| `assets/planets/p{카테고리 번호}.webp` | 유니버스 행성 그림 15장. 카테고리마다 고정이고, 분석 결과에 따라 크기와 불빛(켜짐·꺼짐)만 바뀜 |
+| `assets/me.webp`, `assets/iceberg.webp` | 유니버스 가운데 '나', 빙산 음파 단면도 그림 |
+| `tools/make_assets.py` | Gemini로 만든 원본 그림 → 위 에셋 (검은 배경을 투명하게, 워터마크 제거, 행성 시트 자르기) |
 
 ## GitHub Pages
 
