@@ -422,7 +422,8 @@ function cardHTML(v, opt={}){
   const ava = v.avatar ? `<img loading="lazy" src="${esc(v.avatar)}" alt="">` : esc(String(v.channel||'?').trim().charAt(0));
   const why = v.reason ? `<div class="why"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div></div>` : '';
   const kind = v.kind && !opt.noKind ? `<span class="badge">${esc(KIND[v.kind])}${v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):''}</span>` : '';
-  return `<a class="card" href="${href}" target="_blank" rel="noopener">
+  const data = v.ph ? '' : ` data-id="${esc(v.id)}" data-cat="${+v.cat||22}" data-kind="${esc(v.kind||'')}" data-title="${esc(v.title)}"`;
+  return `<a class="card" href="${href}" target="_blank" rel="noopener"${data}>
     <div class="thumb">${v.ph ? `<div class="ph">${esc(v.tag)}</div>` : `<img loading="lazy" src="${esc(v.thumb)}" alt="">`}${v.dur?`<span class="dur">${esc(v.dur)}</span>`:''}${kind}${why}</div>
     <div class="details">
       <span class="ava" style="background:${v.avatar?'var(--surface-2)':avaColor(v.channel)}">${ava}</span>
@@ -457,13 +458,14 @@ function show(state){
   $('sideResult').classList.remove('hidden'); $('sideStart').classList.add('hidden');
   setTheme(STATE.A.siteTheme || 'dark');
   renderFeed(); renderSideChannels(); window.scrollTo(0,0); setNav('s-feed');
-  const pm = STATE.A.profile?.mbti; $('avatar').textContent = pm ? pm.slice(0,2) : '나';
+  $('avatar').textContent = '나';
   try { Viz.render(STATE); } catch(e){ console.error('시각화 오류', e); }
+  try { Explore.render(STATE); } catch(e){ console.error('탐험 시각화 오류', e); }
 }
 function save(){ try { store.set('result', JSON.stringify(STATE)); } catch {} }
 
 /* ───────── 전체 흐름 ───────── */
-function profileFromInputs(){ return {mbti:$('pMbti').value, age:$('pAge').value, gender:$('pGender').value}; }
+function profileFromInputs(){ return {}; }   // MBTI·나이·성별은 5단계 화면에서만 고른다
 async function run(){
   $('error').classList.add('hidden');
   $('btnRun').disabled = true; $('btnSample').disabled = true;
@@ -550,7 +552,6 @@ async function addFiles(files){
   refreshThumbs();
 }
 const fillSelect = (el, list, first) => { el.innerHTML = (first!==undefined?`<option value="">${first}</option>`:'') + list.map(v=>`<option>${esc(v)}</option>`).join(''); };
-fillSelect($('pMbti'), MBTI_TYPES, 'MBTI'); fillSelect($('pAge'), AGES, '나이대'); fillSelect($('pGender'), GENDERS, '성별');
 
 const drop = $('drop');
 drop.onclick = () => $('file').click();
@@ -573,7 +574,7 @@ $('btnCreate').onclick = () => { if (STATE) $('btnNew').click(); else { window.s
 $('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
 $('chips').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ current = +i; renderFeed(); animateCards(); } };
 $('btnNew').onclick = () => {
-  store.del('result'); STATE = null; setTheme('dark');
+  store.del('result'); STATE = null; setTheme('dark'); Explore.reset();
   $('viewResult').classList.add('hidden'); $('viewUpload').classList.remove('hidden');
   $('sideResult').classList.add('hidden'); $('sideStart').classList.remove('hidden'); $('avatar').textContent = '나';
   setNav('top'); window.scrollTo(0,0);
@@ -588,7 +589,7 @@ $('side').addEventListener('click', e => {
   document.body.classList.remove('open');
   if (a.dataset.sec==='top'){ e.preventDefault(); window.scrollTo({top:0, behavior:'smooth'}); }
 });
-const SECS = ['s-feed','s-bubble','s-report','s-others','s-restore'];
+const SECS = ['s-feed','s-universe','s-iceberg','s-report','s-spectrum','s-others','s-restore'];
 addEventListener('scroll', () => {
   if (!STATE) return;
   let cur = 's-feed';
@@ -597,6 +598,11 @@ addEventListener('scroll', () => {
   setNav(cur);
 }, {passive:true});
 
+// 반대 영상 카드를 누르면 '탐험'으로 기록 (유니버스·게이지·색이 같이 반응)
+document.addEventListener('click', e => {
+  const c = e.target.closest?.('a.card[data-id]'); if (!c || !STATE) return;
+  Explore.add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});
+});
 const tip = $('tip');
 document.addEventListener('mousemove', e => { const t = e.target.closest?.('[data-tip]'); if (t){ tip.textContent = t.dataset.tip; tip.style.left = Math.min(e.clientX, innerWidth-tip.offsetWidth-24)+'px'; tip.style.top = e.clientY+'px'; tip.classList.remove('hidden'); } else tip.classList.add('hidden'); });
 

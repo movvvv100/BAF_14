@@ -32,7 +32,9 @@
 <nav class="side" id="side" aria-label="목차">
   <a class="nav on" href="#top" data-sec="top"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈</a>
   <div class="hidden" id="sideResult">
-    <a class="nav" href="#s-bubble" data-sec="s-bubble"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="2.5"/><circle cx="14.5" cy="13.5" r="3"/></svg>필터 버블</a>
+    <a class="nav" href="#s-universe" data-sec="s-universe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/><circle cx="20" cy="6" r="1"/></svg>알고리즘 유니버스</a>
+    <a class="nav" href="#s-iceberg" data-sec="s-iceberg"><svg viewBox="0 0 24 24"><path d="M2 9h20"/><path d="M8 9l3-5 3 3 2-1 2 3"/><path d="M5 9l3 11h8l3-11"/></svg>알고리즘 빙산</a>
+    <a class="nav" href="#s-spectrum" data-sec="s-spectrum"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>관점의 스펙트럼</a>
     <hr>
     <div id="sideChannels"></div>
     <div class="navh">내 페이지 <span style="font-weight:400">›</span></div>
@@ -65,12 +67,6 @@
     <input type="file" id="file" accept="image/*" multiple class="hidden">
     <div class="thumbs" id="thumbs"></div>
     <div class="count" id="count"></div>
-    <div class="profile">
-      <span>내 정보 (선택 · 5단계 고정관념 비교에 쓰여요)</span>
-      <select id="pMbti" aria-label="MBTI"><option value="">MBTI</option></select>
-      <select id="pAge" aria-label="나이대"><option value="">나이대</option></select>
-      <select id="pGender" aria-label="성별"><option value="">성별</option></select>
-    </div>
     <div class="actions">
       <button class="btn primary" id="btnRun" disabled>분석 시작</button>
       <button class="btn" id="btnSample">샘플 결과 보기</button>
@@ -83,18 +79,23 @@
     <div class="anchor" id="s-feed">
       <div class="chips" id="chips"></div>
       <div class="grid" id="grid"></div>
-      <p class="scrollhint"><a href="#s-bubble">↓ 아래로 내리면 내 필터 버블이 터집니다</a></p>
+      <p class="scrollhint"><a href="#s-universe">↓ 아래로 내리면 내 알고리즘 유니버스</a></p>
     </div>
 
-    <!-- 4. 필터 버블 -->
-    <div class="sec anchor" id="s-bubble">
-      <span class="eyebrow">4 · 필터 버블</span>
-      <h2>당신은 지금 방울 안에 있습니다</h2>
-      <p class="lead" id="bLead"></p>
-      <div class="scrolly">
-        <div class="steps-col" id="bSteps"></div>
-        <div class="sticky"><div class="slegend" id="bLegend"></div><svg id="bSvg" role="img" aria-label="필터 버블 시각화"></svg></div>
-      </div>
+    <!-- 4. 알고리즘 유니버스 -->
+    <div class="sec anchor" id="s-universe">
+      <span class="eyebrow">4 · 알고리즘 유니버스</span>
+      <h2>당신의 알고리즘은 작은 태양계입니다</h2>
+      <p class="lead">가운데 밝은 행성은 내가 늘 보는 카테고리입니다. 자주 볼수록 크고, 중력에 끌려 나에게 가까이 붙어 있습니다. 바깥의 흐린 점선 행성은 한 번도 가 보지 않은 카테고리, 심우주의 작은 별 하나하나는 반대 영상입니다. <b>별을 누르면 그 영상이 열리고, 나에게서 그 별까지 빛의 길이 이어집니다.</b></p>
+      <div class="universe" id="uniBox"><svg id="uniSvg" role="img" aria-label="알고리즘 유니버스"></svg><div class="uni-hud" id="uniHud"></div></div>
+    </div>
+
+    <!-- 알고리즘 빙산 -->
+    <div class="sec anchor" id="s-iceberg">
+      <span class="eyebrow">알고리즘 빙산</span>
+      <h2>당신이 보는 유튜브는 빙산의 일각입니다</h2>
+      <p class="lead">수면 위는 내 알고리즘이 매일 띄워주는 좁은 세계입니다. 스크롤을 내려 잠수해 보세요. 깊이 내려갈수록 내 알고리즘이 절대 데려가지 않던 영상들이 심해 생물처럼 나타납니다.</p>
+      <div class="ocean" id="ocean"></div>
     </div>
 
     <!-- 리포트 상세 -->
@@ -134,6 +135,30 @@
         </div>
       </div>
       <p class="closing" id="rClosing"></p>
+    </div>
+
+    <!-- 관점의 스펙트럼 -->
+    <div class="sec anchor" id="s-spectrum">
+      <span class="eyebrow">관점의 스펙트럼</span>
+      <h2>당신의 피드는 무슨 색인가요</h2>
+      <p class="lead">카테고리마다 색을 하나씩 정했습니다. 한쪽만 보면 피드가 한두 가지 색으로 물들고, 반대 영상을 볼 때마다 새 색이 섞여 들어갑니다. 사이트 배경도 같이 물듭니다.</p>
+      <div class="panels">
+        <div class="panel wide">
+          <div class="mixrow" id="mixRow"></div>
+          <div class="specbar" id="specBar"></div>
+          <div class="speclegend" id="specLegend"></div>
+        </div>
+        <div class="panel wide">
+          <h3>다리 놓기</h3>
+          <p class="desc">내가 좋아하는 것에서 전혀 상관없어 보이는 곳까지, 어떤 징검다리 영상을 거치면 닿을 수 있을까요? 출발과 도착을 고르면 영상 다섯 개로 길을 놓습니다.</p>
+          <div class="controls">
+            <label for="brFrom">출발</label><select id="brFrom"></select>
+            <label for="brTo">도착</label><select id="brTo"></select>
+            <button class="btn primary" id="btnBridge">다리 놓기</button>
+          </div>
+          <div id="bridgeOut"></div>
+        </div>
+      </div>
     </div>
 
     <!-- 5. 다른 사람들 -->
@@ -192,10 +217,16 @@
   <div class="flash" id="flash"></div>
 </div>
 <div class="tip hidden" id="tip"></div>
+<div id="tint" aria-hidden="true"></div>
+<div class="gauge hidden" id="gauge" title="편향 지수 = 100 − 다양성 점수. 반대 영상을 볼수록 내려갑니다.">
+  <div class="g-tube"><div class="g-fill" id="gFill"></div><div class="g-mark" id="gMark"></div></div>
+  <div class="g-txt"><b id="gNum">–</b><small>편향 지수</small><span id="gSub"></span></div>
+</div>
 
 <script src="js/vendor/d3.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 <script src="js/viz.js"></script>
+<script src="js/explore.js"></script>
 </body>
 </html>
