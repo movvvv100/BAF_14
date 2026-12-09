@@ -97,12 +97,31 @@ const Explore = (() => {
       const mw = defs.append('filter').attr('id','mw').attr('x','-50%').attr('y','-50%').attr('width','200%').attr('height','200%');
       mw.append('feGaussianBlur').attr('stdDeviation', Math.max(W,H)*.03);
       const tilt = -24, band = svg.append('g').attr('transform', `translate(${cx},${cy}) rotate(${tilt})`);
-      band.append('ellipse').attr('rx', W*.75).attr('ry', H*.13).attr('fill','#5a6fb0').attr('opacity',.16).attr('filter','url(#mw)');
-      band.append('ellipse').attr('cx', -W*.12).attr('rx', W*.42).attr('ry', H*.06).attr('fill','#c9b8ff').attr('opacity',.10).attr('filter','url(#mw)');
-      band.append('ellipse').attr('cx', W*.2).attr('cy', H*.02).attr('rx', W*.3).attr('ry', H*.045).attr('fill','#ffd9a0').attr('opacity',.07).attr('filter','url(#mw)');
-      band.append('g').selectAll('circle').data(d3.range(420)).join('circle')
-        .attr('cx', () => (rnd()-.5)*W*1.6).attr('cy', () => gauss()*H*.07).attr('r', () => rnd()*.9 + .2)
-        .attr('fill','#dfe8ff').style('opacity', () => .15 + rnd()*.55);
+      // 노란 은하수: 넓은 금빛 띠 + 밝은 중심 + 어두운 먼지 띠 + 별 가루
+      const mw2 = defs.append('filter').attr('id','mw2').attr('x','-50%').attr('y','-50%').attr('width','200%').attr('height','200%');
+      mw2.append('feGaussianBlur').attr('stdDeviation', Math.max(W,H)*.012);
+      const mw3 = defs.append('filter').attr('id','mw3').attr('x','-50%').attr('y','-50%').attr('width','200%').attr('height','200%');
+      mw3.append('feGaussianBlur').attr('stdDeviation', 5);
+      band.append('ellipse').attr('rx', W*.8).attr('ry', H*.17).attr('fill','#3d4f8a').attr('opacity',.14).attr('filter','url(#mw)');
+      band.append('ellipse').attr('rx', W*.7).attr('ry', H*.10).attr('fill','#c98a3c').attr('opacity',.26).attr('filter','url(#mw)');
+      band.append('ellipse').attr('cx', -W*.04).attr('rx', W*.42).attr('ry', H*.055).attr('fill','#f2c46e').attr('opacity',.32).attr('filter','url(#mw)');
+      band.append('ellipse').attr('cx', -W*.06).attr('rx', W*.16).attr('ry', H*.035).attr('fill','#ffeec4').attr('opacity',.38).attr('filter','url(#mw2)');
+      // 구름처럼 뭉친 빛
+      const r3 = d3.randomLcg(21);
+      band.append('g').selectAll('ellipse').data(d3.range(16)).join('ellipse')
+        .attr('cx', () => (r3()-.5)*W*1.2).attr('cy', () => (r3()-.5)*H*.12)
+        .attr('rx', () => 30 + r3()*80).attr('ry', () => 10 + r3()*22)
+        .attr('fill', (d,i) => i%3 ? '#ffd27a' : '#ff9e6b').attr('opacity', () => .06 + r3()*.1).attr('filter','url(#mw2)');
+      // 어두운 먼지 띠
+      band.append('path').attr('d', `M${-W*.62} ${H*.01} C${-W*.3} ${-H*.025} ${-W*.05} ${H*.03} ${W*.2} ${H*.005} S${W*.5} ${-H*.02} ${W*.68} ${H*.012}`)
+        .attr('fill','none').attr('stroke','#04060d').attr('stroke-width', H*.022).attr('stroke-opacity',.55).attr('filter','url(#mw3)');
+      band.append('path').attr('d', `M${-W*.35} ${H*.04} C${-W*.15} ${H*.055} ${W*.05} ${H*.035} ${W*.3} ${H*.05}`)
+        .attr('fill','none').attr('stroke','#04060d').attr('stroke-width', H*.012).attr('stroke-opacity',.45).attr('filter','url(#mw3)');
+      // 별 가루 (띠 가운데로 갈수록 빽빽하게)
+      const DUST = ['#fff6df','#ffe2a3','#ffd27a','#e8eeff'];
+      band.append('g').selectAll('circle').data(d3.range(1100)).join('circle')
+        .attr('cx', () => (rnd()-.5)*W*1.5).attr('cy', () => gauss()*H*.055).attr('r', () => rnd() < .93 ? rnd()*.8 + .25 : rnd()*1.2 + .9)
+        .attr('fill', () => DUST[Math.floor(rnd()*4)]).style('opacity', () => .2 + rnd()*.65);
       svg.append('g').selectAll('circle').data(d3.range(140)).join('circle')
         .attr('cx', () => rnd()*W).attr('cy', () => rnd()*H).attr('r', () => rnd()*1.1 + .2)
         .attr('fill','#fff').attr('class', (d,i) => i%4 ? 'tw' : 'tw slow').style('opacity', () => .15 + rnd()*.5);
