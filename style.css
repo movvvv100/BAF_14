@@ -319,27 +319,39 @@ main{position:relative;z-index:1}
 @media(max-width:600px){.g-tube{width:70px}.g-txt span{display:none}}
 
 /* ═════════ 4. 알고리즘 유니버스 ═════════ */
-.universe{position:relative;height:min(78vh,720px);min-height:480px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#1e0b3c 0%,#0a0418 55%,#030108 100%)}
+.universe{position:relative;height:min(80vh,740px);min-height:500px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#0f1a33 0%,#070d1d 55%,#03060e 100%)}
 .universe svg{width:100%;height:100%;display:block}
-.universe .plabel{font-size:12px;fill:#fff;pointer-events:none;paint-order:stroke;stroke:rgba(3,1,8,.85);stroke-width:3px}
-.universe .plabel.me{fill:#bff6ff;font-weight:800;font-size:14px}
+.universe .plabel{font-size:12.5px;font-weight:600;fill:rgba(200,210,230,.5);pointer-events:none;paint-order:stroke;stroke:rgba(3,6,14,.9);stroke-width:3.5px;font-family:ui-monospace,SFMono-Regular,Menlo,"Noto Sans KR",monospace}
+.universe .plabel.me{fill:#fff;font-weight:800;font-size:19px;font-family:inherit}
+.universe .slab-k{font:600 10px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#5fd8ff;paint-order:stroke;stroke:rgba(3,6,14,.9);stroke-width:3px}
+.universe .slab-t{font-size:12px;font-weight:600;fill:#fff;paint-order:stroke;stroke:rgba(3,6,14,.9);stroke-width:3px}
 .universe .tw{animation:twinkle 3s ease-in-out infinite}
 .universe .tw.slow{animation-duration:5.5s}
-.universe g.planet{cursor:default}
 .universe g.planet .pimg{transition:filter .4s,opacity .4s}
 .universe g.planet .ring{display:none}
 .universe g.planet:hover .pimg{filter:brightness(1.25)}
 .universe g.planet.off .pimg{filter:grayscale(1) brightness(.5);opacity:.5}
 .universe g.planet.off .ring{display:block}
-.universe g.planet.off .plabel{fill:rgba(255,255,255,.45)}
 .universe g.planet.opened .pimg{filter:drop-shadow(0 0 10px rgba(255,255,255,.7))}
 .universe g.planet.opened .ring{display:block;stroke:#fff;stroke-opacity:.8;stroke-dasharray:2 6;animation:ringspin 12s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes ringspin{to{transform:rotate(360deg)}}
 @keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.8}}
 .universe g.star:hover circle.core{r:5;fill:#fff}
-.uni-hud{position:absolute;left:16px;top:14px;color:#e6ecff;font-size:13px;line-height:1.6;pointer-events:none}
-.uni-hud b{color:#7ee8ff;font-size:16px}
-.uni-hud span{color:rgba(230,236,255,.55);font-size:11.5px}
+.uni-hud{position:absolute;left:20px;top:18px;color:#cfe0ff;pointer-events:none;font-family:ui-monospace,SFMono-Regular,Menlo,"Noto Sans KR",monospace}
+.uni-hud .u-eye{font-size:11px;letter-spacing:1.5px;color:#7fb8ff}
+.uni-hud .u-stat{font-size:11.5px;letter-spacing:.5px;margin-top:8px;color:rgba(207,224,255,.75)}
+.uni-hud .u-bar{width:150px;height:3px;margin-top:7px;background:rgba(127,184,255,.18);border-radius:2px}
+.uni-hud .u-bar i{display:block;height:100%;background:#5fd8ff;border-radius:2px;box-shadow:0 0 8px #5fd8ff}
+.uni-legend{position:absolute;right:18px;top:16px;width:206px;padding:11px 14px 10px;border-radius:12px;background:rgba(8,16,34,.78);border:1px solid rgba(127,184,255,.35);color:#dbe7ff;font-size:12px;line-height:1.9;pointer-events:none;backdrop-filter:blur(3px)}
+.uni-legend b{display:block;font-size:12.5px;padding-bottom:5px;margin-bottom:4px;border-bottom:1px solid rgba(127,184,255,.25)}
+.uni-legend b span{font:500 10.5px ui-monospace,monospace;letter-spacing:1px;color:#7fb8ff;margin-left:4px}
+.uni-legend i{display:inline-block;width:11px;height:11px;margin-right:8px;vertical-align:-1px;border-radius:50%}
+.uni-legend .lg-solid{border:1.5px solid #d9b46a}
+.uni-legend .lg-dash{border:1.5px dashed rgba(255,255,255,.6)}
+.uni-legend .lg-dot{background:#5fd8ff;box-shadow:0 0 6px #5fd8ff;width:8px;height:8px;margin:0 9px 0 2px}
+.uni-legend .lg-line{width:12px;height:0;border-top:1.5px solid #e8eeff;border-radius:0;vertical-align:3px}
+.uni-legend small{display:block;color:rgba(219,231,255,.5);font-size:10.5px;margin-top:2px}
+@media(max-width:760px){.uni-legend{display:none}}
 
 /* 알고리즘 빙산: 음파 단면도 */
 .ocean{position:relative;border-radius:16px;overflow:hidden;color:#e8f4ff;background:#030812;container-type:inline-size}

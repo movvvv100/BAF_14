@@ -92,11 +92,54 @@ const Explore = (() => {
       sun.append('stop').attr('offset','45%').attr('stop-color','#b8f5c3');
       sun.append('stop').attr('offset','100%').attr('stop-color','#2fb344');
 
-      // 배경 별
-      const rnd = d3.randomLcg(7);
-      svg.append('g').selectAll('circle').data(d3.range(180)).join('circle')
+      // ── 천체 투영도 배경 (돌지 않음): 은하수 · 격자 · 별자리 · 눈금 · 모서리
+      const rnd = d3.randomLcg(7), gauss = d3.randomNormal.source(d3.randomLcg(9))(0, 1);
+      const mw = defs.append('filter').attr('id','mw').attr('x','-50%').attr('y','-50%').attr('width','200%').attr('height','200%');
+      mw.append('feGaussianBlur').attr('stdDeviation', Math.max(W,H)*.03);
+      const tilt = -24, band = svg.append('g').attr('transform', `translate(${cx},${cy}) rotate(${tilt})`);
+      band.append('ellipse').attr('rx', W*.75).attr('ry', H*.13).attr('fill','#5a6fb0').attr('opacity',.16).attr('filter','url(#mw)');
+      band.append('ellipse').attr('cx', -W*.12).attr('rx', W*.42).attr('ry', H*.06).attr('fill','#c9b8ff').attr('opacity',.10).attr('filter','url(#mw)');
+      band.append('ellipse').attr('cx', W*.2).attr('cy', H*.02).attr('rx', W*.3).attr('ry', H*.045).attr('fill','#ffd9a0').attr('opacity',.07).attr('filter','url(#mw)');
+      band.append('g').selectAll('circle').data(d3.range(420)).join('circle')
+        .attr('cx', () => (rnd()-.5)*W*1.6).attr('cy', () => gauss()*H*.07).attr('r', () => rnd()*.9 + .2)
+        .attr('fill','#dfe8ff').style('opacity', () => .15 + rnd()*.55);
+      svg.append('g').selectAll('circle').data(d3.range(140)).join('circle')
         .attr('cx', () => rnd()*W).attr('cy', () => rnd()*H).attr('r', () => rnd()*1.1 + .2)
-        .attr('fill','#fff').attr('class', (d,i) => i%5 ? 'tw' : 'tw slow').style('opacity', () => .15 + rnd()*.5);
+        .attr('fill','#fff').attr('class', (d,i) => i%4 ? 'tw' : 'tw slow').style('opacity', () => .15 + rnd()*.5);
+      const GOLD = '#d9b46a', step = Math.max(40, Math.round(Math.min(W, H)/14));
+      const grid = svg.append('g').attr('stroke', GOLD).attr('stroke-opacity', .14);
+      for (let x = cx % step; x < W; x += step) grid.append('line').attr('x1', x).attr('x2', x).attr('y1', 0).attr('y2', H);
+      for (let y = cy % step; y < H; y += step) grid.append('line').attr('y1', y).attr('y2', y).attr('x1', 0).attr('x2', W);
+      svg.append('g').attr('stroke', GOLD).attr('stroke-opacity', .3)
+        .call(g => { g.append('line').attr('x1',0).attr('x2',W).attr('y1',cy).attr('y2',cy); g.append('line').attr('y1',0).attr('y2',H).attr('x1',cx).attr('x2',cx); });
+      // 별자리 (장식): 바깥 고리 너머에 금빛 선으로
+      const cons = svg.append('g');
+      for (let k = 0, made = 0; k < 80 && made < 13; k++){
+        let x = 20 + rnd()*(W-40), y = 20 + rnd()*(H-40);
+        if (Math.hypot(x-cx, y-cy) < R*.9 || (x > W-240 && y < 190) || (x < 380 && y < 90)) continue;
+        made++;
+        const pts = [[x,y]];
+        for (let j = 0, n = 3 + Math.floor(rnd()*4); j < n; j++){
+          x = Math.max(12, Math.min(W-12, x + (rnd()-.5)*110)); y = Math.max(12, Math.min(H-12, y + (rnd()-.5)*80)); pts.push([x,y]);
+        }
+        cons.append('path').attr('d', d3.line()(pts)).attr('fill','none').attr('stroke', GOLD).attr('stroke-opacity', .5).attr('stroke-width', .9);
+        pts.forEach(([px,py], j) => {
+          const big = j === 0 || rnd() > .7;
+          cons.append('circle').attr('cx', px).attr('cy', py).attr('r', big ? 2.4 : 1.6).attr('fill', '#ffe2a3').attr('filter', big ? 'url(#glow)' : null);
+          if (big) cons.append('path').attr('transform', `translate(${px},${py})`).attr('d', 'M0 -7 L1 -1 L7 0 L1 1 L0 7 L-1 1 L-7 0 L-1 -1Z').attr('fill','#fff3d1').attr('opacity', .8);
+        });
+      }
+      // 바깥 눈금 고리 (다이얼)
+      const dial = svg.append('g').attr('transform', `translate(${cx},${cy})`).attr('stroke', GOLD);
+      dial.append('circle').attr('r', R*.99).attr('fill','none').attr('stroke-opacity', .45);
+      dial.append('circle').attr('r', R*.93).attr('fill','none').attr('stroke-opacity', .2).attr('stroke-dasharray','2 6');
+      for (let d = 0; d < 360; d += 5){
+        const t = d*Math.PI/180, L = d % 30 ? 5 : 11;
+        dial.append('line').attr('x1', R*.99*Math.cos(t)).attr('y1', R*.99*Math.sin(t)).attr('x2', (R*.99-L)*Math.cos(t)).attr('y2', (R*.99-L)*Math.sin(t)).attr('stroke-opacity', d % 30 ? .35 : .7);
+      }
+      // 모서리 괄호
+      const br = 34, m = 12, cg = svg.append('g').attr('fill','none').attr('stroke','#9fc6ff').attr('stroke-opacity', .45).attr('stroke-width', 1.5);
+      [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(([x,y,sx,sy]) => cg.append('path').attr('d', `M${x} ${y+sy*br} V${y} H${x+sx*br}`));
 
       const sys = svg.append('g').attr('transform', `translate(${cx},${cy})`);
       this.g = sys.append('g');
@@ -113,9 +156,12 @@ const Explore = (() => {
       this.planets = planets;
       // 궤도
       this.g.append('g').selectAll('circle').data(planets.filter(p=>p.mine)).join('circle')
-        .attr('r', p => p.r).attr('fill','none').attr('stroke','rgba(126,232,255,.12)');
-      this.g.append('circle').attr('r', Rout).attr('fill','none').attr('stroke','rgba(255,122,217,.28)').attr('stroke-dasharray','2 7');
-      this.g.append('circle').attr('r', R*0.78).attr('fill','none').attr('stroke','rgba(255,255,255,.05)');
+        .attr('r', p => p.r).attr('fill','none').attr('stroke','#d9b46a').attr('stroke-opacity', .32);
+      this.g.append('circle').attr('r', Rout).attr('fill','none').attr('stroke','#d9b46a').attr('stroke-opacity', .4).attr('stroke-dasharray','5 6');
+      this.g.append('circle').attr('r', R*0.82).attr('fill','none').attr('stroke','#d9b46a').attr('stroke-opacity', .14);
+      this.g.append('g').selectAll('line').data(planets.filter(p=>p.mine)).join('line')
+        .attr('x1',0).attr('y1',0).attr('x2', p => p.r*Math.cos(p.a)).attr('y2', p => p.r*Math.sin(p.a))
+        .attr('stroke','#e8eeff').attr('stroke-opacity', .22);
       // 빛의 길 (탐험한 별까지)
       this.links = this.g.append('g');
       // 반대 영상 별
@@ -131,7 +177,8 @@ const Explore = (() => {
         .style('cursor','pointer')
         .on('click', (e, d) => { window.open('https://www.youtube.com/watch?v='+encodeURIComponent(d.v.id), '_blank', 'noopener'); add(d.v); });
       st.append('circle').attr('r', 9).attr('fill','transparent');
-      st.append('circle').attr('class','core').attr('r', 2.4).attr('fill','#dfe7ff');
+      st.append('circle').attr('class','core').attr('r', 2.2).attr('fill','#a9d8ff');
+      st.append('g').attr('class','pin slabel');
       // 행성
       const pg = this.g.append('g').selectAll('g').data(planets).join('g')
         .attr('class','planet').attr('transform', p => `translate(${p.r*Math.cos(p.a)},${p.r*Math.sin(p.a)})`)
@@ -141,12 +188,14 @@ const Explore = (() => {
         .attr('stroke','rgba(255,255,255,.4)').attr('stroke-dasharray','3 4');
       pin.append('image').attr('class','pimg').attr('href', p => PLANET(p.id))
         .attr('x', p => -p.size*1.5).attr('y', p => -p.size*1.5).attr('width', p => p.size*3).attr('height', p => p.size*3);
-      pin.append('text').attr('class','plabel').attr('text-anchor','middle').attr('y', p => p.size + 16)
-        .text(p => CATS[p.id]).style('font-weight', p => p.mine ? 700 : 400);
+      pin.append('text').attr('class','plabel').attr('x', p => p.size*1.08 + 6).attr('y', 4)
+        .style('fill', p => p.mine ? NEON[p.id] : null)
+        .text(p => p.mine ? `${CATS[p.id]} ${(p.s*100).toFixed(1)}%` : CATS[p.id]);
       // 중심: 나
       sys.append('circle').attr('r', me*.9).attr('fill','#3de0ff').attr('opacity',.18).attr('filter','url(#glow)');
       sys.append('image').attr('href','assets/me.webp').attr('x',-me*1.6).attr('y',-me*1.6).attr('width',me*3.2).attr('height',me*3.2);
-      sys.append('text').attr('class','plabel me').attr('text-anchor','middle').attr('y', me*1.05 + 14).text('나');
+      sys.append('circle').attr('r', me*.62).attr('fill','rgba(4,10,24,.35)').attr('stroke','#bff6ff').attr('stroke-opacity',.7);
+      sys.append('text').attr('class','plabel me').attr('text-anchor','middle').attr('y', 7).text('나');
 
       this.paint();
       // 천천히 공전 (마우스를 올리면 멈춤)
@@ -161,28 +210,45 @@ const Explore = (() => {
     },
     paint(){
       const done = new Set(explored().map(x => x.id)), doneCat = new Set(explored().map(x => x.cat));
-      this.g.selectAll('g.star').select('circle.core')
-        .attr('r', d => done.has(d.v.id) ? 4.5 : 2.4)
-        .attr('fill', d => done.has(d.v.id) ? NEON[d.c] : '#dfe7ff')
+      const stars = this.g.selectAll('g.star');
+      stars.select('circle.core')
+        .attr('r', d => done.has(d.v.id) ? 4.2 : 2.2)
+        .attr('fill', d => done.has(d.v.id) ? '#5fd8ff' : '#a9d8ff')
         .attr('filter', d => done.has(d.v.id) ? 'url(#glow)' : null);
+      // 탐험한 별 옆에 이름표
+      stars.select('g.slabel').attr('transform', `rotate(${-this.angle})`).each(function(d){
+        const g = d3.select(this); g.selectAll('*').remove();
+        if (!done.has(d.v.id)) return;
+        const t = d.v.title.length > 18 ? d.v.title.slice(0,18) + '…' : d.v.title;
+        g.append('text').attr('class','slab-k').attr('x', 9).attr('y', -4).text('★ EXPLORED');
+        g.append('text').attr('class','slab-t').attr('x', 9).attr('y', 11).text(t);
+      });
       this.links.selectAll('line').data(this.stars.filter(d => done.has(d.v.id)), d => d.v.id).join('line')
         .attr('x1',0).attr('y1',0).attr('x2', d=>d.x).attr('y2', d=>d.y)
-        .attr('stroke', d => NEON[d.c]).attr('stroke-width', 1.6).attr('stroke-opacity', .75).attr('filter','url(#glow)');
+        .attr('stroke', '#5fd8ff').attr('stroke-width', 1.6).attr('stroke-dasharray', '6 5').attr('stroke-opacity', .9);
       // 사각지대 행성은 꺼져 있다가, 그 카테고리 영상을 보면 켜진다
       this.g.selectAll('g.planet').attr('class', p => 'planet ' + (p.mine ? 'mine' : doneCat.has(p.id) ? 'opened' : 'off'))
-        .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}%` : doneCat.has(p.id) ? `${CATS[p.id]} · 새로 탐험한 카테고리` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`);
+        .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}%` : doneCat.has(p.id) ? `${CATS[p.id]} · 새로 탐험한 카테고리` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`)
+        .select('text.plabel').style('fill', p => p.mine || doneCat.has(p.id) ? NEON[p.id] : null)
+        .text(p => p.mine ? `${CATS[p.id]} ${(p.s*100).toFixed(1)}%` : doneCat.has(p.id) ? `${CATS[p.id]} · 개척` : CATS[p.id]);
       const blind = this.planets.filter(p => !p.mine), opened = blind.filter(p => doneCat.has(p.id)).length;
-      $('uniHud').innerHTML = `<b>${done.size}</b> / ${this.stars.length} 별 탐험 · 사각지대 <b>${opened}</b> / ${blind.length} 개척<br><span>행성 크기 = 내 피드 비중 · 점선 행성 = 사각지대 · 별 = 반대 영상 · 마우스를 올리면 공전이 멈춥니다</span>`;
+      const ratio = this.stars.length ? done.size / this.stars.length : 0;
+      $('uniHud').innerHTML = `<div class="u-eye">PLANETARIUM BLUEPRINT · 알고리즘 천체 투영도</div>
+        <div class="u-stat">FEED n=${S.A.n} · EXPLORED ${done.size}/${this.stars.length} · BLIND SECTORS ${blind.length - opened}/${blind.length}</div>
+        <div class="u-bar"><i style="width:${Math.max(2, ratio*100).toFixed(1)}%"></i></div>`;
+      if (!$('uniLegend')) $('uniBox').insertAdjacentHTML('beforeend', `<div class="uni-legend" id="uniLegend"><b>범례 <span>LEGEND</span></b>
+        <div><i class="lg-solid"></i>실선 궤도 · 내 카테고리</div><div><i class="lg-dash"></i>점선 행성 · 사각지대</div>
+        <div><i class="lg-dot"></i>하늘색 별 · 탐험한 영상</div><div><i class="lg-line"></i>크기 ∝ 비중 · 거리 ∝ 1/중력</div>
+        <small>마우스를 올리면 공전이 멈춥니다</small></div>`);
     },
     onExplore(id){
       if (!this.g) return;
       this.paint();
       const d = this.stars.find(s => s.v.id === id); if (!d) return;
       // 새 빛의 길: 나에게서 별까지 그려지는 애니메이션
-      const len = Math.hypot(d.x, d.y);
-      this.links.selectAll('line').filter(x => x.v.id === id)
-        .attr('stroke-dasharray', `${len} ${len}`).attr('stroke-dashoffset', len).attr('stroke-width', 3)
-        .transition().duration(1100).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0)
+            this.links.selectAll('line').filter(x => x.v.id === id)
+        .attr('x2', 0).attr('y2', 0).attr('stroke-width', 3)
+        .transition().duration(1100).ease(d3.easeCubicOut).attr('x2', d.x).attr('y2', d.y)
         .transition().duration(600).attr('stroke-width', 1.6);
     }
   };
