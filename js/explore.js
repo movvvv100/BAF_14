@@ -162,16 +162,37 @@ const Explore = (() => {
 
       const sys = svg.append('g').attr('transform', `translate(${cx},${cy})`);
       this.g = sys.append('g');
+      $('uniLegend')?.remove();
       const A = S.A, n = A.n || 1, share = id => (A.catCount[id]||0)/n;
       const mx = Math.max(...CAT_IDS.map(share), .01);
       const me = Math.max(28, Math.min(R*.11, 46));
-      const Rin = Math.max(R*0.34, me*1.6 + 44), Rmid = R*0.6, Rout = R*0.74;
+      const Rin = Math.max(R*0.3, me*1.6 + 40), Rmax = R*0.68, Rout = R*0.76;
+      // 거리 = 평균보다 몇 배 더 보나. 기준은 지금 한국 인기 영상의 카테고리 비율(+1 스무딩), 없으면 고르게 1/15
+      const tr = A.trend, tn = tr ? Object.values(tr).reduce((a,b)=>a+b,0) : 0, K = CAT_IDS.length;
+      const base = id => tr ? ((tr[id]||0) + 1) / (tn + K) : 1/K;
+      const SPAN = 2;   // 2의 2제곱 = 4배 이상이면 가장 안쪽, 1/4 이하면 가장 바깥
+      const rOf = L => Rin + (Rmax - Rin) * (SPAN - Math.max(-SPAN, Math.min(SPAN, L))) / (2*SPAN);
+      this.baseName = tr ? '지금 한국 인기 영상' : '모든 카테고리를 고르게 볼 때';
       const ang = id => CAT_IDS.indexOf(id) / CAT_IDS.length * 2*Math.PI - Math.PI/2;
       const planets = CAT_IDS.map(id => {
-        const s = share(id), mine = s > 0;
-        const r = mine ? Rin + (1 - Math.sqrt(s/mx)) * (Rmid - Rin) : Rout;
-        return {id, s, mine, a: ang(id), r, size: mine ? 12 + Math.min(R*.075, 28)*Math.sqrt(s/mx) : 12};
+        const s = share(id), mine = s > 0, k = s / base(id);
+        const r = mine ? rOf(Math.log2(k)) : Rout;
+        return {id, s, mine, k, a: ang(id), r, size: mine ? 12 + Math.min(R*.075, 28)*Math.sqrt(s/mx) : 12};
       });
+      // 겹치는 행성은 각도를 조금씩 벌린다 (거리는 그대로)
+      for (let it = 0; it < 160; it++){
+        let moved = false;
+        for (let i = 0; i < planets.length; i++) for (let j = i+1; j < planets.length; j++){
+          const p = planets[i], q = planets[j];
+          const dx = p.r*Math.cos(p.a) - q.r*Math.cos(q.a), dy = p.r*Math.sin(p.a) - q.r*Math.sin(q.a);
+          const need = p.size + q.size + 26, d = Math.hypot(dx, dy);
+          if (d >= need) continue;
+          let da = Math.atan2(Math.sin(q.a - p.a), Math.cos(q.a - p.a)); if (!da) da = .01;
+          const push = Math.min(.08, (need - d) / ((p.r + q.r) / 2) * .5) * Math.sign(da);
+          p.a -= push * (q.size/(p.size+q.size)) * 2; q.a += push * (p.size/(p.size+q.size)) * 2; moved = true;
+        }
+        if (!moved) break;
+      }
       this.planets = planets;
       // 궤도
       this.orbits = this.g.append('g');
@@ -179,6 +200,10 @@ const Explore = (() => {
         .attr('r', p => p.r).attr('fill','none').attr('stroke','#d9b46a').attr('stroke-opacity', .32);
       this.g.append('circle').attr('r', Rout).attr('fill','none').attr('stroke','#d9b46a').attr('stroke-opacity', .4).attr('stroke-dasharray','5 6');
       this.g.append('circle').attr('r', R*0.82).attr('fill','none').attr('stroke','#d9b46a').attr('stroke-opacity', .14);
+      const ref = this.g.append('g').attr('class','refring');
+      ref.append('circle').attr('r', rOf(0)).attr('fill','none').attr('stroke','#ffd27a').attr('stroke-opacity', .55).attr('stroke-width', 1.2).attr('stroke-dasharray','1 5').attr('stroke-linecap','round');
+      this.refLabels = sys.append('g').attr('class','reflab');
+      this.refLabels.append('text').attr('class','zero').attr('text-anchor','middle').attr('y', -rOf(0) - 6).text('평균만큼');
       this.spokes = this.g.append('g');
       this.spokes.selectAll('line').data(planets.filter(p=>p.mine)).join('line')
         .attr('x1',0).attr('y1',0).attr('x2', p => p.r*Math.cos(p.a)).attr('y2', p => p.r*Math.sin(p.a))
@@ -219,6 +244,7 @@ const Explore = (() => {
       sys.append('text').attr('class','plabel me').attr('text-anchor','middle').attr('y', 7).text('나');
 
       this.paint();
+      this.labelSide();
       this.intro(box);
       // 천천히 공전 (마우스를 올리면 멈춤)
       box.onmouseenter = () => this.paused = true; box.onmouseleave = () => this.paused = false;
@@ -228,6 +254,15 @@ const Explore = (() => {
         this.angle = (this.angle + dt*0.0016) % 360;
         this.g.attr('transform', `rotate(${this.angle})`);
         this.g.selectAll('.pin').attr('transform', `rotate(${-this.angle})`);
+        this.labelSide();
+      });
+    },
+    // 화면 왼쪽에 있는 행성은 이름표를 왼쪽에 (가운데 '나'를 가리지 않게)
+    labelSide(){
+      const a0 = (this.angle || 0) * Math.PI/180;
+      this.g.selectAll('g.planet').select('text.plabel').each(function(p){
+        const left = Math.cos(p.a + a0) < -0.05;
+        d3.select(this).attr('text-anchor', left ? 'end' : 'start').attr('x', (left ? -1 : 1) * (p.size*1.08 + 6));
       });
     },
     // 스크롤로 처음 보일 때: 행성이 나에게서 퍼져 나가 자리를 잡고, 궤도·별자리가 그려진다
@@ -279,7 +314,7 @@ const Explore = (() => {
         .attr('stroke', '#5fd8ff').attr('stroke-width', 1.6).attr('stroke-dasharray', '6 5').attr('stroke-opacity', .9);
       // 사각지대 행성은 꺼져 있다가, 그 카테고리 영상을 보면 켜진다
       this.g.selectAll('g.planet').attr('class', p => 'planet ' + (p.mine ? 'mine' : doneCat.has(p.id) ? 'opened' : 'off'))
-        .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}%` : doneCat.has(p.id) ? `${CATS[p.id]} · 새로 탐험한 카테고리` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`)
+        .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}% · 평균의 ${p.k >= 1 ? p.k.toFixed(1) + '배' : '1/' + (1/p.k).toFixed(1)}` : doneCat.has(p.id) ? `${CATS[p.id]} · 새로 탐험한 카테고리` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`)
         .select('text.plabel').style('fill', p => p.mine || doneCat.has(p.id) ? NEON[p.id] : null)
         .text(p => p.mine ? `${CATS[p.id]} ${(p.s*100).toFixed(1)}%` : doneCat.has(p.id) ? `${CATS[p.id]} · 개척` : CATS[p.id]);
       const blind = this.planets.filter(p => !p.mine), opened = blind.filter(p => doneCat.has(p.id)).length;
@@ -289,8 +324,8 @@ const Explore = (() => {
         <div class="u-bar"><i style="width:${Math.max(2, ratio*100).toFixed(1)}%"></i></div>`;
       if (!$('uniLegend')) $('uniBox').insertAdjacentHTML('beforeend', `<div class="uni-legend" id="uniLegend"><b>범례 <span>LEGEND</span></b>
         <div><i class="lg-solid"></i>실선 궤도 · 내 카테고리</div><div><i class="lg-dash"></i>점선 행성 · 사각지대</div>
-        <div><i class="lg-dot"></i>하늘색 별 · 탐험한 영상</div><div><i class="lg-line"></i>크기 ∝ 비중 · 거리 ∝ 1/중력</div>
-        <small>마우스를 올리면 공전이 멈춥니다</small></div>`);
+        <div><i class="lg-dot"></i>하늘색 별 · 탐험한 영상</div><div><i class="lg-line"></i>크기 = 내 피드 비중</div><div><i class="lg-ref"></i>거리 = 평균보다 몇 배 더 보나</div><div class="lg-sub">4배 이상 → 나에게 딱 붙음 · 1/4 이하 → 바깥</div>
+        <small>평균 = ${this.baseName} · 마우스를 올리면 공전이 멈춥니다</small></div>`);
     },
     onExplore(id){
       if (!this.g) return;
