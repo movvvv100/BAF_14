@@ -319,10 +319,18 @@ main{position:relative;z-index:1}
 @media(max-width:600px){.g-tube{width:70px}.g-txt span{display:none}}
 
 /* ═════════ 4. 알고리즘 유니버스 ═════════ */
+.uni-scroll{position:relative;height:calc(min(80vh,740px) + 140vh)}
+.uni-scroll .universe{position:sticky;top:calc(56px + max(8px, (100vh - 56px - min(80vh,740px)) / 2))}
+@media(prefers-reduced-motion:reduce){.uni-scroll{height:auto}.uni-scroll .universe{position:relative;top:auto}}
 .universe{position:relative;height:min(80vh,740px);min-height:500px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#0f1a33 0%,#070d1d 55%,#03060e 100%)}
 .universe svg{width:100%;height:100%;display:block}
 .universe .plabel{font-size:12.5px;font-weight:600;fill:rgba(200,210,230,.5);pointer-events:none;paint-order:stroke;stroke:rgba(3,6,14,.9);stroke-width:3.5px;font-family:ui-monospace,SFMono-Regular,Menlo,"Noto Sans KR",monospace}
 .universe .plabel.me{fill:#fff;font-weight:800;font-size:19px;font-family:inherit}
+.universe .llabel{font-size:12.5px;font-weight:700;fill:#e8eeff;paint-order:stroke;stroke:rgba(3,6,14,.9);stroke-width:3.5px;pointer-events:none}
+.universe .llabel .llp{font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;fill:rgba(200,210,230,.55)}
+.universe .linedeco .ld-t{font-size:20px;font-weight:800;fill:#fff;paint-order:stroke;stroke:rgba(3,6,14,.8);stroke-width:4px}
+.universe .linedeco .ld-s{font-size:12.5px;fill:rgba(220,230,255,.7);paint-order:stroke;stroke:rgba(3,6,14,.8);stroke-width:3px}
+.universe .linedeco .ld-l{stroke:#d9b46a;stroke-opacity:.45;stroke-dasharray:2 6}
 .universe .slab-k{font:600 10px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#5fd8ff;paint-order:stroke;stroke:rgba(3,6,14,.9);stroke-width:3px}
 .universe .slab-t{font-size:12px;font-weight:600;fill:#fff;paint-order:stroke;stroke:rgba(3,6,14,.9);stroke-width:3px}
 .universe .tw{animation:twinkle 3s ease-in-out infinite}
@@ -337,8 +345,6 @@ main{position:relative;z-index:1}
 @keyframes ringspin{to{transform:rotate(360deg)}}
 @keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.8}}
 .universe g.star:hover circle.core{r:5;fill:#fff}
-.universe.pre .uni-hud,.universe.pre .uni-legend{opacity:0}
-.uni-hud,.uni-legend{transition:opacity 1s .8s}
 .uni-hud{position:absolute;left:20px;top:18px;color:#cfe0ff;pointer-events:none;font-family:ui-monospace,SFMono-Regular,Menlo,"Noto Sans KR",monospace}
 .uni-hud .u-eye{font-size:11px;letter-spacing:1.5px;color:#7fb8ff}
 .uni-hud .u-stat{font-size:11.5px;letter-spacing:.5px;margin-top:8px;color:rgba(207,224,255,.75)}
