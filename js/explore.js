@@ -71,6 +71,10 @@ const Explore = (() => {
     clear(){ $('tint').style.background = 'none'; }
   };
 
+  /* ───────── 행성 그림 (카테고리마다 고정, 크기만 바뀜) ───────── */
+  const NEON = {1:'#ff4d5e',2:'#c3cfe2',10:'#ff3d9a',15:'#ffa94d',17:'#3dffa8',19:'#3de0ff',20:'#a66bff',22:'#ffe36e',23:'#ff6f4d',24:'#ff7af0',25:'#4d8dff',26:'#ffb3e6',27:'#b5ff4d',28:'#6b7bff',29:'#ffcf8a'};
+  const PLANET = id => `assets/planets/p${id}.webp`;   // 그림 한 장 = 몸통 지름의 1.5배 (고리 포함)
+
   /* ───────── 4. 알고리즘 유니버스 ───────── */
   const Universe = {
     timer: null, angle: 0, paused: false, stars: [], g: null, R: 0,
@@ -98,26 +102,27 @@ const Explore = (() => {
       this.g = sys.append('g');
       const A = S.A, n = A.n || 1, share = id => (A.catCount[id]||0)/n;
       const mx = Math.max(...CAT_IDS.map(share), .01);
-      const Rin = R*0.2, Rmid = R*0.52, Rout = R*0.7;
+      const me = Math.max(28, Math.min(R*.11, 46));
+      const Rin = Math.max(R*0.34, me*1.6 + 44), Rmid = R*0.6, Rout = R*0.74;
       const ang = id => CAT_IDS.indexOf(id) / CAT_IDS.length * 2*Math.PI - Math.PI/2;
       const planets = CAT_IDS.map(id => {
         const s = share(id), mine = s > 0;
         const r = mine ? Rin + (1 - Math.sqrt(s/mx)) * (Rmid - Rin) : Rout;
-        return {id, s, mine, a: ang(id), r, size: mine ? 7 + 30*Math.sqrt(s/mx) : 8};
+        return {id, s, mine, a: ang(id), r, size: mine ? 12 + Math.min(R*.075, 28)*Math.sqrt(s/mx) : 12};
       });
       this.planets = planets;
       // 궤도
       this.g.append('g').selectAll('circle').data(planets.filter(p=>p.mine)).join('circle')
-        .attr('r', p => p.r).attr('fill','none').attr('stroke','rgba(255,255,255,.07)');
-      this.g.append('circle').attr('r', Rout).attr('fill','none').attr('stroke','rgba(255,255,255,.12)').attr('stroke-dasharray','2 6');
-      this.g.append('circle').attr('r', R*0.78).attr('fill','none').attr('stroke','rgba(255,255,255,.04)');
+        .attr('r', p => p.r).attr('fill','none').attr('stroke','rgba(126,232,255,.12)');
+      this.g.append('circle').attr('r', Rout).attr('fill','none').attr('stroke','rgba(255,122,217,.28)').attr('stroke-dasharray','2 7');
+      this.g.append('circle').attr('r', R*0.78).attr('fill','none').attr('stroke','rgba(255,255,255,.05)');
       // 빛의 길 (탐험한 별까지)
       this.links = this.g.append('g');
       // 반대 영상 별
       const vids = allVideos(), r2 = d3.randomLcg(3);
       this.stars = vids.map(v => {
         const c = catOf(v.cat), a = ang(c) + (r2() - .5) * 1.3;
-        const rr = R*0.76 + r2() * R*0.23;
+        const rr = R*0.82 + r2() * R*0.17;
         return {v, c, x: rr*Math.cos(a), y: rr*Math.sin(a)};
       });
       const st = this.g.append('g').selectAll('g').data(this.stars).join('g')
@@ -131,15 +136,17 @@ const Explore = (() => {
       const pg = this.g.append('g').selectAll('g').data(planets).join('g')
         .attr('class','planet').attr('transform', p => `translate(${p.r*Math.cos(p.a)},${p.r*Math.sin(p.a)})`)
         .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}%` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`);
-      pg.append('circle').attr('class','body').attr('r', p => p.size)
-        .attr('fill', p => p.mine ? CAT_COLOR[p.id] : 'rgba(255,255,255,.02)')
-        .attr('stroke', p => p.mine ? 'none' : 'rgba(255,255,255,.35)').attr('stroke-dasharray', p => p.mine ? null : '3 3')
-        .attr('filter', p => p.mine ? 'url(#glow)' : null);
-      pg.append('text').attr('class','plabel').attr('text-anchor','middle').attr('y', p => p.size + 14)
-        .text(p => CATS[p.id]).style('fill', p => p.mine ? '#fff' : 'rgba(255,255,255,.45)').style('font-weight', p => p.mine ? 600 : 400);
+      const pin = pg.append('g').attr('class','pin');
+      pin.append('circle').attr('class','ring').attr('r', p => p.size + 4).attr('fill','none')
+        .attr('stroke','rgba(255,255,255,.4)').attr('stroke-dasharray','3 4');
+      pin.append('image').attr('class','pimg').attr('href', p => PLANET(p.id))
+        .attr('x', p => -p.size*1.5).attr('y', p => -p.size*1.5).attr('width', p => p.size*3).attr('height', p => p.size*3);
+      pin.append('text').attr('class','plabel').attr('text-anchor','middle').attr('y', p => p.size + 16)
+        .text(p => CATS[p.id]).style('font-weight', p => p.mine ? 700 : 400);
       // 중심: 나
-      sys.append('circle').attr('r', 22).attr('fill','url(#sun)').attr('filter','url(#glow)');
-      sys.append('text').attr('class','plabel').attr('text-anchor','middle').attr('y', 5).text('나').style('fill','#06210c').style('font-weight',800).style('font-size','14px');
+      sys.append('circle').attr('r', me*.9).attr('fill','#3de0ff').attr('opacity',.18).attr('filter','url(#glow)');
+      sys.append('image').attr('href','assets/me.webp').attr('x',-me*1.6).attr('y',-me*1.6).attr('width',me*3.2).attr('height',me*3.2);
+      sys.append('text').attr('class','plabel me').attr('text-anchor','middle').attr('y', me*1.05 + 14).text('나');
 
       this.paint();
       // 천천히 공전 (마우스를 올리면 멈춤)
@@ -149,26 +156,23 @@ const Explore = (() => {
         const dt = t - last; last = t; if (this.paused || document.hidden) return;
         this.angle = (this.angle + dt*0.0016) % 360;
         this.g.attr('transform', `rotate(${this.angle})`);
-        this.g.selectAll('.plabel').attr('transform', `rotate(${-this.angle})`);
+        this.g.selectAll('.pin').attr('transform', `rotate(${-this.angle})`);
       });
     },
     paint(){
       const done = new Set(explored().map(x => x.id)), doneCat = new Set(explored().map(x => x.cat));
       this.g.selectAll('g.star').select('circle.core')
         .attr('r', d => done.has(d.v.id) ? 4.5 : 2.4)
-        .attr('fill', d => done.has(d.v.id) ? CAT_COLOR[d.c] : '#dfe7ff')
+        .attr('fill', d => done.has(d.v.id) ? NEON[d.c] : '#dfe7ff')
         .attr('filter', d => done.has(d.v.id) ? 'url(#glow)' : null);
       this.links.selectAll('line').data(this.stars.filter(d => done.has(d.v.id)), d => d.v.id).join('line')
         .attr('x1',0).attr('y1',0).attr('x2', d=>d.x).attr('y2', d=>d.y)
-        .attr('stroke', d => CAT_COLOR[d.c]).attr('stroke-width', 1.6).attr('stroke-opacity', .75).attr('filter','url(#glow)');
-      // 개척한 사각지대 행성은 색이 켜진다
-      this.g.selectAll('g.planet').filter(p => !p.mine).select('circle.body')
-        .attr('fill', p => doneCat.has(p.id) ? CAT_COLOR[p.id] : 'rgba(255,255,255,.02)')
-        .attr('fill-opacity', p => doneCat.has(p.id) ? .7 : 1)
-        .attr('stroke-dasharray', p => doneCat.has(p.id) ? null : '3 3');
-      this.g.selectAll('g.planet').filter(p => !p.mine).select('text').style('fill', p => doneCat.has(p.id) ? '#fff' : 'rgba(255,255,255,.45)');
+        .attr('stroke', d => NEON[d.c]).attr('stroke-width', 1.6).attr('stroke-opacity', .75).attr('filter','url(#glow)');
+      // 사각지대 행성은 꺼져 있다가, 그 카테고리 영상을 보면 켜진다
+      this.g.selectAll('g.planet').attr('class', p => 'planet ' + (p.mine ? 'mine' : doneCat.has(p.id) ? 'opened' : 'off'))
+        .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}%` : doneCat.has(p.id) ? `${CATS[p.id]} · 새로 탐험한 카테고리` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`);
       const blind = this.planets.filter(p => !p.mine), opened = blind.filter(p => doneCat.has(p.id)).length;
-      $('uniHud').innerHTML = `<b>${done.size}</b> / ${this.stars.length} 별 탐험 · 사각지대 <b>${opened}</b> / ${blind.length} 개척<br><span>행성 크기·거리 = 내 피드 비중 · 별 = 반대 영상 · 마우스를 올리면 공전이 멈춥니다</span>`;
+      $('uniHud').innerHTML = `<b>${done.size}</b> / ${this.stars.length} 별 탐험 · 사각지대 <b>${opened}</b> / ${blind.length} 개척<br><span>행성 크기 = 내 피드 비중 · 점선 행성 = 사각지대 · 별 = 반대 영상 · 마우스를 올리면 공전이 멈춥니다</span>`;
     },
     onExplore(id){
       if (!this.g) return;
@@ -183,72 +187,117 @@ const Explore = (() => {
     }
   };
 
-  /* ───────── 알고리즘 빙산 ───────── */
+  /* ───────── 알고리즘 빙산 (음파 단면도) ───────── */
   const LAYERS = [
-    {kind:'same',    depth:50,   name:'얕은 바다', note:'같은 관심사 안의, 내가 안 보던 것'},
-    {kind:'other',   depth:300,  name:'중층',      note:'다른 관점, 다른 사람들의 일상'},
-    {kind:'cat',     depth:1500, name:'심해',      note:'한 번도 안 가 본 카테고리'},
-    {kind:'foreign', depth:4000, name:'해구',      note:'지금 다른 나라에서 보는 것'},
-    {kind:'rookie',  depth:8000, name:'심연',      note:'아직 아무도 보지 않은 영상'}
+    {kind:'same',    depth:50,   name:'같은 관심사', note:'같은 관심사 안의, 내가 안 보던 것'},
+    {kind:'other',   depth:300,  name:'다른 관점',   note:'다른 관점, 다른 사람들의 일상'},
+    {kind:'cat',     depth:1500, name:'사각지대',    note:'한 번도 안 가 본 카테고리'},
+    {kind:'foreign', depth:4000, name:'해외',        note:'지금 다른 나라에서 보는 것'},
+    {kind:'rookie',  depth:8000, name:'심해',        note:'아직 아무도 보지 않은 영상'}
   ];
+  // 빙산 그림 안의 위치 (그림 높이·너비에 대한 비율). 수면 .286, 각 층 높이와 그 높이에서 얼음의 왼쪽·오른쪽 끝
+  const BERG = {water:.286, rows:[[.36,.211,.773],[.50,.248,.756],[.64,.289,.68],[.78,.37,.634],[.90,.454,.558]]};
   const Iceberg = {
+    pick: {},
     render(){
       const A = S.A, vids = allVideos(), oc = $('ocean');
       const top = CAT_IDS.map(id => [id, A.catCount[id]||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);
-      const feed = (A.feed||[]).slice(0,6);
-      const rnd = d3.randomLcg(11);
       oc.innerHTML = `
-        <div class="sky">
-          <div class="floating">${feed.map((f,i)=>`<span style="left:${8+i*15}%;animation-delay:${i*.4}s">${esc(f.t)}</span>`).join('')}</div>
-          <svg class="berg-tip" viewBox="0 0 400 160" preserveAspectRatio="none"><path d="M40 160 L120 70 L150 90 L200 20 L250 75 L290 55 L360 160 Z"/></svg>
-          <div class="tip-label">${top.map(([id,c])=>`<b style="color:${CAT_COLOR[id]}">${esc(CATS[id])} ${pct(c/A.n)}%</b>`).join(' · ')}<br><span>내 알고리즘이 보여주는 세계: 영상 ${A.n}개</span></div>
-          <div class="waterline"><span>수면 · 0m</span></div>
-        </div>
-        <div class="deep">
-          <svg class="berg-body" viewBox="0 0 400 600" preserveAspectRatio="none"><path d="M40 0 L360 0 L395 140 L340 330 L250 560 L150 590 L60 420 L5 180 Z"/></svg>
+        <div class="bs-stage">
+          <div class="bs-berg"><img src="assets/iceberg.webp" alt="" draggable="false"><div class="bs-pings"></div></div>
+          <div class="bs-sky">
+            <div class="bs-eyebrow">SONAR CROSS-SECTION · DEPTH TELEMETRY</div>
+            <div class="bs-hud">
+              <div><span>BIAS PRESSURE</span><b id="bsBias"></b><small id="bsBias0"></small></div>
+              <div><span>TARGET DEPTH</span><b id="bsDepth">0m</b><small>스크롤해서 잠수</small></div>
+            </div>
+            <div class="bs-tip"><span>수면 위 · 내 알고리즘이 보여주는 세계 (영상 ${A.n}개)</span>
+              ${top.map(([id,c])=>`<b style="--c:${NEON[id]}">${esc(CATS[id])} ${pct(c/A.n)}%</b>`).join('')}</div>
+          </div>
+          <div class="bs-ruler"><span>0m</span></div>
           ${LAYERS.map((L,li) => {
             const list = vids.filter(v => v.kind === L.kind).slice(0, 6);
-            return `<section class="layer" data-depth="${L.depth}" style="--d:${li}">
-              <div class="dl"><b>${L.depth.toLocaleString()}m</b><span>${L.name}</span><small>${L.note}</small></div>
-              <div class="creatures">${list.length ? list.map((v,i) => `
-                <a class="creature" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"
-                   data-id="${esc(v.id)}" data-cat="${catOf(v.cat)}" data-kind="${esc(v.kind)}" data-title="${esc(v.title)}"
-                   style="left:${3 + (i%3)*33 + rnd()*4}%;top:${(i<3?0:50) + rnd()*6}%;animation-delay:${(rnd()*3).toFixed(2)}s;--c:${CAT_COLOR[catOf(v.cat)]}"
+            const [y] = BERG.rows[li];
+            return `<section class="layer" data-depth="${L.depth}" data-li="${li}" style="top:calc(${(y*100).toFixed(1)}% - 42px)">
+              <div class="dl"><b>${L.depth.toLocaleString()}m</b></div>
+              <div class="lab">${L.name}<small>${L.note}</small>${list.length > 1 ? `<div class="nav2"><button type="button" data-step="-1" aria-label="이전 영상">‹</button><em>1 / ${list.length}</em><button type="button" data-step="1" aria-label="다음 영상">›</button></div>` : ''}</div>
+              <div class="cards">${list.length ? list.map((v,i) => `
+                <a class="creature${i?'':' on'}" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"
+                   data-id="${esc(v.id)}" data-cat="${catOf(v.cat)}" data-kind="${esc(v.kind)}" data-title="${esc(v.title)}" data-i="${i}" style="--c:${NEON[catOf(v.cat)]}"
                    data-tip="${esc(v.reason||'')}">
-                  <img loading="lazy" src="${esc(v.thumb)}" alt=""><b>${esc(v.title)}</b><span>${esc(v.channel)} · 조회수 ${views(v.views)}</span></a>`).join('')
+                  <img loading="lazy" src="${esc(v.thumb)}" alt="">
+                  <div><small>PING ${String(li+1).padStart(2,'0')}·${i+1} · ${L.depth.toLocaleString()}m · ${esc(v.tag || CATS[catOf(v.cat)])}</small>
+                  <b>${esc(v.title)}</b><span>${esc(v.channel)} · 조회수 ${views(v.views)}</span></div></a>`).join('')
                 : '<p class="empty">이 깊이에서는 영상을 찾지 못했습니다.</p>'}</div>
             </section>`;
           }).join('')}
-          <div class="seabed">해저 ${LAYERS[LAYERS.length-1].depth.toLocaleString()}m · 여기까지 내려온 당신의 편향 지수는 <b id="bedBias"></b></div>
-        </div>`;
+        </div>
+        <div class="seabed">해저 ${LAYERS[LAYERS.length-1].depth.toLocaleString()}m · 여기까지 내려온 당신의 편향 지수는 <b id="bedBias"></b></div>`;
+      // 얼음 위의 음파 점: 층마다 영상 수만큼
+      const pings = oc.querySelector('.bs-pings');
+      pings.innerHTML = LAYERS.map((L,li) => {
+        const n = vids.filter(v => v.kind === L.kind).slice(0,6).length, [y,l,rr] = BERG.rows[li];
+        return Array.from({length:n}, (_,i) => {
+          const x = l + (rr-l) * (n === 1 ? .5 : .14 + .72*i/(n-1));
+          return `<button type="button" class="ping${i?'':' on'}" data-li="${li}" data-i="${i}" style="left:${(x*100).toFixed(1)}%;top:${(y*100).toFixed(1)}%" aria-label="${L.name} ${i+1}번 영상"></button>`;
+        }).join('');
+      }).join('');
+      this.pick = {};
       oc.onclick = e => {
+        const step = e.target.closest('.nav2 button'), ping = e.target.closest('.ping');
+        if (step || ping){
+          e.preventDefault();
+          const li = +(step ? step.closest('.layer').dataset.li : ping.dataset.li);
+          const n = oc.querySelectorAll(`.layer[data-li="${li}"] .creature`).length;
+          const cur = this.pick[li] || 0, next = ping ? +ping.dataset.i : (cur + +step.dataset.step + n) % n;
+          return this.select(li, next);
+        }
         const c = e.target.closest('a.creature'); if (!c) return;
         add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});
       };
-      // 잠수: 나타나는 생물 + 깊이계
       const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('seen'); }), {threshold:.25});
       oc.querySelectorAll('.layer').forEach(l => io.observe(l));
       this.mark();
     },
+    select(li, i){
+      this.pick[li] = i;
+      const oc = $('ocean');
+      oc.querySelectorAll(`.layer[data-li="${li}"] .creature`).forEach(c => c.classList.toggle('on', +c.dataset.i === i));
+      oc.querySelectorAll(`.ping[data-li="${li}"]`).forEach(p => p.classList.toggle('on', +p.dataset.i === i));
+      const em = oc.querySelector(`.layer[data-li="${li}"] .nav2 em`);
+      if (em) em.textContent = `${i+1} / ${oc.querySelectorAll(`.layer[data-li="${li}"] .creature`).length}`;
+    },
     mark(){
-      const done = new Set(explored().map(x => x.id));
-      document.querySelectorAll('#ocean .creature').forEach(c => c.classList.toggle('found', done.has(c.dataset.id)));
-      const bb = $('bedBias'); if (bb) bb.textContent = bias();
+      const done = new Set(explored().map(x => x.id)), oc = $('ocean'); if (!oc) return;
+      oc.querySelectorAll('.creature').forEach(c => c.classList.toggle('found', done.has(c.dataset.id)));
+      oc.querySelectorAll('.ping').forEach(p => {
+        const c = oc.querySelector(`.layer[data-li="${p.dataset.li}"] .creature[data-i="${p.dataset.i}"]`);
+        p.classList.toggle('found', !!c && done.has(c.dataset.id));
+      });
+      const b = bias(), b0 = bias(false);
+      const bb = $('bedBias'); if (bb) bb.textContent = b;
+      if ($('bsBias')){ $('bsBias').innerHTML = `${b}<i> / 100</i>`; $('bsBias0').textContent = `처음 ${b0}${b < b0 ? ` → ${b0 - b} 낮아짐` : ''}`; }
     },
     onScroll(){
       const oc = $('ocean'); if (!oc || !S) return;
-      const deep = oc.querySelector('.deep'); if (!deep) return;
-      const r = deep.getBoundingClientRect(), mid = innerHeight * .5;
-      if (r.top > mid || r.bottom < mid){ if (Gauge.depth != null){ Gauge.depth = null; Gauge.update(); } return; }
-      // 화면 가운데가 어느 층에 있는지로 수심 계산 (층 사이를 선형 보간)
-      const ls = [...deep.querySelectorAll('.layer')];
-      let d = 0;
-      for (let i=0;i<ls.length;i++){
-        const b = ls[i].getBoundingClientRect(), d0 = i ? LAYERS[i-1].depth : 0, d1 = LAYERS[i].depth;
-        if (mid >= b.top && mid < b.bottom){ d = d0 + (d1-d0) * (mid - b.top)/b.height; break; }
-        if (mid >= b.bottom) d = d1;
+      const st = oc.querySelector('.bs-stage'); if (!st) return;
+      const r = st.getBoundingClientRect(), mid = innerHeight * .5;
+      const ls = [...st.querySelectorAll('.layer')];
+      if (r.top > mid || r.bottom < mid){
+        ls.forEach(l => l.classList.remove('active'));
+        if (Gauge.depth != null){ Gauge.depth = null; Gauge.update(); } return;
       }
+      // 화면 가운데 높이 → 수심 (층 사이를 선형 보간)
+      const ys = [r.top + r.height*BERG.water, ...ls.map(l => l.getBoundingClientRect().top + l.offsetHeight/2)];
+      const ds = [0, ...LAYERS.map(L => L.depth)];
+      let d = 0, act = -1;
+      for (let i = 1; i < ys.length; i++){
+        if (mid < ys[i]){ d = ds[i-1] + (ds[i]-ds[i-1]) * Math.max(0, (mid - ys[i-1])/(ys[i]-ys[i-1])); act = (mid - ys[i-1]) > (ys[i] - mid) ? i-1 : i-2; break; }
+        d = ds[i]; act = i-1;
+      }
+      ls.forEach((l,i) => l.classList.toggle('active', i === act));
       Gauge.depth = Math.round(d/10)*10; Gauge.update();
+      if ($('bsDepth')) $('bsDepth').textContent = Gauge.depth.toLocaleString() + 'm';
     }
   };
   addEventListener('scroll', () => Iceberg.onScroll(), {passive:true});
