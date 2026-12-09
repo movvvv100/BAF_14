@@ -82,116 +82,6 @@ const Viz = (() => {
     }
   }
 
-  /* ───────── 4. 필터 버블 스크롤리텔링 ───────── */
-  const Bubble = {
-    scene: 0, obs: null,
-    steps(A){
-      const sh = shares(A), top = CAT_IDS.map((id,i)=>[id,sh[i]]).sort((a,b)=>b[1]-a[1])[0];
-      const zero = CAT_IDS.filter(id=>!A.catCount[id]).length, hasTrend = !!A.trend;
-      return [
-        {h:'이것이 당신의 필터 버블', p:`<b>${A.n}개</b>의 추천 영상이 이 방울을 채웠습니다. 가장 큰 원은 <b>${esc(CATS[top[0]])}</b>, 혼자서 피드의 <b>${pct(top[1])}%</b>를 차지합니다.`},
-        {h:'방울 밖의 세계', p:`유튜브의 15개 카테고리 중 <b>${zero}개</b>는 당신의 피드에 한 번도 나오지 않았습니다. 점선 원들이 알고리즘이 보여주지 않은 곳입니다.`},
-        {h:'방울을 터뜨리면', p: hasTrend
-          ? `지금 ${esc(COUNTRY[A.mainCountry]||'한국')}에서 사람들이 실제로 많이 보는 유튜브는 이런 모양입니다. <b style="color:var(--series-2)">주황 원</b>은 남들은 보는데 당신 피드에는 없던 카테고리입니다.`
-          : `방울이 터지면 15개 카테고리가 모두 같은 크기로 보입니다. <b style="color:var(--series-2)">주황 원</b>은 당신 피드에 없던 카테고리입니다.`},
-        {h:'나란히 놓고 보면', p:`꽉 찬 원은 내 피드, 테두리 원은 ${hasTrend?'인기 영상':'평균'}의 비중입니다. 둘의 크기가 다를수록 알고리즘이 당신을 한쪽으로 데려간 것입니다. 다양성 점수는 <b>${A.diversity}/100</b>.`}
-      ];
-    },
-    render(){
-      const A = S.A, steps = this.steps(A);
-      $('bLead').textContent = '스크롤을 내리면 장면이 바뀝니다.';
-      $('bSteps').innerHTML = steps.map((s,i)=>`<div class="sstep" data-i="${i}"><div class="box"><h3>${s.h}</h3><p>${s.p}</p></div></div>`).join('');
-      this.obs?.disconnect();
-      this.obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) this.go(+e.target.dataset.i); }), {rootMargin:'-45% 0px -45% 0px'});
-      document.querySelectorAll('#bSteps .sstep').forEach(el => this.obs.observe(el));
-      const svg = d3.select('#bSvg'); svg.selectAll('*').remove();
-      svg.append('circle').attr('class','outer');
-      svg.append('g').attr('class','nodes');
-      svg.append('g').attr('class','sparks');
-      this.scene = -1; this.go(0, true);
-    },
-    layout(scene){
-      const A = S.A, el = $('bSvg'), W = el.clientWidth || 600, H = el.clientHeight || 500;
-      const sh = shares(A), tr = trendShares(A) || CAT_IDS.map(()=>1/15);
-      const cx = W/2, cy = H/2 + 10, R = Math.min(W, H)*0.34;
-      const nodes = CAT_IDS.map((id,i) => ({id, i, name:CATS[id], mine:sh[i], trend:tr[i]}));
-      const pos = {};
-      if (scene <= 1){
-        const mine = nodes.filter(n=>n.mine>0);
-        const root = d3.pack().size([2*R, 2*R]).padding(5)(d3.hierarchy({children:mine}).sum(d=>d.mine||0));
-        root.leaves().forEach(l => pos[l.data.id] = {x:cx-R+l.x, y:cy-R+l.y, r:l.r, show:true, dash:false, fill:C.mine, label:pct(l.data.mine)+'%'});
-        const out = nodes.filter(n=>!n.mine);
-        out.forEach((n,k) => {
-          const a = -Math.PI/2 + (k+0.5) * 2*Math.PI/Math.max(out.length,1);
-          const rr = Math.min(R + 64, Math.min(W,H)/2 - 30);
-          pos[n.id] = scene===0
-            ? {x:cx, y:cy, r:0, show:false}
-            : {x:cx + rr*Math.cos(a), y:cy + rr*Math.sin(a)*0.92, r:24, show:true, dash:true, fill:'none', label:'0%'};
-        });
-        return {nodes, pos, outer:{x:cx, y:cy, r:R+8, o:1}};
-      }
-      if (scene === 2){
-        const root = d3.pack().size([W*0.92, H*0.88]).padding(6)(d3.hierarchy({children:nodes}).sum(d=>d.trend+0.004));
-        root.leaves().forEach(l => pos[l.data.id] = {x:W*0.04+l.x, y:H*0.08+l.y, r:l.r, show:true, dash:false, fill:l.data.mine>0?C.mine:C.other, label:pct(l.data.trend)+'%'});
-        return {nodes, pos, outer:{x:cx, y:cy, r:R*2.4, o:0}};
-      }
-      // scene 3: 5×3 격자, 꽉 찬 원 = 내 피드, 테두리 = 인기
-      const cols = W < 520 ? 3 : 5, rows = Math.ceil(15/cols), cw = W/cols, rh = (H-20)/rows;
-      const maxR = Math.min(cw, rh)*0.42, mx = Math.max(...nodes.map(n=>Math.max(n.mine,n.trend)), 0.01);
-      const order = nodes.slice().sort((a,b)=>(b.mine-a.mine)||(b.trend-a.trend));
-      order.forEach((n,k) => {
-        const x = cw*(k%cols)+cw/2, y = 20 + rh*Math.floor(k/cols) + rh/2 - 8;
-        pos[n.id] = {x, y, r: n.mine ? Math.max(4, maxR*Math.sqrt(n.mine/mx)) : 4, ring: Math.max(4, maxR*Math.sqrt(n.trend/mx)), show:true, dash:!n.mine, fill:n.mine?C.mine:'none', label:`${pct(n.mine)}% · ${pct(n.trend)}%`, grid:true};
-      });
-      return {nodes, pos, outer:{x:cx, y:cy, r:R*2.4, o:0}};
-    },
-    go(scene, force){
-      if (scene === this.scene && !force) return;
-      const prev = this.scene; this.scene = scene;
-      document.querySelectorAll('#bSteps .sstep').forEach(s => s.classList.toggle('on', +s.dataset.i===scene));
-      const L = this.layout(scene), svg = d3.select('#bSvg'), T = d3.transition().duration(force?0:900).ease(d3.easeCubicInOut);
-      const hasTrend = !!S.A.trend;
-      $('bLegend').innerHTML = scene>=2
-        ? `<span><i style="background:var(--series-1)"></i>내 피드에 있던 것</span><span><i style="background:var(--series-2)"></i>내 피드에 없던 것</span>${scene===3?`<span><i style="border:1.5px solid var(--text-2)"></i>${hasTrend?'인기 영상':'평균'} 비중</span>`:''}`
-        : `<span><i style="background:var(--series-1)"></i>내 피드의 카테고리</span>${scene===1?'<span><i style="border:1.5px dashed var(--text-3)"></i>한 번도 안 나온 곳</span>':''}`;
-      svg.select('circle.outer').transition(T)
-        .attr('cx', L.outer.x).attr('cy', L.outer.y).attr('r', L.outer.r).style('opacity', L.outer.o)
-        .attr('fill','var(--bubble-fill)').attr('stroke', C.accent).attr('stroke-width', 2.5);
-      if (prev === 1 && scene === 2) this.pop(L.outer);
-      const g = svg.select('g.nodes').selectAll('g.n').data(L.nodes, d => d.id)
-        .join(enter => { const e = enter.append('g').attr('class','n').attr('transform',`translate(${L.outer.x},${L.outer.y})`);
-          e.append('circle').attr('class','ring'); e.append('circle').attr('class','dot'); e.append('text').attr('class','bub-label'); e.append('text').attr('class','bub-pct'); return e; });
-      g.attr('data-tip', d => `${d.name} · 내 피드 ${pct(d.mine)}%${hasTrend?` · 인기 영상 ${pct(d.trend)}%`:''}`);
-      g.transition(T).attr('transform', d => `translate(${L.pos[d.id].x},${L.pos[d.id].y})`).style('opacity', d => L.pos[d.id].show?1:0);
-      g.select('circle.dot').transition(T)
-        .attr('r', d => L.pos[d.id].r)
-        .attr('fill', d => L.pos[d.id].fill==='none' ? 'transparent' : L.pos[d.id].fill)
-        .attr('fill-opacity', d => L.pos[d.id].fill==='none' ? 0 : .85)
-        .attr('stroke', d => L.pos[d.id].dash ? 'var(--text-3)' : 'var(--surface)')
-        .attr('stroke-width', d => L.pos[d.id].dash ? 1.5 : 2)
-        .attr('stroke-dasharray', d => L.pos[d.id].dash ? '4 4' : null);
-      g.select('circle.ring').transition(T)
-        .attr('r', d => L.pos[d.id].ring || 0).attr('fill','none').attr('stroke','var(--text-2)').attr('stroke-width',1.5)
-        .style('opacity', d => L.pos[d.id].ring ? .9 : 0);
-      g.select('text.bub-label').text(d => d.name).transition(T)
-        .attr('y', d => { const p = L.pos[d.id]; return p.grid ? Math.max(p.r, p.ring||0) + 16 : (p.r > 26 ? -2 : p.r + 14); })
-        .style('font-size', d => { const p = L.pos[d.id]; return p.grid || p.r <= 26 ? '11px' : Math.min(15, 9 + p.r/9) + 'px'; });
-      g.select('text.bub-pct').text(d => L.pos[d.id].label || '').transition(T)
-        .attr('y', d => { const p = L.pos[d.id]; return p.grid ? Math.max(p.r, p.ring||0) + 30 : (p.r > 26 ? 14 : p.r + 27); })
-        .style('opacity', d => { const p = L.pos[d.id]; return p.grid || p.r > 18 || p.dash ? 1 : 0; });
-    },
-    pop(o){
-      const svg = d3.select('#bSvg').select('g.sparks'), n = 28;
-      const sp = svg.selectAll('circle.sp').data(d3.range(n)).join('circle').attr('class','sp')
-        .attr('cx', i => o.x + 0.42*o.r*Math.cos(i/n*2*Math.PI)).attr('cy', i => o.y + 0.42*o.r*Math.sin(i/n*2*Math.PI))
-        .attr('r', 3).attr('fill', C.accent).style('opacity', 1);
-      sp.transition().duration(800).ease(d3.easeCubicOut)
-        .attr('cx', i => o.x + 0.75*o.r*Math.cos(i/n*2*Math.PI)).attr('cy', i => o.y + 0.75*o.r*Math.sin(i/n*2*Math.PI))
-        .style('opacity', 0).remove();
-    },
-    resize(){ if (S && this.scene >= 0) this.go(this.scene, true); }
-  };
-
   /* ───────── 5. 다른 사람들: 고정관념 비교 + 피드 지도 ───────── */
   const Others = {
     friends: [],
@@ -203,8 +93,8 @@ const Viz = (() => {
     },
     render(){
       const A = S.A, p = A.profile || {};
-      fillSelect($('sMbti'), MBTI_TYPES); fillSelect($('sAge'), AGES); fillSelect($('sGender'), GENDERS);
-      $('sMbti').value = p.mbti || 'INFP'; $('sAge').value = p.age || '20대'; $('sGender').value = p.gender || '선택 안 함';
+      fillSelect($('sMbti'), MBTI_TYPES, '모름 (MBTI 빼고)'); fillSelect($('sAge'), AGES); fillSelect($('sGender'), GENDERS);
+      $('sMbti').value = p.mbti || ''; $('sAge').value = p.age || '20대'; $('sGender').value = p.gender || '선택 안 함';
       ['sMbti','sAge','sGender'].forEach(id => $(id).onchange = () => this.update());
       this.update();
       this.load().then(() => this.map());
@@ -214,7 +104,7 @@ const Viz = (() => {
       const real = shares(A), pred = stereo(m, a, g), ov = overlap(real, pred);
       const s = Math.round(ov*100);
       $('simNum').innerHTML = `${s}<small>%</small>`;
-      $('simText').textContent = s>=65 ? `일치: ${m}·${a}${g!=='선택 안 함'?'·'+g:''}의 고정관념 틀에 딱 맞는 피드입니다.`
+      $('simText').textContent = s>=65 ? `일치: ${[m,a,g!=='선택 안 함'?g:''].filter(Boolean).join('·')}의 고정관념 틀에 딱 맞는 피드입니다.`
         : s>=50 ? `대체로 일치: 알고리즘의 예측대로 흘러가고 있습니다.`
         : s>=35 ? `반쯤 일치: 고정관념의 절반은 맞고 절반은 빗나갔습니다.`
         : `거의 불일치: 고정관념으로는 예측할 수 없는 피드입니다.`;
@@ -403,13 +293,12 @@ JSON만 출력:
     }
   };
 
-  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S) return; drawCloud(); Bubble.resize(); Others.map(); }, 200); });
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S) return; drawCloud(); Others.map(); }, 200); });
 
   return {
     render(state){
       S = state;
       renderReport();
-      Bubble.render();
       Others.render();
       Restore.render();
     }
