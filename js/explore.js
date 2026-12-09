@@ -39,8 +39,66 @@ const Explore = (() => {
   }
   function updateAll(newId){
     Gauge.update(); Tint.update(); Spectrum.update();
-    Universe.onExplore(newId); Iceberg.mark();
+    Universe.onExplore(newId); Iceberg.mark(); Article.mark();
   }
+  // 보통 사람(지금 한국 인기 영상, +1 스무딩) 대비 내 비중의 배수 — 유니버스 거리와 표지 제목이 같이 씀
+  function baseOf(A){
+    const tr = A.trend, tn = tr ? Object.values(tr).reduce((a,b)=>a+b,0) : 0, K = CAT_IDS.length;
+    return {fn: id => tr ? ((tr[id]||0) + 1) / (tn + K) : 1/K, name: tr ? '지금 한국 인기 영상' : '모든 카테고리를 고르게 볼 때'};
+  }
+
+  /* ───────── 탐사 기록(기사) 모드: 표지 · 진행 막대 · 마무리 ───────── */
+  const Article = {
+    render(){
+      const A = S.A, n = A.n || 1, B = baseOf(A);
+      const rows = CAT_IDS.map(id => { const s = (A.catCount[id]||0)/n; return {id, s, k: s / B.fn(id)}; });
+      const big = rows.filter(r => r.s >= .05).sort((a,b) => b.k - a.k)[0] || [...rows].sort((a,b) => b.s - a.s)[0];
+      const top = [...rows].sort((a,b) => b.s - a.s)[0];
+      this.blind = rows.filter(r => !r.s).map(r => CATS[r.id]);
+      const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+      const title = big.k >= 1.3
+        ? `당신의 알고리즘은<br>${esc(CATS[big.id])} 쪽으로 ${big.k.toFixed(1)}배 기울어 있습니다`
+        : `당신의 피드 ${pct(top.s)}%는<br>${esc(CATS[top.id])}입니다`;
+      this.big = big;
+      $('artCover').innerHTML = `
+        <div class="kick">EXPEDITION LOG · ${date} · 영상 ${A.n}개 분석</div>
+        <h1>${title}</h1>
+        <p class="dek">홈 피드 영상 ${A.n}개를 읽고 ${B.name}과 비교했습니다. 아래 여섯 장에서 알고리즘이 보여 준 세계와, 보여 주지 않은 세계를 차례로 탐사합니다.</p>
+        <div class="art-stats">
+          <div><small>BIAS INDEX</small><b id="artBias"></b><span id="artBiasSub"></span></div>
+          <div><small>가장 치우친 것</small><b>${esc(CATS[big.id])} ×${big.k.toFixed(1)}</b><span>${big.k >= 1 ? `보통 사람보다 ${big.k.toFixed(1)}배 더 봄` : '보통 사람과 비슷하게 봄'}</span></div>
+          <div><small>사각지대</small><b>${this.blind.length}개</b><span>${this.blind.length ? esc(this.blind.slice(0,3).join(' · ')) + (this.blind.length > 3 ? ` 외 ${this.blind.length - 3}개` : '') : '모든 카테고리가 한 번은 나옴'}</span></div>
+        </div>`;
+      // 진행 막대: 기사 안 챕터들
+      const secs = [...document.querySelectorAll('#article .sec')];
+      const sub = {'s-universe':'내 피드의 태양계','s-iceberg':'알고리즘 아래로 잠수','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'7일 추구미 경로'};
+      $('artRail').innerHTML = `<div class="rail-g"><small>BIAS INDEX</small><b id="railBias"></b><em id="railDelta"></em><div class="bar"><i id="railBar"></i></div></div>
+        <ol class="rail-ch">${secs.map((sec, i) => `<li><a href="#${sec.id}" data-id="${sec.id}"><i></i><span>${String(i+1).padStart(2,'0')} ${esc((sec.querySelector('.eyebrow')?.textContent || '').split('·').pop().trim())}<small>${sub[sec.id] || ''}</small></span></a></li>`).join('')}</ol>`;
+      $('artEnd').innerHTML = `<div class="kick">END OF LOG</div><p>탐사를 마쳤습니다. 지금 편향 지수 <b id="endBias"></b></p>
+        <a href="#article">↑ 표지로 돌아가기</a><a class="pri" href="#s-others">친구에게 내 코드 보내기</a>`;
+      this.mark(); this.onScroll();
+    },
+    mark(){
+      if (!S || !$('artBias')) return;
+      const b = bias(), b0 = bias(false), cnt = explored().length;
+      $('artBias').textContent = b0 === b ? `${b}` : `${b0} → ${b}`;
+      $('artBiasSub').textContent = cnt ? `영상 ${cnt}개를 열어 ${b0 - b} 낮아짐` : '반대 영상을 열면 내려갑니다';
+      $('railBias').textContent = b; $('railDelta').textContent = b < b0 ? `▼ ${b0 - b}` : '';
+      $('railBar').style.width = Math.max(2, b) + '%'; $('endBias').textContent = b;
+    },
+    onScroll(){
+      const art = $('article'); if (!art || !S) return;
+      const r = art.getBoundingClientRect(), on = r.top < innerHeight * .45 && r.bottom > innerHeight * .3;
+      document.body.classList.toggle('in-article', on);
+      const dz = art.querySelector('.deep-zone')?.getBoundingClientRect();
+      document.body.classList.toggle('deep', !!dz && dz.top < 260 && dz.bottom > 360);
+      if (!on) return;
+      const links = [...$('artRail').querySelectorAll('a')];
+      let cur = -1;
+      links.forEach((a, i) => { const el = $(a.dataset.id); if (el && el.getBoundingClientRect().top < innerHeight * .4) cur = i; });
+      links.forEach((a, i) => { a.classList.toggle('now', i === cur); a.classList.toggle('done', i < cur); });
+    }
+  };
 
   /* ───────── 편향 지수 게이지 (화면 오른쪽에 떠 있음) ───────── */
   const Gauge = {
@@ -168,11 +226,10 @@ const Explore = (() => {
       const me = Math.max(28, Math.min(R*.11, 46));
       const Rin = Math.max(R*0.3, me*1.6 + 40), Rmax = R*0.68, Rout = R*0.76;
       // 거리 = 평균보다 몇 배 더 보나. 기준은 지금 한국 인기 영상의 카테고리 비율(+1 스무딩), 없으면 고르게 1/15
-      const tr = A.trend, tn = tr ? Object.values(tr).reduce((a,b)=>a+b,0) : 0, K = CAT_IDS.length;
-      const base = id => tr ? ((tr[id]||0) + 1) / (tn + K) : 1/K;
+      const BS = baseOf(A), base = BS.fn;
       const SPAN = 2;   // 2의 2제곱 = 4배 이상이면 가장 안쪽, 1/4 이하면 가장 바깥
       const rOf = L => Rin + (Rmax - Rin) * (SPAN - Math.max(-SPAN, Math.min(SPAN, L))) / (2*SPAN);
-      this.baseName = tr ? '지금 한국 인기 영상' : '모든 카테고리를 고르게 볼 때';
+      this.baseName = BS.name;
       const ang = id => CAT_IDS.indexOf(id) / CAT_IDS.length * 2*Math.PI - Math.PI/2;
       const planets = CAT_IDS.map(id => {
         const s = share(id), mine = s > 0, k = s / base(id);
@@ -546,7 +603,8 @@ const Explore = (() => {
     const rv = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); rv.unobserve(e.target); } }), {threshold:.12});
     document.querySelectorAll('.sec').forEach(sec => { sec.classList.add('rv'); rv.observe(sec); });
   }
-  let ticking = false, uTick = false;
+  let ticking = false, uTick = false, aTick = false;
+  addEventListener('scroll', () => { if (aTick) return; aTick = true; requestAnimationFrame(() => { aTick = false; Article.onScroll(); }); }, {passive:true});
   addEventListener('scroll', () => { if (uTick) return; uTick = true; requestAnimationFrame(() => { uTick = false; Universe.onScroll(); }); }, {passive:true});
   addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; Iceberg.onScroll(); }); }, {passive:true});
 
@@ -626,9 +684,9 @@ JSON만 출력:
     render(state){
       S = state; S.explored = S.explored || [];
       Gauge.depth = null; Gauge.update(); Tint.update(); Spectrum.update();
-      Universe.played = false; Universe.render(); Iceberg.render(); Bridge.render();
+      Universe.played = false; Universe.render(); Iceberg.render(); Bridge.render(); Article.render();
     },
-    add, reset(){ S = null; $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); },
+    add, reset(){ S = null; document.body.classList.remove('in-article','deep'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); },
     resize(){ if (S){ Universe.render(); Iceberg.layout(); Iceberg.onScroll(); } }
   };
 })();
