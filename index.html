@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ebuTuoY — 내가 보지 못하는 유튜브</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,6 +31,7 @@
   </div>
 </header>
 
+<nav class="art-rail" id="artRail" aria-label="탐사 기록 진행"></nav>
 <nav class="side" id="side" aria-label="목차">
   <a class="nav on" href="#top" data-sec="top"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈</a>
   <div class="hidden" id="sideResult">
@@ -79,12 +82,17 @@
     <div class="anchor" id="s-feed">
       <div class="chips" id="chips"></div>
       <div class="grid" id="grid"></div>
-      <p class="scrollhint"><a href="#s-universe">↓ 아래로 내리면 내 알고리즘 유니버스</a></p>
     </div>
+
+    <!-- 유튜브 → 탐사 기록: 사이트 테마의 반대 색으로 그라데이션 -->
+    <div class="art-turn"><span>↑ 여기까지는 뒤집힌 유튜브</span><a href="#article">↓ 내 알고리즘 탐사 기록 읽기</a></div>
+    <div class="article" id="article">
+    <div class="art-cover" id="artCover"></div>
+    <div class="deep-zone">
 
     <!-- 4. 알고리즘 유니버스 -->
     <div class="sec anchor" id="s-universe">
-      <span class="eyebrow">4 · 알고리즘 유니버스</span>
+      <span class="eyebrow">CHAPTER 01 · 알고리즘 유니버스</span>
       <h2>당신의 알고리즘은 작은 태양계입니다</h2>
       <p class="lead">가운데 밝은 행성은 내가 늘 보는 카테고리입니다. <b>크기</b>는 내 피드에서의 비중, <b>거리</b>는 보통 사람(지금 한국 인기 영상)보다 몇 배 더 보는지입니다. 평균보다 많이 볼수록 나에게 끌려와 있고, 금색 점선 고리가 ‘평균만큼’입니다. 바깥의 흐린 점선 행성은 한 번도 가 보지 않은 카테고리, 심우주의 작은 별 하나하나는 반대 영상입니다. <b>별을 누르면 그 영상이 열리고, 나에게서 그 별까지 빛의 길이 이어집니다.</b> 먼저 내 피드의 비중 순위를 보고, 아래로 내려 행성들을 우주에 배치해 보세요.</p>
       <div class="uni-scroll" id="uniScroll"><div class="universe" id="uniBox"><svg id="uniSvg" role="img" aria-label="알고리즘 유니버스"></svg><div class="uni-hud" id="uniHud"></div></div></div>
@@ -92,15 +100,16 @@
 
     <!-- 알고리즘 빙산 -->
     <div class="sec anchor" id="s-iceberg">
-      <span class="eyebrow">알고리즘 빙산</span>
+      <span class="eyebrow">CHAPTER 02 · 알고리즘 빙산</span>
       <h2>당신이 보는 유튜브는 빙산의 일각입니다</h2>
       <p class="lead">수면 위는 내 알고리즘이 매일 띄워주는 좁은 세계입니다. 스크롤을 내려 잠수해 보세요. 깊이 내려갈수록 내 알고리즘이 절대 데려가지 않던 영상들이 심해 생물처럼 나타납니다.</p>
       <div class="ocean" id="ocean"></div>
     </div>
+    </div><!-- /deep-zone -->
 
     <!-- 리포트 상세 -->
     <div class="sec anchor" id="s-report">
-      <span class="eyebrow">리포트 상세</span>
+      <span class="eyebrow">CHAPTER 03 · 리포트</span>
       <h2>당신의 알고리즘 리포트</h2>
       <p class="lead" id="rSummary"></p>
       <ul class="traits" id="rTraits"></ul>
@@ -139,7 +148,7 @@
 
     <!-- 관점의 스펙트럼 -->
     <div class="sec anchor" id="s-spectrum">
-      <span class="eyebrow">관점의 스펙트럼</span>
+      <span class="eyebrow">CHAPTER 04 · 관점의 스펙트럼</span>
       <h2>당신의 피드는 무슨 색인가요</h2>
       <p class="lead">카테고리마다 색을 하나씩 정했습니다. 한쪽만 보면 피드가 한두 가지 색으로 물들고, 반대 영상을 볼 때마다 새 색이 섞여 들어갑니다. 사이트 배경도 같이 물듭니다.</p>
       <div class="panels">
@@ -163,7 +172,7 @@
 
     <!-- 5. 다른 사람들 -->
     <div class="sec anchor" id="s-others">
-      <span class="eyebrow">5 · 다른 사람들</span>
+      <span class="eyebrow">CHAPTER 05 · 다른 사람들</span>
       <h2>알고리즘은 당신을 어떤 틀에 넣었을까</h2>
       <p class="lead">유튜브 알고리즘도 결국 "당신과 비슷한 사람들은 이걸 봤다"는 고정관념으로 움직입니다. 아래는 MBTI·나이·성별만 보고 일부러 고정관념으로 예측한 피드입니다. 실제 내 피드와 얼마나 같을까요?</p>
       <div class="controls">
@@ -194,7 +203,7 @@
 
     <!-- 6. 복원 -->
     <div class="sec anchor" id="s-restore">
-      <span class="eyebrow">6 · 복원</span>
+      <span class="eyebrow">CHAPTER 06 · 복원</span>
       <h2>부순 알고리즘, 내 추구미로 다시 짓기</h2>
       <p class="lead">되고 싶은 모습을 고르면, 지금 피드에서 그 모습의 피드로 가는 7일 루틴과 검색어·채널·해시태그를 알려드립니다.</p>
       <div class="aspi" id="aspi"></div>
@@ -206,6 +215,8 @@
     </div>
 
     <p class="footnote">성향 분석과 고정관념 예측은 영상 제목·채널 정보와 직접 만든 기준표를 바탕으로 한 추정이며 틀릴 수 있습니다. 이 사이트는 YouTube와 관련이 없는 과제용 데모입니다.</p>
+      <div class="art-end" id="artEnd"></div>
+    </div><!-- /article -->
   </section>
 </main>
 
