@@ -37,6 +37,7 @@
   <div class="hidden" id="sideResult">
     <a class="nav" href="#s-universe" data-sec="s-universe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/><circle cx="20" cy="6" r="1"/></svg>알고리즘 유니버스</a>
     <a class="nav" href="#s-iceberg" data-sec="s-iceberg"><svg viewBox="0 0 24 24"><path d="M2 9h20"/><path d="M8 9l3-5 3 3 2-1 2 3"/><path d="M5 9l3 11h8l3-11"/></svg>알고리즘 빙산</a>
+    <a class="nav" href="#s-atlas" data-sec="s-atlas"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="1.6"/><circle cx="17" cy="6" r="1.6"/><circle cx="12" cy="13" r="1.6"/><circle cx="5" cy="17" r="1.6"/><circle cx="18" cy="17" r="1.6"/><circle cx="12" cy="13" r="7" opacity=".5"/></svg>콘텐츠 지도</a>
     <a class="nav" href="#s-spectrum" data-sec="s-spectrum"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>관점의 스펙트럼</a>
     <hr>
     <div id="sideChannels"></div>
@@ -105,11 +106,28 @@
       <p class="lead">수면 위는 내 알고리즘이 매일 띄워주는 좁은 세계입니다. 스크롤을 내려 잠수해 보세요. 깊이 내려갈수록 내 알고리즘이 절대 데려가지 않던 영상들이 심해 생물처럼 나타납니다.</p>
       <div class="ocean" id="ocean"></div>
     </div>
+
+    <div class="sec anchor" id="s-atlas">
+      <span class="eyebrow">CHAPTER 03 · 콘텐츠 지도</span>
+      <h2>수천 개 영상 속, 내 피드가 있는 자리</h2>
+      <p class="lead">10개국 YouTube 인기 영상을 문장 임베딩(bge-m3)으로 의미 공간에 펼치고 3차원으로 줄였습니다. 비슷한 내용의 영상끼리 가까이 모여 있어요. 점 하나가 영상 하나, 색은 카테고리입니다. <b>금색 점</b>이 내 피드, <b>하늘색 점</b>이 반대 피드이고, 내 피드 영상마다 씌운 금색 구가 '필터 버블'이에요. 그 안에 드는 영상이 알고리즘이 나에게 보여 줄 법한 범위입니다. 드래그해서 돌려 보고, 점을 누르면 그 영상이 열립니다.</p>
+      <div class="atlas loading" id="atlasBox">
+        <div class="atlas-labels" id="atlasLabels"></div>
+        <div class="atlas-hud" id="atlasHud"><div class="ah-eye">CONTENT ATLAS</div><div class="ah-sub">지도를 불러오는 중…</div></div>
+        <div class="atlas-ctl">
+          <div class="seg"><button type="button" data-rg="all" class="on">전체</button><button type="button" data-rg="KR">한국 인기</button><button type="button" data-rg="ABROAD">해외 인기</button></div>
+          <button type="button" id="atlasMe">내 버블로</button><button type="button" id="atlasAll">전체 보기</button>
+          <button type="button" id="atlasZoomIn" aria-label="가까이">＋</button><button type="button" id="atlasZoomOut" aria-label="멀리">－</button>
+        </div>
+        <div class="atlas-tip" id="atlasTip"></div>
+      </div>
+      <p class="cap">내 피드 영상은 지도 안에서 제목이 가장 비슷한 영상들 사이에 놓입니다. 지도 데이터는 tools/collect.html로 모으고 tools/build_atlas.py로 만들었어요.</p>
+    </div>
     </div><!-- /deep-zone -->
 
     <!-- 리포트 상세 -->
     <div class="sec anchor" id="s-report">
-      <span class="eyebrow">CHAPTER 03 · 리포트</span>
+      <span class="eyebrow">CHAPTER 04 · 리포트</span>
       <h2>당신의 알고리즘 리포트</h2>
       <p class="lead" id="rSummary"></p>
       <ul class="traits" id="rTraits"></ul>
@@ -148,7 +166,7 @@
 
     <!-- 관점의 스펙트럼 -->
     <div class="sec anchor" id="s-spectrum">
-      <span class="eyebrow">CHAPTER 04 · 관점의 스펙트럼</span>
+      <span class="eyebrow">CHAPTER 05 · 관점의 스펙트럼</span>
       <h2>당신의 피드는 무슨 색인가요</h2>
       <p class="lead">카테고리마다 색을 하나씩 정했습니다. 한쪽만 보면 피드가 한두 가지 색으로 물들고, 반대 영상을 볼 때마다 새 색이 섞여 들어갑니다.</p>
       <div class="panels">
@@ -172,7 +190,7 @@
 
     <!-- 5. 다른 사람들 -->
     <div class="sec anchor" id="s-others">
-      <span class="eyebrow">CHAPTER 05 · 다른 사람들</span>
+      <span class="eyebrow">CHAPTER 06 · 다른 사람들</span>
       <h2>알고리즘은 당신을 어떤 틀에 넣었을까</h2>
       <p class="lead">유튜브 알고리즘도 결국 "당신과 비슷한 사람들은 이걸 봤다"는 고정관념으로 움직입니다. 아래는 MBTI·나이·성별만 보고 일부러 고정관념으로 예측한 피드입니다. 실제 내 피드와 얼마나 같을까요?</p>
       <div class="controls">
@@ -203,7 +221,7 @@
 
     <!-- 6. 복원 -->
     <div class="sec anchor" id="s-restore">
-      <span class="eyebrow">CHAPTER 06 · 복원</span>
+      <span class="eyebrow">CHAPTER 07 · 복원</span>
       <h2>부순 알고리즘, 내 추구미로 다시 짓기</h2>
       <p class="lead">되고 싶은 모습을 고르면, 지금 피드에서 그 모습의 피드로 가는 7일 루틴과 검색어·채널·해시태그를 알려드립니다.</p>
       <div class="aspi" id="aspi"></div>
@@ -239,5 +257,7 @@
 <script src="js/app.js"></script>
 <script src="js/viz.js"></script>
 <script src="js/explore.js"></script>
+<script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js","three/addons/":"./js/vendor/"}}</script>
+<script type="module" src="js/atlas.js"></script>
 </body>
 </html>

@@ -552,3 +552,33 @@ body.in-article #gauge{opacity:0;pointer-events:none}
 .rail-ch a small{display:block;font-weight:400;font-size:11px;color:var(--rail-3)}
 .rail-ch a:hover{color:var(--rail-ink)}
 @media(max-width:1100px){.art-rail{display:none}body.in-article #gauge{opacity:1;pointer-events:auto}}
+
+/* ═════════ 콘텐츠 지도 (Three.js) ═════════ */
+.atlas{position:relative;height:min(78vh,720px);min-height:460px;margin-top:20px;border-radius:16px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 45%,#101a36 0%,#070c1c 55%,#03060e 100%);border:1px solid rgba(217,180,106,.18)}
+.atlas canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.atlas canvas:active{cursor:grabbing}
+.atlas.loading::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:2px solid rgba(95,216,255,.25);border-top-color:#5fd8ff;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.atlas-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.atlas-labels span{position:absolute;left:0;top:0;white-space:nowrap;font:600 11.5px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.3px;color:rgba(238,242,255,.85);
+  padding:3px 7px;border-radius:10px;background:rgba(5,10,24,.55);border:1px solid rgba(217,180,106,.25);transition:opacity .3s}
+.atlas-hud{position:absolute;left:18px;top:16px;max-width:360px;pointer-events:none;color:#e6ecff}
+.atlas-hud .ah-eye{font:600 11px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:1.5px;color:#7fb8ff}
+.atlas-hud .ah-big{margin-top:8px}
+.atlas-hud .ah-big b{display:block;font-family:"Noto Serif KR",serif;font-size:34px;font-weight:800;color:#ffd27a;line-height:1.1}
+.atlas-hud .ah-big span,.atlas-hud .ah-sub{font-size:12.5px;color:rgba(230,236,255,.7)}
+.atlas-hud .ah-sub{margin-top:6px}.atlas-hud .ah-sub b{color:#5fd8ff}
+.atlas-ctl{position:absolute;right:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.atlas-ctl button{font:inherit;font-size:12.5px;padding:7px 12px;border-radius:16px;border:1px solid rgba(127,184,255,.35);background:rgba(8,16,34,.75);color:#dbe7ff;cursor:pointer}
+.atlas-ctl button:hover{background:rgba(127,184,255,.18)}
+.atlas-ctl .seg{display:flex;border-radius:16px;overflow:hidden;border:1px solid rgba(127,184,255,.35)}
+.atlas-ctl .seg button{border:0;border-radius:0}
+.atlas-ctl .seg button.on{background:#5fd8ff;color:#06202c;font-weight:700}
+.atlas-tip{position:absolute;left:0;top:0;width:260px;padding:9px 12px;border-radius:10px;background:rgba(6,12,28,.92);border:1px solid rgba(127,184,255,.35);
+  color:#eef2ff;font-size:12.5px;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .15s}
+.atlas-tip small{display:block;font:600 10.5px "IBM Plex Mono",ui-monospace,monospace;margin-bottom:3px}
+.atlas-tip b{display:block;font-weight:600}
+.atlas-tip span{color:rgba(238,242,255,.55);font-size:11.5px}
+.atlas.empty canvas{display:none}
+@media(max-width:700px){.atlas-hud{max-width:none;right:16px}.atlas-hud .ah-big b{font-size:26px}}
