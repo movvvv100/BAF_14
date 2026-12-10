@@ -125,13 +125,18 @@ window.CHAT=(()=>{
     return '롤드컵 하이라이트'}
   function refFood(){const c=pool().filter(v=>v.tp==='food'&&PERSON[v.ch]);const v=c.length?top(c):null;if(!v)return '먹방';
     return `${PERSON[v.ch]} ${gist(v.t,[[/라멘/,'라멘집'],[/국밥/,'국밥'],[/고기|야키니쿠|우설/,'고기'],[/라면/,'라면'],[/만두|칼국수/,'만두'],[/어묵/,'어묵탕'],[/꼬치/,'꼬치'],[/매운|스코빌/,'매운맛 도전'],[/해산물|랍스타/,'해산물']],'')} 먹방`.replace('  ',' ')}
+  const MEM={'투바투':'수빈 연준 범규 태현 휴닝카이','에스파':'카리나 윈터 지젤 닝닝','에이티즈':'홍중 성화 윤호 여상 산 민기 우영 종호','엔하이픈':'정원 희승 제이 제이크 성훈 선우 니키',
+    '트레저':'지훈 요시 준규 아사히 도영 하루토','투어스':'신유 도훈 영재 한진 지훈 경민','리센느':'원이 리브 미나미 메이 제나','엔시티 드림':'마크 런쥔 제노 해찬 재민 천러 지성',
+    '피원하모니':'기호 테오 지웅 인탁 소울 종섭','아이브':'안유진 가을 레이 장원영 리즈 이서','르세라핌':'김채원 사쿠라 허윤진 카즈하 홍은채','뉴진스':'하니 다니엘 해린 혜인',
+    '세븐틴':'에스쿱스 정한 조슈아 호시 원우 우지 도겸 민규 승관 버논 디노','라이즈':'쇼타로 은석 성찬 원빈 소희 앤톤','보넥도':'성호 리우 명재현 태산 이한 운학',
+    '엑소':'카이 세훈','트와이스':'나연 정연 모모 사나 지효 미나 다현 채영 쯔위','블핑':'지수 제니 로제 리사','나연':'나연','지수':'지수'};
   function refIdol(){const P=pool().filter(v=>v.tp==='music');
     const fan=[],other=[];
-    for(const v of P){const g=GROUP.find(([re])=>re.test(v.t));if(!g)continue;const song=songOf(v.t);
-      if(/직캠|fancam/i.test(v.t)){const mem=(v.t.match(new RegExp(g[1]+'\\s+([가-힣]{2,3})'))||[])[1];fan.push({v:v.v,s:`${mem||g[1]}${song?' '+song:''} 직캠`})}
-      else if(song)other.push({v:v.v,s:`${g[1]} ${song} ${/M\/?V|뮤직비디오/i.test(v.t)?'뮤비':'무대'}`})}
+    for(const v of P){const g=GROUP.find(([re])=>re.test(v.t));if(!g)continue;const song=songOf(v.t),ms=(MEM[g[1]]||'').split(' ').filter(Boolean);
+      if(/직캠|fancam/i.test(v.t)){const mem=ms.find(m=>v.t.includes(m))||(v.t.match(new RegExp(g[1]+'\\s+([가-힣]{2,3})'))||[])[1];fan.push({v:v.v,s:`${mem||g[1]}${song?' '+song:''} 직캠`,mem:mem||pickOne(ms)||''})}
+      else if(song)other.push({v:v.v,s:`${g[1]} ${song} ${/M\/?V|뮤직비디오/i.test(v.t)?'뮤비':'무대'}`,mem:ms.find(m=>v.t.includes(m))||pickOne(ms)||''})}
     const use=fan.length&&(!other.length||Math.random()<.4)?fan:other;
-    return use.length?top(use).s:'아이돌 무대'}
+    return use.length?top(use):{s:'아이돌 무대',mem:''}}
   function pickFriendVideo(){const P=(window.IX?.POOL||[]).filter(v=>v.f!=='shorts');
     for(const [tp,sb] of [['science','과학·우주'],['history','역사'],['science',null],['travel',null]]){
       const c=P.filter(v=>v.tp===tp&&(!sb||v.sb===sb)&&v.v>3e4).sort((a,b)=>b.v-a.v);if(c.length)return pickOne(c.slice(0,6))}return null}
@@ -149,7 +154,8 @@ window.CHAT=(()=>{
       await say(1,`난 어제 ${R[1]}만 세 번 돌려봄`);
       await say(2,'니들 피드 뭐임… 내 피드 온통 먹방');
       await say(2,`새벽에 ${R[2]} 보다가 배고파서 깸 ㅠ`);
-      await say(3,`난 ${R[3]}만 계속 뜨던데 ㅋㅋ`);
+      await say(3,`난 ${R[3].s}만 계속 뜨던데 ㅋㅋ`);
+      if(R[3].mem)await say(3,pickOne([`${R[3].mem} 얼굴 미쳤음`,`${R[3].mem} 얼굴 ㄹㅇ 미쳤음`,`아니 ${R[3].mem} 얼굴 실화냐`]));
       await say(0,'같은 앱인데 다 딴 거 보네 ㅋㅋ');
       if(friendV){await say(3,`근데 이건 진짜 봐봐. 형이 보내준 건데 내 피드엔 절대 안 뜨는 거`);await say(3,'',{link:friendV})}
       await say(2,'@너 넌 요즘 뭐 봄?');
