@@ -72,7 +72,7 @@ const Explore = (() => {
         </div>`;
       // 진행 막대: 기사 안 챕터들
       const secs = [...document.querySelectorAll('#article .sec')];
-      const sub = {'s-universe':'내 피드의 태양계','s-iceberg':'알고리즘 아래로 잠수','s-atlas':'수천 개 영상 속 내 자리','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'7일 추구미 경로'};
+      const sub = {'s-universe':'내 피드의 태양계','s-voyage':'나 행성에서 올려다보기','s-iceberg':'알고리즘 아래로 잠수','s-atlas':'수천 개 영상 속 내 자리','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'7일 추구미 경로'};
       $('artRail').innerHTML = `<div class="rail-g"><small>BIAS INDEX</small><b id="railBias"></b><em id="railDelta"></em><div class="bar"><i id="railBar"></i></div></div>
         <ol class="rail-ch">${secs.map((sec, i) => `<li><a href="#${sec.id}" data-id="${sec.id}"><i></i><span>${String(i+1).padStart(2,'0')} ${esc((sec.querySelector('.eyebrow')?.textContent || '').split('·').pop().trim())}<small>${sub[sec.id] || ''}</small></span></a></li>`).join('')}</ol>`;
       $('artEnd').innerHTML = `<div class="kick">END OF LOG</div><p>탐사를 마쳤습니다. 지금 편향 지수 <b id="endBias"></b></p>
