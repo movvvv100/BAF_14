@@ -43,6 +43,7 @@
 | `tools/collect.html` | 지도용 영상 수집: 나라별·카테고리별 YouTube 인기 영상 목록 → `ebutuoy-atlas-raw.json` |
 | `tools/build_atlas.py` | 수집 파일 → bge-m3 문장 임베딩 → UMAP 3D → HDBSCAN 주제 덩어리 → `data/atlas.json` |
 | `intro/`, `js/intro-entry.js` | 도입부 체험(별도 페이지)과 업로드 화면 입구. 설명: [docs/intro.md](docs/intro.md), [docs/intro-integration.md](docs/intro-integration.md) |
+| `intro/classroom/` | 발표용 "우리 반 피드 실험"(QR → 도입부, 발표 화면 실시간 집계). 설명: [docs/classroom.md](docs/classroom.md) |
 
 ## GitHub Pages
 
