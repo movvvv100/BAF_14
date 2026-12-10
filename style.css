@@ -597,3 +597,14 @@ body.in-article #gauge{opacity:0;pointer-events:none}
 .u3-deco span{display:block;margin-top:6px;font-size:13px;color:rgba(220,230,255,.72)}
 .u3-tip{z-index:3}
 @media(max-width:640px){.u3-deco b{font-size:18px}.u3-deco span{font-size:12px;padding:0 16px}}
+
+/* 3D 빙산 */
+.dive.three .dive-stick{background:#020711}
+.b3-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.b3-pings{position:absolute;inset:0;z-index:2;pointer-events:none}
+.b3-tags{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.b3-tag{position:absolute;left:0;top:0;margin:-9px 0 0 10px;padding:2px 8px;border-left:2px solid var(--c,#7ee8ff);font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.5px;color:rgba(232,244,255,.55);background:rgba(2,8,20,.45);white-space:nowrap;transition:color .4s,background .4s}
+.b3-tag.on{color:#fff;background:rgba(2,8,20,.75);box-shadow:-6px 0 14px -6px var(--c,#7ee8ff)}
+@media (max-width:700px){.b3-tag{font-size:9.5px;padding:1px 5px;margin-left:6px}}
+.b3-pings .ping{box-shadow:0 0 0 2px rgba(2,12,28,.6),0 0 0 5px rgba(126,232,255,.25),0 0 14px #7ee8ff}
+.b3-pings .ping.found{box-shadow:0 0 0 2px rgba(2,12,28,.6),0 0 0 5px rgba(61,255,168,.3),0 0 14px #3dffa8}

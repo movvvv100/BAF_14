@@ -486,13 +486,14 @@ const Explore = (() => {
       const top = CAT_IDS.map(id => [id, A.catCount[id]||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,5);
       const lists = LAYERS.map(L => vids.filter(v => v.kind === L.kind).slice(0, 6));
       const fmt = d => d.toLocaleString() + 'm';
+      this.three = !!window.Berg3D?.ok;   // WebGL이 되면 3D 빙산, 아니면 그림 빙산
       oc.innerHTML = `
-      <div class="dive">
+      <div class="dive${this.three ? ' three' : ''}">
         <div class="dive-stick">
-          <div class="dive-world">
+          ${this.three ? '<div class="bs-pings b3-pings"></div>' : `<div class="dive-world">
             <div class="dw-water"></div><div class="dw-rays"></div><div class="dw-snow"></div>
             <div class="bs-berg"><img src="assets/iceberg.webp" alt="" draggable="false"><div class="bs-pings"></div></div>
-          </div>
+          </div>`}
           <div class="dive-hud">
             <div><span>DEPTH</span><b id="bsDepth">0m</b><small id="bsZone">수면</small></div>
             <div><span>BIAS PRESSURE</span><b id="bsBias"></b><small id="bsBias0"></small></div>
@@ -560,6 +561,7 @@ const Explore = (() => {
       };
       const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('seen'); }), {threshold:.3});
       oc.querySelectorAll('.dstep').forEach(l => io.observe(l));
+      if (this.three) window.Berg3D.mount(oc.querySelector('.dive-stick'), LAYERS.map((L,li) => ({name:L.name, depth:L.depth, n:lists[li].length})));
       this.ok = true; this.layout(); this.mark(); this.onScroll();
     },
     // 빙산을 화면 높이의 1.6배로 키워, 스크롤에 따라 카메라가 내려가게 한다
@@ -570,6 +572,7 @@ const Explore = (() => {
       const bx = textW ? textW + (W - textW)/2 - bw/2 : W/2 - bw/2;
       this.Hs = Hs; this.Hi = Hi; this.Hw = Math.round(Hi * 1.25);   // 빙산 아래로 심해가 조금 더 이어진다
       this.anchor = W > 900 ? .5 : .3;   // 좁은 화면은 카드가 아래를 덮으니 위쪽을 비춘다
+      if (this.three) window.Berg3D.place(bx + bw/2, W > 900 ? .52 : .3, textW ? (W - textW)/W : 1);
       st.style.setProperty('--hi', Hi + 'px'); st.style.setProperty('--hw', this.Hw + 'px'); st.style.setProperty('--bw', bw + 'px'); st.style.setProperty('--bx', bx + 'px');
     },
     select(li, i){
@@ -593,7 +596,7 @@ const Explore = (() => {
     },
     onScroll(){
       const oc = $('ocean'); if (!oc || !S || !this.ok) return;
-      const dive = oc.querySelector('.dive'), world = oc.querySelector('.dive-world'); if (!dive) return;
+      const dive = oc.querySelector('.dive'), world = oc.querySelector('.dive-world'); if (!dive || (!world && !this.three)) return;
       const r = dive.getBoundingClientRect(), st = oc.querySelector('.dive-stick').getBoundingClientRect();
       const mid = st.top + st.height/2;
       const steps = [...oc.querySelectorAll('.dstep')];
@@ -605,9 +608,12 @@ const Explore = (() => {
       const ease = t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2;          // 층 사이를 부드럽게
       const focus = FOCUS[i0] + (FOCUS[i1] - FOCUS[i0]) * ease;
       const depth = Math.round((DEPTHS[i0] + (DEPTHS[i1] - DEPTHS[i0]) * t) / 10) * 10;
-      const ty = Math.max(this.Hs - this.Hw, Math.min(0, this.Hs*this.anchor - focus*this.Hi));
-      world.style.transform = `translate3d(0,${ty.toFixed(1)}px,0)`;
       const act = Math.round(f);
+      if (this.three) window.Berg3D.setFocus(i0 + ease, act - 1 < LAYERS.length ? act - 1 : -1);
+      else {
+        const ty = Math.max(this.Hs - this.Hw, Math.min(0, this.Hs*this.anchor - focus*this.Hi));
+        world.style.transform = `translate3d(0,${ty.toFixed(1)}px,0)`;
+      }
       steps.forEach((e,i) => e.classList.toggle('active', i === act));
       const li = act - 1;
       oc.querySelectorAll('.ping').forEach(p => p.classList.toggle('dim', li >= 0 && li < LAYERS.length && +p.dataset.li !== li));
@@ -710,6 +716,7 @@ JSON만 출력:
     },
     state: () => S, videos: () => allVideos(), NEON,
     rerenderUniverse(){ if (S) Universe.render(); },
+    rerenderIceberg(){ if (S) Iceberg.render(); },
     add, reset(){ S = null; document.body.classList.remove('in-article','deep'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); },
     resize(){ if (S){ Universe.render(); Iceberg.layout(); Iceberg.onScroll(); } }
   };
