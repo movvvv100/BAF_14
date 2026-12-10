@@ -13,7 +13,7 @@ const Viz = (() => {
     const v = STEREO.base.slice();
     const add = row => row && row.forEach((x,i) => v[i] += x);
     for (const ch of String(mbti||'').toUpperCase()) add(STEREO.mbti[ch]);
-    add(STEREO.age[age]); add(STEREO.gender[gender]);
+    add(STEREO.ageGender[age]?.[gender] || STEREO.age[age] || STEREO.gender[gender]);   // 나이·성별: 실제 설문값 (data.js SURVEY)
     const s = v.reduce((a,b)=>a+b,0)||1; return v.map(x => x/s);
   }
   const overlap = (p,q) => p.reduce((s,x,i) => s + Math.min(x, q[i]), 0);
