@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ebuTuoY · 콘텐츠 지도 데이터 수집</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;background:#0b1020;color:#e8eeff}
+main{max-width:760px;margin:0 auto;padding:40px 24px}
+h1{font-size:24px;margin:0 0 8px}
+p{color:#aab4d0;line-height:1.7;margin:0 0 14px}
+.box{border:1px solid #2a3558;border-radius:12px;padding:16px 18px;margin:18px 0;background:#10172d}
+label{display:inline-flex;align-items:center;gap:6px;margin:0 14px 8px 0;font-size:14px}
+button{font:inherit;font-size:15px;padding:10px 20px;border-radius:20px;border:0;background:#5fd8ff;color:#06202c;font-weight:700;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button.ghost{background:transparent;color:#5fd8ff;border:1px solid #5fd8ff}
+.bar{height:8px;border-radius:4px;background:#1e2846;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:#5fd8ff;transition:width .3s}
+.stat{display:flex;gap:22px;font-size:14px;color:#aab4d0}
+.stat b{color:#fff;font-size:18px}
+#log{height:220px;overflow:auto;font:12px/1.6 ui-monospace,Menlo,monospace;color:#8f9bbd;white-space:pre-wrap;background:#080c18;border-radius:8px;padding:10px;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>콘텐츠 지도 데이터 수집</h1>
+  <p>여러 나라의 카테고리별 인기 영상 목록을 모아 파일 하나로 내려받습니다. YouTube <b>인기 영상 목록</b>만 쓰기 때문에 검색 한도는 쓰지 않고, 데이터 API 약 300~450단위(하루 한도 10,000의 5% 이하)면 끝납니다. 쇼츠(3분 이하)는 뺍니다.</p>
+  <div class="box">
+    <div id="regions"></div>
+    <div style="margin-top:8px"><button id="go">수집 시작</button> <button id="dl" class="ghost" disabled>파일 내려받기</button></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="stat"><span>요청 <b id="nReq">0</b> / <span id="nAll">0</span></span><span>영상 <b id="nVid">0</b>개</span><span>API 단위 <b id="nUnit">0</b></span></div>
+    <div id="log"></div>
+  </div>
+  <p>다 모이면 <b>파일 내려받기</b>를 눌러 받은 <code>ebutuoy-atlas-raw.json</code>을 Claude에게 올려 주세요. 영상 문장 임베딩·3D 좌표 계산은 그쪽에서 합니다.</p>
+</main>
+<script src="../js/data.js"></script>
+<script>
+const REGIONS = [['KR','한국'],['US','미국'],['JP','일본'],['IN','인도'],['BR','브라질'],['TR','튀르키예'],['GB','영국'],['MX','멕시코'],['FR','프랑스'],['ID','인도네시아']];
+const ON = new Set(['KR','US','JP','IN','BR','TR','GB']);
+const $ = id => document.getElementById(id);
+$('regions').innerHTML = REGIONS.map(([c,n]) => `<label><input type="checkbox" value="${c}" ${ON.has(c)?'checked':''}>${n}</label>`).join('');
+const log = m => { const l = $('log'); l.textContent += m + '\n'; l.scrollTop = l.scrollHeight; };
+const iso = d => { const m = /P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || '') || []; return (+m[1]||0)*86400 + (+m[2]||0)*3600 + (+m[3]||0)*60 + (+m[4]||0); };
+const vids = new Map(); let units = 0, done = 0, stop = false;
+
+async function page(region, cat, token){
+  const p = {part:'snippet,statistics,contentDetails', chart:'mostPopular', regionCode:region, maxResults:50, key:KEYS.youtube};
+  if (cat) p.videoCategoryId = cat;
+  if (token) p.pageToken = token;
+  for (let a = 0; a < 3; a++){
+    const r = await fetch('https://www.googleapis.com/youtube/v3/videos?' + new URLSearchParams(p));
+    units++;
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return j;
+    const why = j.error?.errors?.[0]?.reason || j.error?.message || r.status;
+    if (r.status === 403 && /quota/i.test(why)){ stop = true; throw new Error('일일 한도 초과'); }
+    if (r.status === 400 || r.status === 404) return null;   // 그 나라에 없는 카테고리
+    await new Promise(s => setTimeout(s, 800 * (a + 1)));
+  }
+  return null;
+}
+async function job(region, cat){
+  let token = '', n = 0;
+  for (let k = 0; k < 4 && !stop; k++){
+    const j = await page(region, cat, token);
+    if (!j) break;
+    for (const v of j.items || []){
+      const sec = iso(v.contentDetails?.duration), s = v.snippet || {};
+      const text = `${s.title || ''} ${s.description || ''}`;
+      if (sec <= SHORTS_MAX() || /#shorts/i.test(text)) continue;
+      const old = vids.get(v.id);
+      if (old){ if (!old.rg.includes(region)) old.rg.push(region); continue; }
+      vids.set(v.id, {id:v.id, t:s.title, ch:s.channelTitle, cid:s.channelId, cat:+s.categoryId, rg:[region],
+        v:+(v.statistics?.viewCount||0), sec, at:(s.publishedAt||'').slice(0,10), lang:s.defaultAudioLanguage || s.defaultLanguage || '',
+        d:(s.description||'').replace(/\s+/g,' ').slice(0,200), tags:(s.tags||[]).slice(0,8), th:s.thumbnails?.medium?.url || ''});
+      n++;
+    }
+    token = j.nextPageToken; if (!token) break;
+  }
+  return n;
+}
+function SHORTS_MAX(){ return (typeof CONFIG !== 'undefined' && CONFIG.SHORTS_MAX_SEC) || 180; }
+
+$('go').onclick = async () => {
+  const regions = [...document.querySelectorAll('#regions input:checked')].map(i => i.value);
+  if (!regions.length) return;
+  $('go').disabled = true; stop = false;
+  const jobs = []; for (const r of regions){ jobs.push([r, null]); for (const c of CAT_IDS) jobs.push([r, c]); }
+  $('nAll').textContent = jobs.length;
+  let i = 0;
+  const worker = async () => {
+    while (i < jobs.length && !stop){
+      const [r, c] = jobs[i++];
+      try { const n = await job(r, c); log(`${r} · ${c ? CATS[c] : '전체'}: 새 영상 ${n}개`); }
+      catch (e){ log(`${r} · ${c ? CATS[c] : '전체'}: ${e.message}`); }
+      done++; $('nReq').textContent = done; $('nVid').textContent = vids.size; $('nUnit').textContent = units;
+      $('bar').style.width = (done / jobs.length * 100).toFixed(1) + '%';
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  log(stop ? `중단: 지금까지 ${vids.size}개` : `끝: 영상 ${vids.size}개, API ${units}단위`);
+  $('dl').disabled = !vids.size; $('go').disabled = false;
+};
+$('dl').onclick = () => {
+  const out = {made: new Date().toISOString(), regions: [...new Set([...vids.values()].flatMap(v => v.rg))], n: vids.size, videos: [...vids.values()]};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], {type:'application/json'}));
+  a.download = 'ebutuoy-atlas-raw.json'; a.click();
+};
+</script>
+</body>
+</html>
