@@ -35,6 +35,10 @@
 | `tools/make_assets.py` | Gemini로 만든 원본 그림 → 위 에셋 (검은 배경을 투명하게, 워터마크 제거, 행성 시트 자르기) |
 | `js/atlas.js` | 콘텐츠 지도(Three.js): 영상 수천 개를 3D 의미 공간에 찍고 내 피드·반대 피드·필터 버블을 얹음 |
 | `js/vendor/three.module.min.js`, `js/vendor/OrbitControls.js` | Three.js r170 (MIT, `three.LICENSE`) |
+| `js/immersive.js` | CHAPTER 02 나의 시점(Three.js): '나' 행성 위에서 공전하는 알고리즘 행성 보기 → Enter로 행성 안 빙산 → Enter로 입수. 행성 표면·고리·대기는 셰이더로 그리고, 소리는 Web Audio로 합성 |
+| `assets/iceberg.glb` | 3D 빙산 모델 (꼭짓점 색에 눈·물빛·틈새 그늘을 구워 둠) |
+| `tools/make_iceberg.py` | 부호 거리장 → 평면 깎기·보로노이 조각·노이즈 → 마칭 큐브로 `assets/iceberg.glb` 생성 |
+| `js/vendor/objects`, `postprocessing`, `loaders` … | Three.js r170 예제 모듈(Sky, Water, Lensflare, 블룸, GLTF 로더) |
 | `data/atlas.json` | 콘텐츠 지도 데이터: 영상 id·제목·채널·카테고리·나라·3D 좌표, 주제 덩어리 이름 |
 | `tools/collect.html` | 지도용 영상 수집: 나라별·카테고리별 YouTube 인기 영상 목록 → `ebutuoy-atlas-raw.json` |
 | `tools/build_atlas.py` | 수집 파일 → bge-m3 문장 임베딩 → UMAP 3D → HDBSCAN 주제 덩어리 → `data/atlas.json` |

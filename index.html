@@ -99,16 +99,24 @@
       <div class="uni-scroll" id="uniScroll"><div class="universe" id="uniBox"><svg id="uniSvg" role="img" aria-label="알고리즘 유니버스"></svg><div class="uni-hud" id="uniHud"></div></div></div>
     </div>
 
+    <!-- 나의 시점: 3D 몰입 체험 -->
+    <div class="sec anchor" id="s-voyage">
+      <span class="eyebrow">CHAPTER 02 · 나의 시점</span>
+      <h2>이번엔 '나' 행성 위에 서서 올려다봅니다</h2>
+      <p class="lead">위의 태양계 한가운데로 내려가, 내 주위를 도는 알고리즘 행성들을 직접 둘러봅니다. 가까이 크게 떠 있을수록 내가 보통 사람보다 훨씬 많이 보는 카테고리예요. 화면을 끌어 둘러보고, <kbd>Enter</kbd>를 누르면 '나' 행성 안으로 들어갑니다. 소리가 함께 나와요.</p>
+      <div class="voyage" id="voyage"><div class="vg-stage" id="vgStage"><div class="vg-fallback">이 브라우저에서는 3D 체험을 지원하지 않아요. 아래 빙산 단면도로 이어서 보세요.</div></div></div>
+    </div>
+
     <!-- 알고리즘 빙산 -->
     <div class="sec anchor" id="s-iceberg">
-      <span class="eyebrow">CHAPTER 02 · 알고리즘 빙산</span>
+      <span class="eyebrow">CHAPTER 03 · 알고리즘 빙산</span>
       <h2>당신이 보는 유튜브는 빙산의 일각입니다</h2>
       <p class="lead">수면 위는 내 알고리즘이 매일 띄워주는 좁은 세계입니다. 스크롤을 내려 잠수해 보세요. 깊이 내려갈수록 내 알고리즘이 절대 데려가지 않던 영상들이 심해 생물처럼 나타납니다.</p>
       <div class="ocean" id="ocean"></div>
     </div>
 
     <div class="sec anchor" id="s-atlas">
-      <span class="eyebrow">CHAPTER 03 · 콘텐츠 지도</span>
+      <span class="eyebrow">CHAPTER 04 · 콘텐츠 지도</span>
       <h2>수천 개 영상 속, 내 피드가 있는 자리</h2>
       <p class="lead">10개국 YouTube 인기 영상을 문장 임베딩(bge-m3)으로 의미 공간에 펼치고 3차원으로 줄였습니다. 비슷한 내용의 영상끼리 가까이 모여 있어요. 점 하나가 영상 하나, 색은 카테고리입니다. <b>금색 점</b>이 내 피드, <b>하늘색 점</b>이 반대 피드이고, 내 피드 영상마다 씌운 금색 구가 '필터 버블'이에요. 그 안에 드는 영상이 알고리즘이 나에게 보여 줄 법한 범위입니다. 드래그해서 돌려 보고, 점을 누르면 그 영상이 열립니다.</p>
       <div class="atlas loading" id="atlasBox">
@@ -127,7 +135,7 @@
 
     <!-- 리포트 상세 -->
     <div class="sec anchor" id="s-report">
-      <span class="eyebrow">CHAPTER 04 · 리포트</span>
+      <span class="eyebrow">CHAPTER 05 · 리포트</span>
       <h2>당신의 알고리즘 리포트</h2>
       <p class="lead" id="rSummary"></p>
       <ul class="traits" id="rTraits"></ul>
@@ -166,7 +174,7 @@
 
     <!-- 관점의 스펙트럼 -->
     <div class="sec anchor" id="s-spectrum">
-      <span class="eyebrow">CHAPTER 05 · 관점의 스펙트럼</span>
+      <span class="eyebrow">CHAPTER 06 · 관점의 스펙트럼</span>
       <h2>당신의 피드는 무슨 색인가요</h2>
       <p class="lead">카테고리마다 색을 하나씩 정했습니다. 한쪽만 보면 피드가 한두 가지 색으로 물들고, 반대 영상을 볼 때마다 새 색이 섞여 들어갑니다.</p>
       <div class="panels">
@@ -190,7 +198,7 @@
 
     <!-- 5. 다른 사람들 -->
     <div class="sec anchor" id="s-others">
-      <span class="eyebrow">CHAPTER 06 · 다른 사람들</span>
+      <span class="eyebrow">CHAPTER 07 · 다른 사람들</span>
       <h2>알고리즘은 당신을 어떤 틀에 넣었을까</h2>
       <p class="lead">유튜브 알고리즘도 결국 "당신과 비슷한 사람들은 이걸 봤다"는 고정관념으로 움직입니다. 아래는 MBTI·나이·성별만 보고 일부러 고정관념으로 예측한 피드입니다. 실제 내 피드와 얼마나 같을까요?</p>
       <div class="controls">
@@ -221,7 +229,7 @@
 
     <!-- 6. 복원 -->
     <div class="sec anchor" id="s-restore">
-      <span class="eyebrow">CHAPTER 07 · 복원</span>
+      <span class="eyebrow">CHAPTER 08 · 복원</span>
       <h2>부순 알고리즘, 내 추구미로 다시 짓기</h2>
       <p class="lead">되고 싶은 모습을 고르면, 지금 피드에서 그 모습의 피드로 가는 7일 루틴과 검색어·채널·해시태그를 알려드립니다.</p>
       <div class="aspi" id="aspi"></div>
@@ -259,5 +267,6 @@
 <script src="js/explore.js"></script>
 <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js","three/addons/":"./js/vendor/"}}</script>
 <script type="module" src="js/atlas.js"></script>
+<script type="module" src="js/immersive.js"></script>
 </body>
 </html>
