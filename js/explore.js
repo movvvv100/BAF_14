@@ -137,8 +137,26 @@ const Explore = (() => {
   /* ───────── 4. 알고리즘 유니버스 ───────── */
   const Universe = {
     timer: null, angle: 0, paused: false, stars: [], g: null, R: 0,
+    // 3D 유니버스(js/universe3d.js)에 넘길 데이터
+    data3d(){
+      const A = S.A, n = A.n || 1, share = id => (A.catCount[id]||0)/n, B = baseOf(A);
+      const ex = explored(), done = new Set(ex.map(x => x.id)), doneCat = new Set(ex.map(x => x.cat));
+      return {mx: Math.max(...CAT_IDS.map(share), .01), baseName: B.name, n: A.n,
+        planets: CAT_IDS.map(id => { const s = share(id); return {id, s, k: s / B.fn(id), mine: s > 0, opened: !s && doneCat.has(id)}; }),
+        stars: allVideos().map(v => ({v, c: catOf(v.cat), found: done.has(v.id)})),
+        explored: ex.length, bias: bias(), bias0: bias(false)};
+    },
     render(){
       const box = $('uniBox'), W = box.clientWidth || 900, H = box.clientHeight || 620;
+      if (window.Uni3D?.ok){                       // WebGL이 되면 3D, 안 되면 아래 2D(D3)
+        this.timer?.stop(); this.three = true; this.planets = true;
+        $('uniSvg').style.display = 'none'; $('uniHud').innerHTML = '';
+        window.Uni3D.render(this.data3d());
+        this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.onScroll(true);
+        return;
+      }
+      this.three = false; $('uniSvg').style.display = '';
       const svg = d3.select('#uniSvg').attr('viewBox', `0 0 ${W} ${H}`); svg.selectAll('*').remove();
       this.timer?.stop();
       const cx = W/2, cy = H/2, R = Math.min(W, H)/2 - 24; this.R = R;
@@ -375,6 +393,7 @@ const Explore = (() => {
     },
     setProgress(p){
       this.p = p;
+      if (this.three) return window.Uni3D.setProgress(p);
       const clamp = v => Math.max(0, Math.min(1, v)), ease = d3.easeCubicInOut;
       const th = (this.angle || 0) * Math.PI/180, c = Math.cos(th), sn = Math.sin(th);
       const n = this.planets.length;
@@ -432,6 +451,7 @@ const Explore = (() => {
         <small>평균 = ${this.baseName} · 마우스를 올리면 공전이 멈춥니다</small></div>`);
     },
     onExplore(id){
+      if (this.three) return window.Uni3D.update(this.data3d(), id);
       if (!this.g) return;
       this.paint();
       const d = this.stars.find(s => s.v.id === id); if (!d) return;
@@ -688,7 +708,8 @@ JSON만 출력:
       Universe.played = false; Universe.render(); Iceberg.render(); Bridge.render(); Article.render();
       dispatchEvent(new Event('ebutuoy:render'));
     },
-    state: () => S, videos: () => allVideos(),
+    state: () => S, videos: () => allVideos(), NEON,
+    rerenderUniverse(){ if (S) Universe.render(); },
     add, reset(){ S = null; document.body.classList.remove('in-article','deep'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); },
     resize(){ if (S){ Universe.render(); Iceberg.layout(); Iceberg.onScroll(); } }
   };
