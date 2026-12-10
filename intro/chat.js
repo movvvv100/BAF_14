@@ -9,6 +9,16 @@ window.CHAT=(()=>{
   const pickOne=a=>a[Math.floor(Math.random()*a.length)];
   const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ROOM='우리 다섯';
+  /* 알림음: 직접 만든 짧은 '띠링'(WebAudio, 외부 음원 없음). 브라우저 정책상 첫 터치·키 입력 뒤부터 소리남. */
+  const SND=(()=>{let ac=null,last=0,on=true;try{on=localStorage.getItem('ix:snd')!=='0'}catch(e){}
+    function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+    function ding(){if(!on||!ac||ac.state!=='running')return;const t=ac.currentTime;if(t-last<.22)return;last=t;
+      [[1318.5,0,.16],[1975.5,.085,.12]].forEach(([f,d,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+        g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.008);g.gain.exponentialRampToValueAtTime(.0008,t+d+.42);
+        o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.45)})}
+    return {unlock,ding,get on(){return on},set on(v){on=!!v;try{localStorage.setItem('ix:snd',on?'1':'0')}catch(e){}}}})();
+  addEventListener('pointerdown',()=>{const first=!SND.ready;SND.ready=true;SND.unlock();if(first&&$('#intro'))setTimeout(()=>SND.ding(),120)},{capture:true});
+  addEventListener('keydown',()=>{SND.ready=true;SND.unlock()},{capture:true});
   const TP={economy:['경제','#1e9e6a'],gaming:['게임','#6d4aff'],food:['음식','#ff6a2b'],music:['음악','#ff2e6e'],science:['과학','#0b8aa0']};
   const tpName=k=>(window.IX?.TOPIC?.[k]||TP[k]||[k])[0],tpCol=k=>(window.IX?.TOPIC?.[k]||TP[k]||[0,'#999'])[1];
   // 친구: 이름·피드 주제·말풍선 옆 점 색. 사진은 assets/friends/1~4 (.jpg → .png), 없으면 회색 원
@@ -35,7 +45,7 @@ window.CHAT=(()=>{
   const received=[]; // 알림 센터용 {w,t,at}
   let open=false,phase='wake',scriptDone=false,friendV=null,friendWatched=false,lastReplyAt=-1,ov=null;
   function add(w,t,o={}){const m={w,t,at:o.at??now(),link:o.link||null,unread:w>=0&&!open,rc:o.rc??(w<0?4:3)};log.push(m);
-    if(w>=0&&!open){received.push(m);window.ST?.notify('chat')}
+    if(w>=0&&!open){received.push(m);window.ST?.notify('chat');SND.ding()}
     if(open)appendMsg(m,log.length-1);badge();return m}
   const unread=()=>log.filter(m=>m.unread).length;
 
@@ -43,10 +53,20 @@ window.CHAT=(()=>{
   const WAKE=[[[1,'야 다들 일어남?',-4],[2,'주말인데 뭐함',-2],[3,'@너 살아있냐',0]],
     [[0,'너 그거 봤어?',1],[1,'뭐를',2],[2,'얘 아직 자나 봄 ㅋㅋ',3]],
     [[3,'@너 일어나면 답장해라',1],[0,'@너 너도 봤지?',3],[1,'ㅋㅋㅋ 아무도 대답 안 함',4]]];
+  /* 알림이 한 번에 뜨지 않고 하나씩 '띠링' 하며 쌓이게: 큐에 넣고 1초 안팎 간격으로 꺼냄 */
+  const queue=[];let qT=null;
+  function drip(items,base,first=500){items.forEach(([w,t,d],k)=>queue.push({w,t,at:base+d,delay:k?rnd(850,1500):first}));if(!qT)next()}
+  function next(){const q=queue.shift();if(!q){qT=null;return}
+    qT=setTimeout(()=>{qT=null;add(q.w,q.t,{at:q.at});renderStack(true);next()},RM?60:q.delay)}
+  function flush(){clearTimeout(qT);qT=null;let n=0;while(queue.length){const q=queue.shift();add(q.w,q.t,{at:q.at});n++}if(n)renderStack(false)}
   function wakeInit(){const st=$('#nstack');if(!st)return;const base=now();
-    WAKE[0].forEach(([w,t,d])=>add(w,t,{at:base+d}));renderStack(true)}
+    // 소리 켜기 안내(첫 터치 전에는 브라우저가 소리를 막음)
+    const it=$('#intro');if(it&&!it.querySelector('.sndon')){const b=document.createElement('button');b.className='sndon';b.type='button';b.textContent='소리 켜기';
+      b.onclick=e=>{e.stopPropagation();SND.on=true;SND.unlock();setTimeout(()=>SND.ding(),80);b.remove()};it.appendChild(b);
+      addEventListener('pointerdown',()=>setTimeout(()=>b.remove(),0),{once:true,capture:true})}
+    drip(WAKE[0],base,900)}
   const ignoreMins=n=>[0,3,4][n]||3;
-  function ignore(n){const base=now()-ignoreMins(n);(WAKE[n]||[]).forEach(([w,t,d])=>add(w,t,{at:base+d}));renderStack(true)}
+  function ignore(n){drip(WAKE[n]||[],now()-ignoreMins(n),250)}
   function renderStack(anim){const st=$('#nstack');if(!st)return;const ms=log.filter(m=>m.w>=0).slice().reverse(),cur=now();
     const show=ms.slice(0,3),more=ms.length-show.length;
     st.innerHTML=show.map((m,i)=>`<div class="ncard${anim&&i===0?' new':''}">${fav(m.w,'rd')}<div class="nb"><div class="nh"><b>${E(F[m.w].n)}</b><small>${cur-m.at<1?'지금':`${Math.round(cur-m.at)}분 전`}</small></div><span class="nr">${E(ROOM)}</span><p>${E(m.t)}</p></div></div>`).join('')
@@ -140,7 +160,7 @@ window.CHAT=(()=>{
   function pickFriendVideo(){const P=(window.IX?.POOL||[]).filter(v=>v.f!=='shorts');
     for(const [tp,sb] of [['science','과학·우주'],['history','역사'],['science',null],['travel',null]]){
       const c=P.filter(v=>v.tp===tp&&(!sb||v.sb===sb)&&v.v>3e4).sort((a,b)=>b.v-a.v);if(c.length)return pickOne(c.slice(0,6))}return null}
-  async function start(){
+  async function start(){flush();
     phase='first';window.ST?.pickup(now());show();
     window.IX?.tip('단톡방에 답장을 골라 보세요');
     ask(REPLIES,async i=>{
@@ -171,7 +191,7 @@ window.CHAT=(()=>{
     b.onclick=()=>{b.remove();openFree()};sc.appendChild(b);bannerEl=b;b.querySelectorAll('.fav').forEach(addImg);
     requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('on')));clearTimeout(bannerT);
     bannerT=setTimeout(()=>{b.classList.remove('on');setTimeout(()=>b.remove(),400)},5200)}
-  function openFree(){show();window.IX?.tip('');
+  function openFree(){flush();show();window.IX?.tip('');
     const last=log[log.length-1];if(last&&last.w>=0&&lastReplyAt<log.length)
       ask(['ㅋㅋ 그냥 뜨길래 봄','알고리즘이 이거만 줌','(읽고 무시)'],async i=>{if(i<2)await say(pickOne([0,1,2,3]),pickOne(['ㅋㅋ 인정','그게 알고리즘이지','나도 그럼 ㅋㅋ']))})}
   function reaction(v,src,picks){const k=picks.length,prev=picks[k-2],own=F.find(f=>f.tp===v.tp);
