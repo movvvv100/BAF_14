@@ -62,6 +62,14 @@
 <main id="top">
   <!-- 업로드 -->
   <section class="upload" id="viewUpload">
+    <!-- 도입부 체험 입구 (js/intro-entry.js가 상태에 따라 보여 주거나 접음, ?nointro면 숨김) -->
+    <div class="intro-entry hidden" id="introEntry">
+      <div class="ie-ask">
+        <p class="ie-lede">토요일 아침 10:12, 단톡방 알림에 깼습니다.<br>분석 전에 1분만 하루를 보내 보세요.</p>
+        <div class="ie-btns"><a class="btn primary" href="intro/">도입부 체험하기</a><button class="btn" id="introSkip" type="button">바로 분석하기</button></div>
+      </div>
+      <p class="ie-sum hidden" id="introSum"></p>
+    </div>
     <h1>내 유튜브 홈 화면을 올리면<br>정반대의 유튜브를 보여드립니다</h1>
     <p>PC 유튜브 홈을 새로고침하며 캡처한 화면을 10장 이상 올려주세요. 구독 목록 캡처를 함께 올려도 됩니다.<br>캡처는 분석을 위해 Gemini로만 전송되고 어디에도 저장되지 않습니다.</p>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="캡처 이미지 선택">
@@ -265,6 +273,7 @@
 <script src="js/app.js"></script>
 <script src="js/viz.js"></script>
 <script src="js/explore.js"></script>
+<script src="js/intro-entry.js"></script>
 <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js","three/addons/":"./js/vendor/"}}</script>
 <script type="module" src="js/atlas.js"></script>
 <script type="module" src="js/immersive.js"></script>

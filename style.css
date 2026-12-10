@@ -635,3 +635,15 @@ body.vg-on .art-rail,body.vg-on #gauge{opacity:0;pointer-events:none}
 html.vg-lock .art-rail,html.vg-lock #gauge,html.vg-lock .art-rail *{display:none}
 .vg-btns button,.vg-go{white-space:nowrap}
 @media (max-width:700px){.vg-eye{font-size:9.5px;letter-spacing:1px;max-width:52%}.vg-btns button{padding:7px 10px;font-size:11.5px}.vg-go{font-size:13px;padding:11px 16px}}
+
+/* 도입부 체험 입구 (js/intro-entry.js) */
+.intro-entry{margin:0 auto 28px;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.intro-entry .ie-lede{margin:0 0 14px;color:var(--text);font-size:15px}
+.ie-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ie-btns .btn{display:inline-flex;align-items:center}
+.intro-entry .ie-sum{margin:0;color:var(--text-2)}
+.ie-sum b{color:var(--accent)}
+.ie-sum a{color:var(--text);text-decoration:underline;text-underline-offset:3px;margin-left:6px;white-space:nowrap}
+.intro-entry.slim{padding:10px 16px}
+.upload.ie-arrive{animation:ieFade .3s ease-out}
+@keyframes ieFade{from{opacity:0}to{opacity:1}}
