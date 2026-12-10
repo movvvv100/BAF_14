@@ -40,6 +40,7 @@ const Explore = (() => {
   function updateAll(newId){
     Gauge.update(); Tint.update(); Spectrum.update();
     Universe.onExplore(newId); Iceberg.mark(); Article.mark();
+    dispatchEvent(new Event('ebutuoy:explore'));
   }
   // 보통 사람(지금 한국 인기 영상, +1 스무딩) 대비 내 비중의 배수 — 유니버스 거리와 표지 제목이 같이 씀
   function baseOf(A){
@@ -63,7 +64,7 @@ const Explore = (() => {
       $('artCover').innerHTML = `
         <div class="kick">EXPEDITION LOG · ${date} · 영상 ${A.n}개 분석</div>
         <h1>${title}</h1>
-        <p class="dek">홈 피드 영상 ${A.n}개를 읽고 ${B.name}과 비교했습니다. 아래 여섯 장에서 알고리즘이 보여 준 세계와, 보여 주지 않은 세계를 차례로 탐사합니다.</p>
+        <p class="dek">홈 피드 영상 ${A.n}개를 읽고 ${B.name}과 비교했습니다. 아래 일곱 장에서 알고리즘이 보여 준 세계와, 보여 주지 않은 세계를 차례로 탐사합니다.</p>
         <div class="art-stats">
           <div><small>BIAS INDEX</small><b id="artBias"></b><span id="artBiasSub"></span></div>
           <div><small>가장 치우친 것</small><b>${esc(CATS[big.id])} ×${big.k.toFixed(1)}</b><span>${big.k >= 1 ? `보통 사람보다 ${big.k.toFixed(1)}배 더 봄` : '보통 사람과 비슷하게 봄'}</span></div>
@@ -71,7 +72,7 @@ const Explore = (() => {
         </div>`;
       // 진행 막대: 기사 안 챕터들
       const secs = [...document.querySelectorAll('#article .sec')];
-      const sub = {'s-universe':'내 피드의 태양계','s-iceberg':'알고리즘 아래로 잠수','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'7일 추구미 경로'};
+      const sub = {'s-universe':'내 피드의 태양계','s-iceberg':'알고리즘 아래로 잠수','s-atlas':'수천 개 영상 속 내 자리','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'7일 추구미 경로'};
       $('artRail').innerHTML = `<div class="rail-g"><small>BIAS INDEX</small><b id="railBias"></b><em id="railDelta"></em><div class="bar"><i id="railBar"></i></div></div>
         <ol class="rail-ch">${secs.map((sec, i) => `<li><a href="#${sec.id}" data-id="${sec.id}"><i></i><span>${String(i+1).padStart(2,'0')} ${esc((sec.querySelector('.eyebrow')?.textContent || '').split('·').pop().trim())}<small>${sub[sec.id] || ''}</small></span></a></li>`).join('')}</ol>`;
       $('artEnd').innerHTML = `<div class="kick">END OF LOG</div><p>탐사를 마쳤습니다. 지금 편향 지수 <b id="endBias"></b></p>
@@ -685,7 +686,9 @@ JSON만 출력:
       S = state; S.explored = S.explored || [];
       Gauge.depth = null; Gauge.update(); Tint.update(); Spectrum.update();
       Universe.played = false; Universe.render(); Iceberg.render(); Bridge.render(); Article.render();
+      dispatchEvent(new Event('ebutuoy:render'));
     },
+    state: () => S, videos: () => allVideos(),
     add, reset(){ S = null; document.body.classList.remove('in-article','deep'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); },
     resize(){ if (S){ Universe.render(); Iceberg.layout(); Iceberg.onScroll(); } }
   };

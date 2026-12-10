@@ -33,6 +33,11 @@
 | `assets/planets/p{카테고리 번호}.webp` | 유니버스 행성 그림 15장. 카테고리마다 고정이고, 분석 결과에 따라 크기와 불빛(켜짐·꺼짐)만 바뀜 |
 | `assets/me.webp`, `assets/iceberg.webp` | 유니버스 가운데 '나', 빙산 음파 단면도 그림 |
 | `tools/make_assets.py` | Gemini로 만든 원본 그림 → 위 에셋 (검은 배경을 투명하게, 워터마크 제거, 행성 시트 자르기) |
+| `js/atlas.js` | 콘텐츠 지도(Three.js): 영상 수천 개를 3D 의미 공간에 찍고 내 피드·반대 피드·필터 버블을 얹음 |
+| `js/vendor/three.module.min.js`, `js/vendor/OrbitControls.js` | Three.js r170 (MIT, `three.LICENSE`) |
+| `data/atlas.json` | 콘텐츠 지도 데이터: 영상 id·제목·채널·카테고리·나라·3D 좌표, 주제 덩어리 이름 |
+| `tools/collect.html` | 지도용 영상 수집: 나라별·카테고리별 YouTube 인기 영상 목록 → `ebutuoy-atlas-raw.json` |
+| `tools/build_atlas.py` | 수집 파일 → bge-m3 문장 임베딩 → UMAP 3D → HDBSCAN 주제 덩어리 → `data/atlas.json` |
 
 ## GitHub Pages
 
