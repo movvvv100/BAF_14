@@ -44,6 +44,7 @@
 | `tools/build_atlas.py` | 수집 파일 → bge-m3 문장 임베딩 → UMAP 3D → HDBSCAN 주제 덩어리 → `data/atlas.json` |
 | `intro/`, `js/intro-entry.js` | 도입부 체험(별도 페이지)과 업로드 화면 입구. 설명: [docs/intro.md](docs/intro.md), [docs/intro-integration.md](docs/intro-integration.md), 작업 기록: [docs/intro-changelog.md](docs/intro-changelog.md) |
 | `intro/classroom/` | 발표용 "우리 반 피드 실험"(QR → 도입부, 발표 화면 실시간 집계). 설명: [docs/classroom.md](docs/classroom.md) |
+| `js/cardpack/`, `cardpack.css` | 알고리즘 밖 카드팩: 반대 영상 60장을 5장짜리 팩 12개로 열기. 희귀도 = 내 알고리즘에서 먼 정도 = 빙산 수심(일반 50m ~ 신화 8,000m). 내 알고리즘 팩(중복 도장), 전설·신화 심해 다이브, 도감, 영상 보기. 소리는 Web Audio 합성, 빛은 캔버스. API 호출 없음, 처음 열 때 불러옴 |
 
 ## GitHub Pages
 
