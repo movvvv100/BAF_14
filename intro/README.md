@@ -7,5 +7,5 @@
 - `ebutuoy.intro` 형식: `{v:1, at, skipped, picks:[{id, t, ch, tp, tn, similar}], same, topics, minutes}` (건너뛰면 `{v:1, at, skipped:true}`)
 - 3D는 Three.js r128(cdnjs, 이 페이지 전용). 본편의 r170과 섞이지 않는다.
 - 영상 데이터 `pool.json`: 12개 분야 1,224편(공개 영상 정보, RSS + YouTube Data API로 수집). API 키 없음.
-- 발표 세션 모드(`?s=코드`): `intro/classroom/`(우리 반 피드 실험, 별도 작업)이 있을 때만 동작. 없으면 이름 창 없이 보통 체험.
+- 발표 세션 모드(`?s=코드`): `intro/classroom/`(14기 피드 실험, 별도 작업)이 있을 때만 동작. 없으면 이름 창 없이 보통 체험.
 - 원본은 팀원 개인 폴더의 프로토타입이며, 이 폴더는 앱 이름·로고를 ebuTuoY로 바꾼 공개용 사본이다. 수업 과제용 데모이며 YouTube와 관련 없음.
