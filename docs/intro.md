@@ -60,4 +60,4 @@ python3 -m http.server 8000      # 저장소 루트에서
 - 공개본: 같은 폴더의 `tools/make_deploy.py`가 원본에서 앱 이름·로고·검색창 문구·"Shorts" 표기를 ebuTuoY(초록, 뒤집힌 재생 표시)·"숏폼"으로 바꾼 사본을 만듦. 면책 문구 "YouTube와 관련 없음" 포함.
 - 이유: 원본은 YouTube 앱 UI·로고를 닮아 그대로 공개하면 상표 문제 소지. 공개본은 본편과 같은 ebuTuoY 로고라 "체험 속 앱 = 뒤집기 전의 이 사이트"로 이어짐.
 - BAF_14의 `intro/`는 이 공개본 + `<meta name="ebt-main">` 한 줄(본편 연결 설정). 자세한 연결 방식은 [intro-integration.md](intro-integration.md).
-- 발표용 "우리 반 피드 실험"(QR·발표 화면): [classroom.md](classroom.md).
+- 발표용 "14기 피드 실험"(QR·발표 화면): [classroom.md](classroom.md).

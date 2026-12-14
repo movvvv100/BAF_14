@@ -1,5 +1,5 @@
 /* 발표 세션 모드: 주소에 ?s=코드가 있을 때만 동작한다(없으면 아무것도 안 하고 아무것도 보내지 않음).
-   - 기상 화면 전에 이름(선택)을 묻고, 우리 반 실험(classroom)의 참가자 화면과 똑같이 세션에 쓴다.
+   - 기상 화면 전에 이름(선택)을 묻고, 14기 피드 실험(classroom)의 참가자 화면과 똑같이 세션에 쓴다.
      저장소·규칙·닉네임은 classroom/shared.js를 그대로 씀(로컬 모드 = 같은 브라우저 탭끼리, Firebase = 설정했을 때).
    - 쓰는 때: 시작할 때 1번(n:0), 영상을 고를 때마다 1번, 5번째에 bias·done까지.
      기록 모양: sessions/{코드}/participants/{익명 ID} = {name?, nick, anon, n, picks:[{tp, id}], bias?, done?, ts}
@@ -34,7 +34,7 @@ window.COLLECT=(()=>{
   /* ---------- 이름 묻기 (기상 화면 위에 덮는 작은 창) ---------- */
   const ov=document.createElement('div');ov.className='ixjoin';
   ov.style.cssText='position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(10,4,3,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:15px/1.5 var(--pf);color:#fff;padding:20px';
-  ov.innerHTML=`<form style="width:min(340px,100%);background:#1c1c1e;border-radius:20px;padding:22px 20px 18px;box-shadow:0 20px 60px #0008" novalidate>
+  ov.innerHTML=`<form style="word-break:keep-all;width:min(340px,100%);background:#1c1c1e;border-radius:20px;padding:22px 20px 18px;box-shadow:0 20px 60px #0008" novalidate>
     <div style="font-size:12px;color:#9a9aa0">발표 세션 <b style="color:#fff">${code}</b></div>
     <div style="font:700 20px/1.3 var(--pf);margin:4px 0 14px">이름을 적어 주세요</div>
     <input name="n" maxlength="12" autocomplete="off" placeholder="이름 (비워 두면 익명)" style="width:100%;box-sizing:border-box;font:16px var(--pf);padding:12px 14px;border-radius:12px;border:1px solid #3a3a3c;background:#2c2c2e;color:#fff;outline:none">
@@ -50,8 +50,8 @@ window.COLLECT=(()=>{
     document.body.appendChild(ov);setTimeout(()=>inp.focus(),50);
     f.querySelector('.h').innerHTML=`이름(또는 닉네임)과 고른 영상이 발표 화면에 표시돼요. 비워 두면 <b style="color:#fff">${m.E(nick)}</b> 같은 익명 닉네임으로 참여해요.`;
     store=await m.openStore();return m});
-  ready.catch(e=>{if(!S){state='off';info('classroom/shared.js가 없어 세션 모드를 끕니다.',e&&e.message||e)}});
-  const leave=()=>{ov.remove();setTimeout(()=>document.querySelector('#go')?.focus({preventScroll:true}),0)};
+  ready.catch(e=>{if(!S){state='off';info('classroom/shared.js가 없어 세션 모드를 끕니다.',e&&e.message||e);window.CHAT?.wake?.()}});
+  const leave=()=>{ov.remove();window.CHAT?.wake?.();setTimeout(()=>document.querySelector('#go')?.focus({preventScroll:true}),0)};
   const giveUp=msg=>{state='off';btn.disabled=false;btn.textContent='그냥 체험하기';err.textContent=msg;err.hidden=false;f.onsubmit=ev=>{ev.preventDefault();leave()}};
   f.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;btn.disabled=true;btn.textContent='연결 중…';err.hidden=true;
     try{

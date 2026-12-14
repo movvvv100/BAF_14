@@ -15,7 +15,7 @@
           "$other": { ".validate": false }
         },
         "participants": {
-          ".read": "auth != null && root.child('sessions').child($code).child('meta/owner').val() === auth.uid",
+          ".read": "auth != null",
           "$pid": {
             ".read": "auth != null && auth.uid === $pid",
             ".write": "auth != null && auth.uid === $pid && newData.exists() && root.child('sessions').child($code).child('meta/active').val() === true",
