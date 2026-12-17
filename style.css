@@ -137,6 +137,12 @@ body.collapsed main{margin:0 auto}
 .card:hover .why,.card:focus-visible .why{opacity:1}
 .why b{display:block;font-size:11px;color:var(--accent);letter-spacing:.2px;margin-bottom:1px}
 .why p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+/* 내 알고리즘과의 거리 (0 가까움 → 100 정반대) */
+.why .dist i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.14);position:relative;overflow:hidden}
+.why .dist i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--d);border-radius:2px;background:linear-gradient(90deg,#7ee08f,#ffd27a 50%,#ff6b6b)}
+.badge em{font-style:normal;font-weight:700;margin-right:5px;padding:0 4px;border-radius:3px;background:rgba(255,255,255,.18)}
+.chip.step{position:relative;overflow:hidden}
+.chip.step::after{content:"";position:absolute;left:10px;right:10px;bottom:3px;height:2px;border-radius:1px;background:hsl(calc(130 - 130*var(--k)) 65% 60%);opacity:.85}
 .scrollhint{text-align:center;color:var(--text-3);margin:44px 0 0}
 .scrollhint a{display:inline-block;padding:8px 16px;border-radius:18px}
 .scrollhint a:hover{background:var(--surface)}

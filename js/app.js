@@ -170,14 +170,17 @@ ${A.topChannels.map(c=>`- ${c.name} (${c.count}회${c.subs?', 구독자 '+c.subs
 
 JSON만 출력:
 {"channels":[{"name":"위 채널명 그대로","tendency":"이 채널이 어떤 채널이고 어떤 성향·시청층인지 한 문장. 추정임을 드러낼 것"}],
- "sameDifferent":[{"q":"유튜브 검색어","reason":"왜 이 사용자의 알고리즘과 반대인지 한 문장"}],
+ "sameDifferent":[{"q":"유튜브 검색어","reason":"이 사용자의 알고리즘에서 어떻게 한 걸음 벗어나는지 한 문장"}],
  "otherPerspective":[{"q":"유튜브 검색어","reason":"한 문장"}],
  "rookie":{"q":"유튜브 검색어","reason":"한 문장"},
  "unknownWorlds":[{"title":"짧은 제목","desc":"이 사용자가 모르는 세계를 한두 문장으로 소개"}],
  "closing":"이 사용자에게 건네는 마무리 두 문장. 왜 이런 영상들을 추천하는지."}
 
 규칙:
-- sameDifferent는 정확히 4개. 사용자가 많이 보는 카테고리 "안에서" 보지 않는 것을 고른다(예: 개 영상 → 고양이, 축구 → 배구, FPS 게임 → 농사 게임). 서로 다른 카테고리에서 고를 것. 성별 고정관념으로 반대를 정하지 말 것.
+- sameDifferent는 정확히 4개이고, 1번이 사용자 취향에 가장 가깝고 4번으로 갈수록 멀어지게 순서대로 쓴다.
+  1~2번: 이 사용자가 피드에서 보면 눌러 볼 만큼 가깝지만 지금 피드에는 없는 바로 옆 주제(예: 해외 축구 → K리그·여자 축구, FPS → 전략 게임 대회).
+  3~4번: 사용자가 많이 보는 카테고리 "안에서" 결이 꽤 다른 것(예: 개 영상 → 고양이, 축구 → 배구, FPS 게임 → 농사 게임).
+  서로 다른 관심사에서 고를 것. 성별 고정관념으로 반대를 정하지 말 것.
 - otherPerspective는 정확히 2개. 시사·정치 영상이 있으면 그와 다른 관점의 시사 콘텐츠를, 없으면 이 사용자와 다른 연령대·생활방식의 사람들이 즐겨 보는 주제를 고른다.
 - rookie는 이 사용자가 보지 않는 주제 중 개인이 막 올린 영상이 많을 법한 짧은 검색어 2단어(예: 첫 브이로그, 자취 요리).
 - 검색어는 사용자의 주 언어로 2~4단어, 실제로 유튜브에 치면 영상이 나올 법한 말.
@@ -230,7 +233,7 @@ async function buildFeed(A){
   const sp = q => { const o = {part:'snippet', type:'video', q, maxResults:25, regionCode:region, safeSearch:'moderate'}; if(lang) o.relevanceLanguage = lang; return o; };
   const ids = r => (r.items||[]).map(i=>i.id?.videoId||i.id).filter(x=>typeof x==='string');
   const jobs = [];
-  P.sameDifferent.forEach(s => jobs.push(ytTry('search', sp(s.q)).then(r => { LOG(`검색 '${s.q}' → 영상 ${ids(r).length}개`); pools.same.push({ids:ids(r), reason:s.reason, tag:s.q}); })));
+  P.sameDifferent.forEach((s, step) => jobs.push(ytTry('search', sp(s.q)).then(r => { LOG(`검색 '${s.q}' → 영상 ${ids(r).length}개`); pools.same.push({ids:ids(r), reason:s.reason, tag:s.q, step}); })));
   P.otherPerspective.forEach(s => jobs.push(ytTry('search', sp(s.q)).then(r => { LOG(`검색 '${s.q}' → 영상 ${ids(r).length}개`); pools.other.push({ids:ids(r), reason:s.reason, tag:s.q}); })));
   jobs.push(ytTry('search', {...sp(P.rookie.q), order:'date', maxResults:50, videoDuration:'medium', publishedAfter:new Date(Date.now()-30*864e5).toISOString()})
     .then(r => pools.rookie.push({ids:ids(r), reason:P.rookie.reason, tag:P.rookie.q})));
@@ -260,30 +263,103 @@ async function buildFeed(A){
     if (k==='rookie') p.items = p.items.filter(v=>v.views<=CONFIG.ROOKIE_MAX_VIEWS).sort((a,b)=>a.views-b.views);
   }
   const lowIds = new Set(), low = [];
-  for (const k of ['same','other']) for (const p of pools[k]) for (const v of p.items) if (v.views<=CONFIG.ROOKIE_MAX_VIEWS && !lowIds.has(v.id)){ lowIds.add(v.id); low.push(v); }
+  for (const k of ['same','other']) for (const p of pools[k]) for (const v of p.items) if (v.views<=CONFIG.ROOKIE_MAX_VIEWS && !lowIds.has(v.id)){ lowIds.add(v.id); low.push({...v, src:p.tag}); }
   if (low.length){
     for (const k of ['same','other']) for (const p of pools[k]) p.items = p.items.filter(v=>!lowIds.has(v.id));
     pools.rookie.push({items:low.sort((a,b)=>a.views-b.views), tag:'신인', reason:'알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상입니다.'});
   }
-  const take = (kind, k, i) => {
-    const list = pools[kind]; if(!list.length) return null;
-    const turn = k*CONFIG.LAYOUT.filter(x=>x===kind).length + i;
-    for (let t=0;t<list.length;t++){
-      const p = list[(turn+t)%list.length];
-      const v = p.items.find(x=>!used.has(x.id));
-      if (v){ used.add(v.id);
-        const reason = kind==='rookie' ? `조회수 ${views(v.views)}. ${p.reason}` : p.reason;
-        return {...v, kind, tag:p.tag, reason}; }
-    }
-    return null;
-  };
-  const sets = [];
-  for (let k=0;k<CONFIG.SETS;k++){
-    const seen = {}, set = [];
-    for (const kind of CONFIG.LAYOUT){ const i = seen[kind] = (seen[kind]??-1)+1; const v = take(kind,k,i); if (v) set.push(v); }
-    if (set.length) sets.push(set);
+  // 후보 모으기: 풀마다 앞쪽 14개까지
+  const cands = [], seenId = new Set();
+  for (const k in pools) for (const p of pools[k]) for (const v of p.items.slice(0, 14)){
+    if (seenId.has(v.id)) continue; seenId.add(v.id);
+    cands.push({...v, kind:k, tag:p.tag, grp:v.src||p.tag, step:p.step, reason: k==='rookie' ? `조회수 ${views(v.views)}. ${p.reason}` : p.reason});
   }
-  if (!sets.length) throw new Error('반대 영상을 가져오지 못했습니다. YouTube API 한도를 확인해 주세요.');
+  if (!cands.length) throw new Error('반대 영상을 가져오지 못했습니다. YouTube API 한도를 확인해 주세요.');
+  await scoreDistance(A, cands);
+  const sets = ladder(cands);
+  sets.forEach((set, i) => LOG(`${i+1}단계 ${STEPS[i]||''} · 거리 ${set[0].d}~${set[set.length-1].d}`));
+  return sets;
+}
+/* ───────── 내 알고리즘과의 거리 (0 = 내 피드 그대로, 100 = 정반대) ───────── */
+const STEPS = ['한 걸음 옆','조금 낯선','낯선','아주 낯선','정반대'];
+const KIND_PRIOR = {same:.2, other:.5, rookie:.55, cat:.7, foreign:.8};
+// 계산으로 바로 내는 거리: 카테고리 비중, 관심 키워드 겹침, 언어, 후보 종류
+function roughDistance(A, v){
+  const maxS = Math.max(...CAT_IDS.map(id => A.catCount[id]||0)) || 1;
+  const cat = 1 - (A.catCount[v.cat]||0)/maxS;
+  const text = norm((v.title||'') + ' ' + (v.desc||''));
+  const hits = (A.keywords||[]).filter(k => norm(k.w).length > 1 && text.includes(norm(k.w))).length;
+  const kw = Math.max(0, 1 - hits*.4);
+  const lang = (A.mainCountry||'KR')==='KR' && !/[가-힣]/.test(v.title||'') ? 1 : 0;
+  const prior = v.kind==='same' && v.step!=null ? .08 + v.step*.1 : (KIND_PRIOR[v.kind] ?? .5);
+  return Math.round(100*(.35*cat + .25*kw + .15*lang + .25*prior));
+}
+// Gemini가 제목·채널을 읽고 매긴 거리와 계산 거리를 7:3으로 섞는다
+async function scoreDistance(A, cands){
+  cands.forEach(v => v.d0 = roughDistance(A, v));
+  LOG(`후보 ${cands.length}개의 '내 알고리즘과의 거리' 채점`, 'h');
+  const feedTitles = (A.titles || (A.feed||[]).map(f => f.t)).slice(0, 40);
+  const prompt = `한 사용자의 유튜브 추천 피드와, 그 피드에 없던 후보 영상 목록이다. 후보 영상마다 이 사용자의 알고리즘(취향)에서 얼마나 먼지 0~100 점수를 매겨라.
+
+[사용자 요약] ${A.summary||''}
+[많이 본 카테고리] ${CAT_IDS.filter(id => A.catCount[id]).sort((a,b)=>A.catCount[b]-A.catCount[a]).map(id => `${CATS[id]} ${A.catCount[id]}개`).join(', ')}
+[관심 키워드] ${(A.keywords||[]).map(k=>k.w).join(', ')}
+[자주 나온 채널] ${(A.topChannels||[]).map(c=>c.name).join(', ')}
+[피드 영상 제목] ${feedTitles.join(' | ')}
+
+[후보 영상]
+${cands.map((v,i) => `${i}. [${CATS[v.cat]||'기타'}] ${v.title} — ${v.channel}`).join('\n')}
+
+점수 기준:
+0 = 지금 피드에 그대로 떠도 어색하지 않음
+25 = 관심사 바로 옆이라 이 사용자가 눌러 볼 만함
+50 = 관심사와 겹치는 부분이 조금 있음
+75 = 접점이 거의 없음
+100 = 이 사용자가 가장 관심 없을 영상
+카테고리 이름만 보지 말고 주제, 분위기, 시청층, 언어를 함께 보라.
+JSON만 출력: {"d":{"0":점수,"1":점수,...}} 모든 번호를 빠짐없이.`;
+  let g = null;
+  Stage.heartbeat(['제목과 내 관심 키워드 대조 중','채널 분위기 비교 중','시청층 겹침 추정 중','가까운 순서로 줄 세우는 중']);
+  try { g = (await gemini([{text: prompt}]))?.d; } catch(e){ console.warn(e); }
+  Stage.stopBeat();
+  let n = 0;
+  cands.forEach((v, i) => {
+    const raw = g ? (Array.isArray(g) ? g[i] : (g[i] ?? g[String(i)])) : null, x = Number(raw);
+    if (raw != null && Number.isFinite(x)){ n++; v.d = Math.round(.7*Math.max(0, Math.min(100, x)) + .3*v.d0); }
+    else v.d = v.d0;
+    v.dr = v.d0; delete v.d0;
+  });
+  LOG(n ? `Gemini 채점 ${n}개 + 계산 거리로 보정` : 'Gemini 채점 실패 · 계산 거리만 사용', n ? 'k' : 'dim');
+}
+// 가까운 것부터 먼 것까지 고르게: 후보를 거리 순으로 줄 세운 뒤 60칸에 고르게 나눠 뽑는다
+// (Gemini 점수가 몇 개 값에 몰려도 순위로 나누면 단계가 고르게 벌어진다)
+const KIND_CAP = {same:7, other:4, cat:4, foreign:3, rookie:3};
+function ladder(cands){
+  const per = CONFIG.LAYOUT.length, total = Math.min(cands.length, per*CONFIG.SETS);
+  const list = cands.slice().sort((a,b) => a.d - b.d || a.dr - b.dr), N = list.length;
+  list.forEach((v, i) => v.r = N > 1 ? i/(N-1) : 0);
+  const used = new Set(), chUsed = new Set(), out = [];
+  for (let j=0; j<total; j++){
+    const t = total > 1 ? j/(total-1) : 0, start = j - j%per, grpN = {}, kindN = {};
+    for (let q=start; q<j; q++){ grpN[out[q].grp] = (grpN[out[q].grp]||0) + 1; kindN[out[q].kind] = (kindN[out[q].kind]||0) + 1; }
+    // 한 묶음 안에서 같은 검색어·나라·카테고리는 2개, 종류별 개수도 제한, 채널은 전체에서 1개 (모자라면 조건을 푼다)
+    let best = null;
+    for (const strict of [2, 1, 0]){
+      let bc = Infinity;
+      for (const v of list){
+        if (used.has(v.id)) continue;
+        if (strict >= 1 && ((grpN[v.grp]||0) >= (strict === 2 ? 2 : 3) || chUsed.has(norm(v.channel)))) continue;
+        if (strict === 2 && (kindN[v.kind]||0) >= (KIND_CAP[v.kind] || 4)) continue;
+        const c = Math.abs(v.r - t);
+        if (c < bc){ bc = c; best = v; }
+      }
+      if (best) break;
+    }
+    if (!best) break;
+    used.add(best.id); chUsed.add(norm(best.channel)); out.push(best);
+  }
+  const sets = [];
+  for (let i=0; i<out.length; i+=per) sets.push(out.slice(i, i+per).sort((a,b) => a.d - b.d || a.r - b.r).map(({r, dr, grp, src, ...v}) => v));
   return sets;
 }
 function placeholderFeed(A){
@@ -302,7 +378,10 @@ function placeholderFeed(A){
     }
     sets.push(set);
   }
-  return sets;
+  // 검색 링크만 있을 때도 가까운 종류부터 먼 종류 순으로 다시 나눈다
+  const all = sets.flat().map(v => ({...v, d: Math.round(100*(KIND_PRIOR[v.kind] ?? .5))})).sort((a,b)=>a.d-b.d), per = CONFIG.LAYOUT.length, out = [];
+  for (let i=0; i<all.length; i+=per) out.push(all.slice(i, i+per));
+  return out;
 }
 
 /* ───────── 1·2. 분석 텍스트 → 캡처 넘기기 → 반전 ───────── */
@@ -420,8 +499,9 @@ function cardHTML(v, opt={}){
   const href = v.ph ? 'https://www.youtube.com/results?search_query='+encodeURIComponent(v.q) : 'https://www.youtube.com/watch?v='+encodeURIComponent(v.id);
   const what = v.ph ? '눌러서 유튜브에서 직접 찾아보세요.' : (v.desc || `${v.channel} 채널의 ${CATS[v.cat]||''} 영상입니다.`);
   const ava = v.avatar ? `<img loading="lazy" src="${esc(v.avatar)}" alt="">` : esc(String(v.channel||'?').trim().charAt(0));
-  const why = v.reason ? `<div class="why"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div></div>` : '';
-  const kind = v.kind && !opt.noKind ? `<span class="badge">${esc(KIND[v.kind])}${v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):''}</span>` : '';
+  const hasD = Number.isFinite(v.d) && !v.ph;
+  const why = v.reason ? `<div class="why">${hasD ? `<div class="dist"><b>내 알고리즘과의 거리 ${v.d}</b><i style="--d:${v.d}%"></i></div>` : ''}<div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div></div>` : '';
+  const kind = v.kind && !opt.noKind ? `<span class="badge">${hasD ? `<em>${v.d}</em>` : ''}${esc(KIND[v.kind])}${v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):''}</span>` : '';
   const data = v.ph ? '' : ` data-id="${esc(v.id)}" data-cat="${+v.cat||22}" data-kind="${esc(v.kind||'')}" data-title="${esc(v.title)}"`;
   return `<a class="card" href="${href}" target="_blank" rel="noopener"${data}>
     <div class="thumb">${v.ph ? `<div class="ph">${esc(v.tag)}</div>` : `<img loading="lazy" src="${esc(v.thumb)}" alt="">`}${v.dur?`<span class="dur">${esc(v.dur)}</span>`:''}${kind}${why}</div>
@@ -436,8 +516,9 @@ function cardHTML(v, opt={}){
 }
 function renderFeed(){
   const sets = STATE.sets;
-  $('chips').innerHTML = sets.map((_,i)=>`<button class="chip" aria-pressed="${i===current}" data-i="${i}">추천 ${i+1}</button>`).join('')
-    + `<span class="note">${STATE.A.sample?'샘플 데이터 · ':''}누를 때마다 다른 반대 영상 12개${STATE.live?'':' · 지금은 YouTube 한도 초과로 검색 링크만 표시됩니다'}</span>`;
+  const laddered = sets.every(s => s.every(v => Number.isFinite(v.d)));
+  $('chips').innerHTML = sets.map((_,i)=>`<button class="chip${laddered?' step':''}" aria-pressed="${i===current}" data-i="${i}"${laddered?` style="--k:${sets.length>1?i/(sets.length-1):0}"`:''}>${laddered ? `${i+1}단계 · ${STEPS[i]||''}` : `추천 ${i+1}`}</button>`).join('')
+    + `<span class="note">${STATE.A.sample?'샘플 데이터 · ':''}${laddered ? '단계가 오를수록, 같은 묶음에서도 뒤로 갈수록 내 알고리즘에서 멀어집니다' : '누를 때마다 다른 반대 영상 12개'}${STATE.live?'':' · 지금은 YouTube 한도 초과로 검색 링크만 표시됩니다'}</span>`;
   $('grid').innerHTML = sets[current].map(v => cardHTML(v)).join('');
 }
 // 사이드바 '구독' 자리에 내 알고리즘을 채운 채널
