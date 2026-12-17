@@ -10,7 +10,7 @@
 | `shared.js` | 주제·색, 추천 규칙(도입부 시안과 같은 규칙), 편향 지수, 이름·닉네임, 내보내기(JSON/CSV), 저장소(Firebase / 로컬) |
 | `firebase-config.js` | Firebase 웹 앱 설정을 붙여 넣는 곳 |
 | `database.rules.json` | Realtime Database 보안 규칙(추천안) |
-| `pool.json` | 영상 1,224개 (도입부 `prototypes/intro/pool.json` 복사본) |
+| `pool.json` | 영상 1,176개 (도입부 `prototypes/intro/pool.json` 복사본). `intro/pool.json`과 같은 파일, 도입부 풀을 바꾸면 여기도 같이 복사 |
 
 ## 규칙 정리
 - 추천: 고를 때마다 기존 주제 가중치 ×0.6, 고른 주제 +1. 다음 추천 12개 중 새 주제 칸은 3 → 2 → 1 → 0개, 목록 맨 아래에 조회수 낮은 영상으로.
