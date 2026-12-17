@@ -1,7 +1,7 @@
 /* 발표 세션 모드: 주소에 ?s=코드가 있을 때만 동작한다(없으면 아무것도 안 하고 아무것도 보내지 않음).
    - 기상 화면 전에 이름(선택)을 묻고, 14기 피드 실험(classroom)의 참가자 화면과 똑같이 세션에 쓴다.
      저장소·규칙·닉네임은 classroom/shared.js를 그대로 씀(로컬 모드 = 같은 브라우저 탭끼리, Firebase = 설정했을 때).
-   - 쓰는 때: 시작할 때 1번(n:0), 영상을 고를 때마다 1번, '그만 보기'로 끝낼 때 bias·done까지(최소 5개, 최대 20개).
+   - 쓰는 때: 시작할 때 1번(n:0), 영상을 고를 때마다 1번, 끝낼 때 bias·done까지. 영상 5개를 고르면 자동 종료(발표자가 마감하면 그 전에도 종료).
    - 발표자가 '모두 결과 보기'로 마감하면(meta.stop) 고르던 사람도 바로 결과 시트로 넘어감.
      기록 모양: sessions/{코드}/participants/{익명 ID} = {name?, nick, anon, n, picks:[{tp, id}], bias?, done?, ts}
    - 결과 시트에는 "이 결과는 발표 화면에 표시됩니다" 한 줄만 붙임.
@@ -30,7 +30,7 @@ window.COLLECT=(()=>{
     if(state!=='on'||!v)return;
     ids[picks.length-1]=v.id;
     const P=rows(picks);save({n:P.length,picks:P})}
-  // 끝낼 때(그만 보기·최대 개수·발표자 마감): 5개 이상이면 done
+  // 끝낼 때: 영상 5개를 고르면 자동 종료(발표자가 마감하면 그 전에도 종료). 5개 이상이면 done
   function onStop(picks){
     if(state!=='on'||!picks?.length)return;
     const P=rows(picks);save({n:P.length,picks:P,...(P.length>=S.MINP?{bias:S.biasOf(P),done:true}:{})})}

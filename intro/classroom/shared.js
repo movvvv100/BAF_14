@@ -98,7 +98,7 @@ export function biasOf(picks) {
   return Math.round(100 * (1 - H / Math.log(K)));
 }
 // 가장 길게 같은 주제를 연속으로 고른 횟수 (도입부 결과 유형·발표 화면 제목의 기준)
-// 처음 5개(기본)는 빼고, 6번째부터 센 '끝에서부터 같은 주제 연속 횟수'. 이게 5가 되면 체험이 끝남
+// 처음 5개(기본)는 빼고, 6번째부터 센 '끝에서부터 같은 주제 연속 횟수'. 체험은 영상 5개를 고르면 자동 종료(발표자가 마감하면 그 전에도 종료)
 export function postRun(picks) {
   let n = 0; const L = picks.length;
   for (let i = L - 1; i >= MINP && picks[i].tp === picks[L - 1].tp; i--) n++;
