@@ -3,7 +3,7 @@
 // - 저장소: Firebase Realtime Database 또는 로컬 모드(BroadcastChannel + localStorage)
 import { firebaseConfig } from './firebase-config.js';
 
-// 최소 5개를 고르면 '그만 보기'로 끝낼 수 있고, 계속 고를 수도 있음. MAXP = 저장하는 최대 개수(안전장치, Firebase 규칙과 같게)
+// 영상 5개를 고르면 자동 종료. MAXP = 저장하는 최대 개수(안전장치, Firebase 규칙과 같게)
 export const MINP = 5;
 export const MAXP = 20;
 // 주제 색: 12색 모두 흰 배경 대비 3:1 이상, 서로(OKLab ΔE×100) 11.5 이상 떨어지게 고름.
@@ -201,8 +201,8 @@ export function simulatePerson(pool) {
   const st = newState();
   const curious = Math.random() < .25 ? .45 + Math.random() * .35 : Math.random() * .15;
   let list = firstFeed(pool);
-  // 최소 5개, 더 보는 사람도 있게(절반쯤은 5개에서 그만, 나머지는 6~15개)
-  const total = MINP + (Math.random() < .5 ? 0 : 1 + Math.floor(Math.random() * 10));
+  // 실제 도입부와 같은 규칙: 영상 5개를 고르면 자동 종료
+  const total = MINP;
   for (let i = 0; i < total; i++) {
     const nNew = [0,3,2,1,0][i] ?? 0;
     let v;
@@ -210,7 +210,6 @@ export function simulatePerson(pool) {
     else if (nNew && Math.random() < curious) v = list[list.length - 1 - Math.floor(Math.random() * nNew)];
     else v = list[Math.floor(Math.random() * Math.min(5, list.length))];
     applyPick(st, v);
-    if (postRun(st.picks) >= MINP) break;   // 기본 5개 뒤로 같은 주제 5번 연속이면 그 자리에서 끝(실제 체험과 같은 규칙)
     if (i < total - 1) list = nextList(pool, st);
   }
   return st.picks;
