@@ -175,7 +175,7 @@ function renderResult(nk, picks) {
   app.innerHTML = `<div class="view res">
     <p class="small" style="margin:0">${E(nk)} 님의 결과</p>
     <h2>5번 중 <b>${top.n}번</b> 같은 주제<br>(${E(TOPIC[top.tp][0])})를 골랐어요</h2>
-    <div class="box"><div class="h3">편향 지수</div>
+    <div class="box"><div class="h3">체험 편향 지수</div>
       <div class="big"><b>${bias}</b><span>/ 100</span></div>
       <div class="meter"><i style="left:${bias}%"></i></div><div class="scale"><span>0 · 골고루</span><span>100 · 한 주제만</span></div>
       <p class="small">100 × (1 − 주제 엔트로피 ÷ ln 5). 5번 모두 다른 주제면 0, 모두 같으면 100.</p></div>

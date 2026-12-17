@@ -5,6 +5,7 @@
 
 | 날짜 | 커밋 | 내용 | 바뀐 파일 |
 |---|---|---|---|
+| 12/17 | (이 PR) | 14기 실험 영상 목록을 도입부와 통일: `intro/classroom/pool.json`(12/6 수집, 1,224편)을 `intro/pool.json`(12/9 수집, 1,176편)과 같은 파일로 교체(두 목록이 약 600편만 겹쳐 결과 내보내기 title이 절반 가까이 null로 나오던 문제). 지수 이름을 도입부처럼 "체험 편향 지수"로(발표 화면 패널 제목·규칙 문장, 참가자 화면 제목, 식은 그대로). 문서의 영상 수 1,224 → 1,176, Firebase 설정 상태(완료: ebutuoy-class) 최신화 | `intro/classroom/pool.json`, `intro/classroom/screen.html`, `intro/classroom/index.html`, `intro/index.html`, `intro/README.md`, `intro/classroom/README.md`, `docs/intro.md`, `docs/classroom.md`, `docs/intro-changelog.md` |
 | 12/14 | (이 PR) | 12/14 회의 결정 반영. **영상 5개 고르면 자동 종료**('그만 보기'·5번 연속 종료·20개 서퍼 카드는 안 씀). 결과 화면 새 디자인(오늘 피드의 수심·시간별 스크린 타임·편향 지수·본 영상 목록), 버튼 순서 '14기 결과 바로보기 → 그럼 진짜 내 피드는 어떨까? → 다시 해보기', 대시보드를 화면 위에 띄우고 거기서 바로 본편으로. **발표 대시보드 = 시안 A(계단)**: `intro/mockups/stairs-a.html?host`에 QR·입장 코드·마감. 유빈 개인 레포(yihnbs/classroom-preview)에서 고친 것을 옮김(본편 연결 `ebt-main`은 유지) | `intro/index.html`, `intro/*.js`, `intro/classroom/*`, `intro/mockups/*`(새로), `docs/*` |
 | 12/12 | (이 PR) | 14기 결과 대시보드(`screen.html`) 휴대폰 화면 대응: 폭 760px 이하에서 한 줄로 쌓고 세로 스크롤(위 = 제목·참가 수·다시 보기, 아래 = 계단 → 편향 지수). 보기 전용(`?view`)에선 QR·주소 숨김. 계단 칸 이름을 이름표 위로, 칸 높이는 사람 수만큼. 다시 보기를 누르면 계단으로 스크롤. 컴퓨터(발표 화면) 배치는 그대로 | `intro/classroom/screen.html` |
 | 12/12 | (이 PR) | 이름 변경: "우리 반 피드 실험" → "14기 피드 실험"(발표 화면·참가자 화면 제목, 결과 대시보드 안내, 코드 주석, 문서) | `intro/classroom/*.html`, `intro/classroom/*.js`, `intro/index.html`, `intro/collect.js`, `intro/README.md`, `intro/classroom/README.md`, `docs/classroom.md`, `docs/intro.md`, `README.md` |

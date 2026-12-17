@@ -12,9 +12,9 @@
 | `index.html` | 코드 입력 화면 / 예전 간단 참가자 화면(`?s=코드`) |
 | `charts.js` | 연속 계단(`drawStairs`, `streakOf`), 예전 선택 흐름 차트, SVG → PNG |
 | `shared.js` | 주제·색, 추천 규칙(도입부와 같음), 편향 지수, 이름·닉네임, 내보내기, 저장소(Firebase / 로컬) |
-| `firebase-config.js` | Firebase 웹 앱 설정 자리(현재 `PASTE_...` = 로컬 모드) |
+| `firebase-config.js` | Firebase 웹 앱 설정 자리(프로젝트 ebutuoy-class 연결됨) |
 | `database.rules.json` | Realtime Database 보안 규칙 |
-| `pool.json` | 영상 1,224편(도입부와 같은 풀) |
+| `pool.json` | 영상 1,176편(도입부와 같은 풀). `intro/pool.json`과 같은 파일, 도입부 풀을 바꾸면 여기도 같이 복사 |
 
 ## 흐름
 
@@ -44,7 +44,7 @@ sessions/{코드}/participants/{익명ID} = { name?, nick, anon, n, picks: [{tp,
 - 쓰기: 열린 세션에, 자기 익명 ID 자리에만. 삭제는 콘솔에서만.
 - 따라서 발표 화면은 세션을 만든 그 컴퓨터·브라우저에서 열어야 함(시크릿 창·다른 브라우저는 다른 사람 취급).
 
-## Firebase 설정 (아직 안 함)
+## Firebase 설정 (완료: 프로젝트 ebutuoy-class)
 
 | # | 할 일 |
 |---|---|
