@@ -19,20 +19,38 @@ const Viz = (() => {
   const overlap = (p,q) => p.reduce((s,x,i) => s + Math.min(x, q[i]), 0);
 
   /* ───────── 리포트 상세 (기존 패널) ───────── */
+  // 숫자 확인 전에 쓴 AI 요약(예전 결과)은 순위가 틀릴 수 있어, 실제 분포로 문장을 만든다
+  function factSummary(A){
+    const top = CAT_IDS.filter(id => A.catCount[id]).sort((a,b) => A.catCount[b]-A.catCount[a]);
+    const p = id => Math.round(A.catCount[id]/A.n*100);
+    // 같은 개수끼리 묶어서 말한다(공동 3위를 하나만 고르지 않게)
+    const head = []; let used = 0;
+    for (const n of [...new Set(top.map(id => A.catCount[id]))]){
+      if (used >= 3 || head.length >= 3) break;
+      const tier = top.filter(id => A.catCount[id] === n); used += tier.length;
+      head.push(tier.length > 1 ? `${tier.map(id => CATS[id]).join('·')} 각 ${p(tier[0])}%` : `${CATS[tier[0]]} ${p(tier[0])}%`);
+    }
+    const kw = [...(A.keywords||[])].sort((a,b) => (+b.n||0)-(+a.n||0)).slice(0,3).map(k => k.w);
+    const jo = w => { const c = w.charCodeAt(w.length-1); return c >= 0xAC00 && c <= 0xD7A3 && (c-0xAC00)%28 ? '이에요' : '예요'; };
+    return `당신의 피드는 ${head.join(', ')} 순으로 채워져 있어요. ${top.length >= CAT_IDS.length ? '15개 카테고리가 모두 나왔어요.' : `15개 카테고리 중 ${top.length}개만 나왔어요.`}` +
+      (kw.length ? ` 자주 보인 관심사는 ${kw.join(', ')}${jo(kw[kw.length-1])}.` : '');
+  }
   function renderReport(){
     const A = S.A, ids = CAT_IDS;
     const share = id => (A.catCount[id]||0)/A.n;
-    $('rSummary').textContent = A.summary;
+    $('rSummary').textContent = A.summaryChecked ? A.summary : factSummary(A);
     $('rTraits').innerHTML = (A.traits||[]).map(t=>`<li>${esc(t)}</li>`).join('');
     const zero = ids.filter(i=>!A.catCount[i]).length;
     const topId = ids.slice().sort((a,b)=>share(b)-share(a))[0];
+    // 상위 3개 채널 비중: 값이 없으면 채널 횟수로 계산, 채널 정보도 없으면 이 칸은 뺀다
+    const chs = (A.topChannels||[]).filter(c => +c.count > 0), top3 = A.top3Share ?? (chs.length ? chs.slice(0,3).reduce((a,c)=>a + +c.count,0) / (A.n||1) : null);
     $('rTiles').innerHTML = [
       [A.n,'개','분석한 영상','캡처에서 읽어낸 추천 영상 수'],
       // (예전 '다양성 점수'는 편향 지수와 같은 식의 반대값이라 빼고, 가장 많은 분야를 보여 준다)
-      [pct(share(topId)),'%',`가장 많은 분야`,`${esc(CATS[topId])} · ${A.catCount[topId]||0}개`],
-      [pct(A.top3Share),'%','상위 3개 채널 비중','피드에서 세 채널이 차지한 몫'],
+      [pct(share(topId)),'%',`가장 많은 카테고리`,`${esc(CATS[topId])} · ${A.catCount[topId]||0}개`],
+      Number.isFinite(top3) ? [pct(Math.min(1, top3)),'%','상위 3개 채널 비중','피드에서 세 채널이 차지한 몫'] : null,
       [zero,'/15','사각지대','한 번도 안 나온 카테고리 수']
-    ].map(t=>`<div class="tile"><div class="v">${t[0]}<small>${t[1]}</small></div><div class="l">${t[2]}</div><div class="d">${t[3]}</div></div>`).join('');
+    ].filter(Boolean).map(t=>`<div class="tile"><div class="v">${t[0]}<small>${t[1]}</small></div><div class="l">${t[2]}</div><div class="d">${t[3]}</div></div>`).join('');
 
     const mx = Math.max(...ids.map(share), 0.01);
     $('rBlind').innerHTML = ids.slice().sort((a,b)=>share(b)-share(a)).map(id => {
@@ -41,51 +59,61 @@ const Viz = (() => {
       return `<div class="cell" style="background:var(--seq-${step});color:${step>=4?'var(--seq-ink-4)':'var(--text)'}" data-tip="${esc(CATS[id])}: ${A.catCount[id]}개 (${pct(s)}%)"><span class="n">${esc(CATS[id])}</span><span class="p">${pct(s)}%</span></div>`;
     }).join('');
 
-    if (A.trend){
+    if (A.trend && Object.values(A.trend).some(v => +v > 0)){
       const tn = Object.values(A.trend).reduce((a,b)=>a+b,0)||1, ts = id => (A.trend[id]||0)/tn;
-      $('rCompareDesc').textContent = `${COUNTRY[A.mainCountry]||A.mainCountry} 인기 영상 ${tn}개와 비교 · 위쪽은 내가 더 많이, 아래쪽은 남들만 보는 분야`;
+      $('rCompareDesc').textContent = `${COUNTRY[A.mainCountry]||A.mainCountry} 인기 영상 ${tn}개와 비교 · 위쪽은 내가 더 많이, 아래쪽은 남들만 보는 카테고리`;
       pairBars('rBars', 'rTable', ids.map(share), ids.map(ts), ['내 피드','인기 영상'], [C.mine, C.pred]);
       $('pCompare').classList.remove('hidden');
     } else $('pCompare').classList.add('hidden');
 
-    $('rChannels').innerHTML = (A.topChannels||[]).map(c=>`<li><span class="cn">${esc(c.name)}</span><span class="cc">${c.count}회 등장</span>${c.tendency?`<span class="ct">${esc(c.tendency)}</span>`:''}</li>`).join('');
+    // 채널·모르는 세계가 비어 있으면 제목만 남지 않게 칸을 숨긴다
+    $('rChannels').closest('.panel').classList.toggle('hidden', !(A.topChannels||[]).length);
+    $('rWorlds').closest('.panel').classList.toggle('hidden', !(A.plan?.unknownWorlds||[]).length);
+    $('rChannels').innerHTML = (A.topChannels||[]).map(c=>`<li><span class="cn">${esc(c.name)}</span><span class="cc">${+c.count > 0 ? c.count+'회 등장' : ''}</span>${c.tendency?`<span class="ct">${esc(c.tendency)}</span>`:''}</li>`).join('');
     $('rWorlds').innerHTML = (A.plan?.unknownWorlds||[]).map(w=>`<div class="world"><b>${esc(w.title)}</b><span>${esc(w.desc)}</span></div>`).join('');
     $('rClosing').textContent = (A.politics?.detected && A.politics.note ? A.politics.note+' ' : '') + (A.plan?.closing||'');
     requestAnimationFrame(drawCloud);
   }
   // 두 분포를 카테고리별 '점 두 개 + 잇는 선'으로 (+ 표 보기)
-  // ● 채운 점 = 첫 번째(보통 나), ○ 빈 점 = 비교 대상. 선이 길수록 차이가 큼. 내가 더 많은 분야가 위, 적은 분야가 아래.
-  // 둘 다 0인 분야는 맨 아래 한 줄로 묶는다.
+  // ● 채운 점 = 첫 번째(보통 나), ○ 빈 점 = 비교 대상. 선이 길수록 차이가 큼. 내가 더 많은 카테고리가 위, 적은 카테고리가 아래.
+  // 첫 번째 값이 0%인 카테고리(같은 줄이 여러 개 반복돼 잡음이 되므로)는 맨 아래 한 줄로 묶고, 비교 대상 값만 글로 적는다.
+  // 숫자는 오른쪽 끝이 아니라 점 바로 옆에 (좁은 화면에서는 오른쪽 칸으로: CSS 컨테이너 쿼리)
   function pairBars(boxId, tableId, a, b, names, colors){
     const idx = CAT_IDS.map((id,i)=>i);
-    const live = idx.filter(i => a[i] > 0 || b[i] > 0).sort((i,j) => (a[j]-b[j]) - (a[i]-b[i]) || a[j]-a[i]);
-    const zero = idx.filter(i => !(a[i] > 0 || b[i] > 0));
-    const top = Math.max(.1, Math.ceil(Math.max(...a, ...b) * 10) / 10);           // 축 끝: 10% 단위로 올림
+    const live = idx.filter(i => a[i] > 0).sort((i,j) => (a[j]-b[j]) - (a[i]-b[i]) || a[j]-a[i]);
+    const gone = idx.filter(i => !(a[i] > 0)).sort((i,j) => b[j]-b[i]);
+    const mx = Math.max(...live.map(i => Math.max(a[i], b[i])), .01);
+    let top = Math.max(.1, Math.ceil(mx * 10) / 10);                                 // 축 끝: 10% 단위로 올림
+    if (mx / top > .8) top += .1;                                                      // 점 옆 숫자 자리
     const X = v => (v / top * 100).toFixed(2) + '%';
     const ticks = d3.range(0, top + 1e-9, top > .5 ? .2 : .1);
     const axis = `<div class="db-row db-axis"><span></span><div class="db-track">${ticks.map(t => `<i style="left:${X(t)}">${Math.round(t*100)}%</i>`).join('')}</div><span></span></div>`;
     const grid = `background-image:${ticks.slice(1).map(t => `linear-gradient(90deg,transparent calc(${X(t)} - .5px),var(--line) calc(${X(t)} - .5px),var(--line) calc(${X(t)} + .5px),transparent calc(${X(t)} + .5px))`).join(',') || 'none'}`;
     const row = i => {
       const lo = Math.min(a[i], b[i]), hi = Math.max(a[i], b[i]), more = a[i] >= b[i], name = esc(CATS[CAT_IDS[i]]);
+      const val = `<b style="color:${colors[0]}">${pct(a[i])}%</b><small>${pct(b[i])}%</small>`;
       return `<div class="db-row" data-tip="${name} · ${names[0]} ${pct(a[i])}% · ${names[1]} ${pct(b[i])}%">
-        <span class="name">${name}</span>
+        <span class="name"><i class="db-cat" style="--c:${CAT_COLOR[CAT_IDS[i]]};--cn:${CAT_NEON[CAT_IDS[i]]}"></i>${name}</span>
         <div class="db-track" style="${grid}">
           <b class="db-line" style="left:${X(lo)};width:calc(${X(hi)} - ${X(lo)});background:${more ? colors[0] : 'var(--text-3)'}"></b>
           <i class="db-b" style="left:${X(b[i])};border-color:${colors[1]}"></i>
           <i class="db-a" style="left:${X(a[i])};background:${colors[0]}"></i>
+          <span class="db-val db-tag" style="left:calc(${X(hi)} + 14px)">${val}</span>
         </div>
-        <span class="db-val"><b style="color:${colors[0]}">${pct(a[i])}%</b><small>${pct(b[i])}%</small></span>
+        <span class="db-val db-col">${val}</span>
       </div>`;
     };
     $(boxId).classList.add('db');
     $(boxId).innerHTML = axis + live.map(row).join('') +
-      (zero.length ? `<p class="db-zero">둘 다 0%: ${zero.map(i => esc(CATS[CAT_IDS[i]])).join(' · ')}</p>` : '');
-    if (tableId) $(tableId).innerHTML = `<table><tr><th>카테고리</th><th>${names[0]}</th><th>${names[1]}</th></tr>${[...live, ...zero].map(i=>`<tr><td>${esc(CATS[CAT_IDS[i]])}</td><td>${pct(a[i])}%</td><td>${pct(b[i])}%</td></tr>`).join('')}</table>`;
+      (gone.length ? `<p class="db-zero"><b>${esc(names[0])}에 안 나온 카테고리 ${gone.length}개</b><span>${gone.map(i => `${esc(CATS[CAT_IDS[i]])}${b[i] > 0 ? ` <small>${pct(b[i])}%</small>` : ''}`).join(' · ')}</span>${gone.some(i => b[i] > 0) ? `<em>옆 숫자는 ${esc(names[1])} 비중</em>` : ''}</p>` : '');
+    if (tableId) $(tableId).innerHTML = `<table><tr><th>카테고리</th><th>${names[0]}</th><th>${names[1]}</th></tr>${[...live, ...gone].map(i=>`<tr><td>${esc(CATS[CAT_IDS[i]])}</td><td>${pct(a[i])}%</td><td>${pct(b[i])}%</td></tr>`).join('')}</table>`;
   }
   function drawCloud(){
     const box = $('rCloud'), W = box.clientWidth, H = box.clientHeight; if(!W || !S) return;
     box.innerHTML = '';
-    const words = (S.A.keywords||[]).slice().sort((a,b)=>b.n-a.n), placed = [];
+    const words = (S.A.keywords||[]).filter(k => String(k?.w||'').trim()).sort((a,b)=>(+b.n||0)-(+a.n||0)), placed = [];
+    box.classList.toggle('is-empty', !words.length);
+    if (!words.length){ box.innerHTML = '<p class="cloud-empty">아직 키워드가 없어요. 캡처에 영상이 더 많으면 관심사를 읽어 낼 수 있어요.</p>'; return; }
     const scale = Math.min(1, W/560);
     for (const k of words){
       const n = Math.max(1, Math.min(10, +k.n||1)), el = document.createElement('span');
@@ -131,10 +159,9 @@ const Viz = (() => {
       const real = shares(A), pred = stereo(m, a, g), ov = overlap(real, pred);
       const s = Math.round(ov*100);
       $('simNum').innerHTML = `${s}<small>%</small>`;
-      $('simText').textContent = s>=65 ? `일치: ${[m,a,g!=='선택 안 함'?g:''].filter(Boolean).join('·')}의 고정관념 틀에 딱 맞는 피드입니다.`
-        : s>=50 ? `대체로 일치: 알고리즘의 예측대로 흘러가고 있습니다.`
-        : s>=35 ? `반쯤 일치: 고정관념의 절반은 맞고 절반은 빗나갔습니다.`
-        : `거의 불일치: 고정관념으로는 예측할 수 없는 피드입니다.`;
+      // 리캡 카드(recap.js)와 같은 기준·같은 말투
+      const who = [m, a, g !== '선택 안 함' ? g : ''].filter(Boolean).join(' · ');
+      $('simText').innerHTML = `<b>${s>=65 ? '예상과 거의 똑같은 피드예요.' : s>=50 ? '대체로 예상대로 흘러가고 있어요.' : s>=35 ? '절반쯤 맞았어요.' : '예상을 벗어난 피드예요.'}</b><span>${esc(who)} 고정관념으로 예측한 피드와 내 피드가 ${s}% 겹쳐요.</span>`;
       pairBars('sBars', 'sTable', real, pred, ['실제 내 피드','고정관념 예측'], [C.mine, C.pred]);
       this.map(); this.ppl(); this.shareUI();
     },
@@ -154,12 +181,16 @@ const Viz = (() => {
         } else {
           const hit = Math.round(overlap(grp.avg, pred)*100), mine = Math.round(overlap(shares(S.A), grp.avg)*100);
           $('pplNum').innerHTML = `${hit}<small>%</small>`;
-          $('pplText').textContent = `고정관념이 실제 ${label} ${grp.n}명의 평균 피드를 ${hit}% 맞힙니다. 내 피드는 이 사람들과 ${mine}% 겹칩니다.${grp.n < 3 ? ' (아직 인원이 적어요)' : ''}`;
+          $('pplText').textContent = `고정관념이 실제 ${label} ${grp.n}명의 평균 피드를 ${hit}% 맞혀요. 내 피드는 이 사람들과 ${mine}% 겹쳐요.${grp.n < 3 ? ' (아직 인원이 적어요)' : ''}`;
           pairBars('pBars', 'pTable', grp.avg, pred, [`실제 ${label} 평균`, '고정관념 예측'], [C.other, C.pred]);
         }
       }
       // 나이대 × 성별 인원표
       const rows = this.people || [], ages = People.AGES;
+      // 데이터가 없으면 빈 점수(–)·빈 차트·0명 표 대신 안내 문장만 보이게
+      const grpN = this.pplStatus === 'err' ? 0 : People.group(a, g).n;
+      $('pplPanel').classList.toggle('nogrp', !grpN);
+      $('pplPanel').classList.toggle('nopeople', !rows.length);
       const cnt = (x, y) => rows.filter(r => r.age === x && (y === '' || r.gender === y)).length;
       $('pplGrid').innerHTML = `<table><tr><th>나이대</th><th>남</th><th>여</th><th>전체</th></tr>${ages.map(x => `<tr><td>${esc(x)}</td>${['남','여',''].map(y => { const n = cnt(x, y), on = x === a && (y === (g === '선택 안 함' ? '' : g)); return `<td class="${n?'':'zero'}${on?' on':''}">${n}</td>`; }).join('')}</tr>`).join('')}<tr><td>합계</td><td>${rows.filter(r=>r.gender==='남').length}</td><td>${rows.filter(r=>r.gender==='여').length}</td><td>${rows.length}</td></tr></table>`;
     },
@@ -257,8 +288,11 @@ const Viz = (() => {
         {x:0, y:off+12, a:'middle', bx:d.x-w/2, dy:off}
       ].map(c => ({...c, box:{x:c.bx, y:d.y + (c.dy ?? -10), width:w, height:h}}));
       const fits = c => c.box.x >= 2 && c.box.x + w <= W - 2;
-      const pick = cands.find(c => fits(c) && !boxes.some(b => hit(c.box, b))) || cands.find(fits) || cands[0];
-      d3.select(t).attr('x', pick.x).attr('y', pick.y).attr('text-anchor', pick.a);
+      const free = cands.find(c => fits(c) && !boxes.some(b => hit(c.box, b)));
+      // 빈 자리가 없으면: 덜 중요한 MBTI 이름표는 숨긴다(점에 마우스를 올리면 이름이 나옴). 나·인기 영상·내 MBTI는 겹쳐도 표시
+      if (!free && rank(d) === 3){ d3.select(t).attr('display', 'none'); continue; }
+      const pick = free || cands.find(fits) || cands[0];
+      d3.select(t).attr('display', null).attr('x', pick.x).attr('y', pick.y).attr('text-anchor', pick.a);
       boxes.push(pick.box);
     }
   }
@@ -296,15 +330,15 @@ const Viz = (() => {
   }
   $('btnCopyCode').onclick = async () => {
     const code = encode(S.A, {mbti:$('sMbti').value, age:$('sAge').value, gender:$('sGender').value});
-    try { await navigator.clipboard.writeText(code); $('codeMsg').textContent = '복사했습니다. 친구에게 보내거나, 모아서 data/friends.json에 넣으면 모두의 지도에 나옵니다.'; }
-    catch { $('inCode').value = code; $('codeMsg').textContent = '자동 복사가 안 돼서 입력칸에 넣어 두었습니다. 직접 복사해 주세요.'; }
+    try { await navigator.clipboard.writeText(code); $('codeMsg').textContent = '복사했어요. 친구에게 보내거나, 모아서 data/friends.json에 넣으면 모두의 지도에 나와요.'; }
+    catch { $('inCode').value = code; $('codeMsg').textContent = '자동 복사가 안 돼서 입력칸에 넣어 뒀어요. 직접 복사해 주세요.'; }
   };
   $('btnAddCode').onclick = () => {
     const f = decode($('inCode').value);
-    if (!f){ $('codeMsg').textContent = '올바른 결과 코드가 아닙니다. EBT1. 로 시작하는 코드를 붙여넣어 주세요.'; return; }
+    if (!f){ $('codeMsg').textContent = '올바른 결과 코드가 아니에요. EBT1. 로 시작하는 코드를 붙여넣어 주세요.'; return; }
     const saved = (() => { try { return JSON.parse(store.get('friends')||'[]'); } catch { return []; } })();
     f.name = `친구 ${Others.friends.length+1}`; saved.push(f); store.set('friends', JSON.stringify(saved));
-    Others.friends.push(f); $('inCode').value = ''; $('codeMsg').textContent = `${f.name}를 지도에 추가했습니다. (이 브라우저에만 저장)`;
+    Others.friends.push(f); $('inCode').value = ''; $('codeMsg').textContent = `${f.name}를 지도에 추가했어요. (이 브라우저에만 저장)`;
     Others.map();
   };
 
@@ -370,7 +404,7 @@ JSON만 출력:
           </div>
           <div class="panel">
             <h3>검색해 볼 말</h3>
-            <div class="tagcloud">${R.searches.map(q=>`<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener"><span>🔍 ${esc(q)}</span></a>`).join('')}</div>
+            <div class="tagcloud">${R.searches.map(q=>`<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener"><span>${esc(q)}</span></a>`).join('')}</div>
             <h3 style="margin-top:18px">해시태그</h3>
             <div class="tagcloud">${R.hashtags.map(h=>`<span>${esc(h.startsWith('#')?h:'#'+h)}</span>`).join('')}</div>
             <h3 style="margin-top:18px">줄여 볼 것</h3>
@@ -379,7 +413,7 @@ JSON만 출력:
           </div>
           <div class="panel">
             <h3>구독해 볼 채널</h3>
-            ${R.channels.length ? `<div class="chcards" style="grid-template-columns:1fr">${R.channels.map(c=>`<a class="chcard" href="https://www.youtube.com/channel/${encodeURIComponent(c.id)}" target="_blank" rel="noopener"><img src="${esc(c.thumb||'')}" alt=""><div><b>${esc(c.title)}</b><span>${esc(c.desc||'')}</span></div></a>`).join('')}</div>` : '<p class="small">채널을 찾지 못했습니다. 위 검색어로 직접 찾아보세요.</p>'}
+            ${R.channels.length ? `<div class="chcards" style="grid-template-columns:1fr">${R.channels.map(c=>`<a class="chcard" href="https://www.youtube.com/channel/${encodeURIComponent(c.id)}" target="_blank" rel="noopener"><img src="${esc(c.thumb||'')}" alt=""><div><b>${esc(c.title)}</b><span>${esc(c.desc||'')}</span></div></a>`).join('')}</div>` : '<p class="small">채널을 찾지 못했어요. 위 검색어로 직접 찾아보세요.</p>'}
           </div>
           ${R.videos.length?`<div class="panel wide"><h3>오늘 첫 영상으로</h3><div class="grid" style="margin-top:12px">${R.videos.map(v=>cardHTML(v,{noKind:true})).join('')}</div></div>`:''}
         </div>`;

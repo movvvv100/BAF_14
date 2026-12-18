@@ -48,11 +48,22 @@ async function gemini(parts){
   throw last;
 }
 let ytUnits = {search:0, other:0};
+// 주소에 ?pool 이 있으면 YouTube를 부르지 않고 한도가 끝난 것처럼 동작 (예비 풀 시험용, 한도를 쓰지 않음)
+const POOL_TEST = new URLSearchParams(location.search).has('pool');
+let ytOut = POOL_TEST;   // YouTube 한도가 끝났는지
 async function yt(path, params){
+  if (ytOut){   // 한도가 끝났으면 검색·영상 정보는 예비 풀에서 YouTube 응답 모양으로 돌려준다 (다리 놓기·7일 루틴도 그대로 동작)
+    const fake = await poolApi(path, params).catch(e => (console.warn(e), null));
+    if (fake) return fake;
+    throw new Error(`YouTube 한도 초과 (${path}, 호출 안 함)`);
+  }
   const r = await fetch('/api/youtube?'+new URLSearchParams({path,...params}));
   ytUnits[path==='search'?'search':'other']++;
   const j = await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(`YouTube 오류 (${path}, ${r.status}): ${j.error?.message||''}`);
+  if(!r.ok){
+    if (r.status===403 && /quota/i.test(JSON.stringify(j))) ytOut = true;
+    throw new Error(`YouTube 오류 (${path}, ${r.status}): ${j.error?.message||''}`);
+  }
   return j;
 }
 const ytTry = (path, params) => yt(path, params).catch(e => { console.warn(e.message); return {items:[]}; });
@@ -89,7 +100,7 @@ async function readScreens(){
 JSON만 출력:
 {"videos":[{"t":"제목","ch":"채널명","cat":20,"cc":"KR"}],
  "subscriptions":["채널명"],
- "keywords":[{"w":"관심사 키워드(명사, 채널명 제외)","n":1에서 10 사이 중요도}],
+ "keywords":[{"w":"관심사 키워드(명사, 채널명 제외)","n":1에서 10 사이 중요도,"c":이 키워드가 가장 잘 맞는 유튜브 카테고리 ID(위 목록 중 하나)}],
  "summary":"이 사용자의 알고리즘이 어떤 모습인지 2~3문장. '당신의 피드는'으로 시작.",
  "traits":["짧은 특징 태그 4~6개 (예: 게임 실황 위주, 국내 영상 편중)"],
  "mainCountry":"가장 많은 제작 국가 코드",
@@ -154,11 +165,11 @@ async function trendDist(region){
 
 /* ───────── 3단계: 채널 성향 + 반대 기준 ───────── */
 async function makePlan(A){
-  const catLine = Object.keys(CATS).map(id => `${CATS[id]} ${A.catCount[id]||0}개`).join(', ');
+  const catLine = Object.keys(CATS).sort((a,b)=>(A.catCount[b]||0)-(A.catCount[a]||0)).map(id => `${CATS[id]} ${A.catCount[id]||0}개(${Math.round((A.catCount[id]||0)/A.n*100)}%)`).join(', ');
   const prompt = `한 사용자의 유튜브 추천 피드 분석 결과다. 이 사용자의 알고리즘과 "반대되는" 영상을 찾기 위한 기준을 만들어라.
 
-[요약] ${A.summary}
-[영상 ${A.n}개의 카테고리 분포] ${catLine}
+[첫 인상 요약(숫자 확인 전)] ${A.summary}
+[영상 ${A.n}개의 카테고리 분포, 많은 순] ${catLine}
 [주 제작 국가] ${A.mainCountry}
 [관심 키워드] ${A.keywords.map(k=>k.w).join(', ')}
 [시사·정치] ${A.politics?.detected ? A.politics.note : '시사·정치 영상 거의 없음'}
@@ -168,7 +179,8 @@ ${A.topChannels.map(c=>`- ${c.name} (${c.count}회${c.subs?', 구독자 '+c.subs
 [피드 영상 제목 일부] ${A.titles.slice(0,60).join(' | ')}
 
 JSON만 출력:
-{"channels":[{"name":"위 채널명 그대로","tendency":"이 채널이 어떤 채널이고 어떤 성향·시청층인지 한 문장. 추정임을 드러낼 것"}],
+{"summary":"이 사용자의 알고리즘이 어떤 모습인지 2~3문장. '당신의 피드는'으로 시작.",
+ "channels":[{"name":"위 채널명 그대로","tendency":"이 채널이 어떤 채널이고 어떤 성향·시청층인지 한 문장. 추정임을 드러낼 것"}],
  "sameDifferent":[{"q":"유튜브 검색어","reason":"왜 이 사용자의 알고리즘과 반대인지 한 문장"}],
  "otherPerspective":[{"q":"유튜브 검색어","reason":"한 문장"}],
  "rookie":{"q":"유튜브 검색어","reason":"한 문장"},
@@ -182,8 +194,10 @@ JSON만 출력:
 - 검색어는 사용자의 주 언어로 2~4단어, 실제로 유튜브에 치면 영상이 나올 법한 말.
 - unknownWorlds는 3개. 특정 집단을 비하하거나 단정하지 말 것.
 - closing은 알고리즘을 칭찬하거나 지금 피드가 잘 짜였다고 말하지 말 것. 이 사이트는 알고리즘이 보여 주지 않은 것을 보여 주는 곳이다.
+- summary는 위 카테고리 분포를 근거로 다시 쓴다. 카테고리를 말할 때는 분포의 순서를 그대로 따르고, 가장 많은 카테고리를 먼저 말할 것. 상위 3개가 아닌 카테고리를 '비중이 높다', '많다'고 하지 말 것. 퍼센트를 쓰면 위 숫자를 그대로 쓸 것. 숫자에 없는 내용은 키워드·제목에서 보이는 사실만.
 - 맞춤법을 지킬 것.`;
   const p = await gemini([{text: prompt}]);
+  if (p.summary){ A.summary = p.summary; A.summaryChecked = true; }   // 숫자를 보고 다시 쓴 요약
   for (const c of (p.channels||[])){ const t = A.topChannels.find(x => norm(x.name)===norm(c.name)); if (t) t.tendency = c.tendency; }
   A.plan = {
     sameDifferent: (p.sameDifferent||[]).filter(x=>x&&x.q).slice(0,4),
@@ -224,6 +238,7 @@ async function videoDetails(ids){
   return V;
 }
 async function buildFeed(A){
+  if (ytOut) return poolFeed(A);
   const region = COUNTRY[A.mainCountry] ? A.mainCountry : 'KR';
   const lang = region==='KR' ? 'ko' : undefined;
   const mine = new Set((A.allChannels||[]).map(norm));
@@ -240,7 +255,7 @@ async function buildFeed(A){
     const cnt = A.catCount[c]||0;
     // 이유 문구는 영상을 어디서 가져왔는지에 맞춘다: 인기 차트면 '지금 인기', 차트가 없어 검색으로 채웠으면 인기라고 하지 않는다
     const head = cnt ? `피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${cnt}개뿐입니다.` : `피드 ${A.n}개 중 '${CATS[c]}' 영상은 하나도 없었습니다.`;
-    const why = {chart: `${head} 지금 ${COUNTRY[region]||region}에서 이 분야 인기 영상이에요.`, search: `${head} 내 알고리즘이 데려가지 않은 분야의 영상이에요.`};
+    const why = {chart: `${head} 지금 ${COUNTRY[region]||region}에서 이 카테고리 인기 영상이에요.`, search: `${head} 내 알고리즘이 데려가지 않은 카테고리의 영상이에요.`};
     let src = 'chart';
     jobs.push(yt('videos', {part:'id', chart:'mostPopular', regionCode:region, videoCategoryId:c, maxResults:30})
       .catch(() => (src = 'search', fallback++ < CONFIG.CAT_SEARCH_FALLBACK)
@@ -269,9 +284,18 @@ async function buildFeed(A){
     for (const k of ['same','other']) for (const p of pools[k]) p.items = p.items.filter(v=>!lowIds.has(v.id));
     pools.rookie.push({items:low.sort((a,b)=>a.views-b.views), tag:'신인', reason:'알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상입니다.'});
   }
+  const sets = assemble(pools);
+  // 도중에 한도가 끝나 칸이 많이 비었으면 예비 풀로 다시 채운다
+  if (ytOut && sets.flat().length < CONFIG.SETS * CONFIG.LAYOUT.length * .6) return poolFeed(A);
+  if (!sets.length) throw new Error('반대 영상을 가져오지 못했습니다. YouTube API 한도를 확인해 주세요.');
+  return sets;
+}
+// 칸 종류별 영상 묶음(pools)을 반대 피드 묶음 SETS개 × LAYOUT 12칸으로 조립
+function assemble(pools, layout = CONFIG.LAYOUT){
+  const used = new Set();
   const take = (kind, k, i, setTags) => {
     const list = pools[kind]; if(!list.length) return null;
-    const turn = k*CONFIG.LAYOUT.filter(x=>x===kind).length + i;
+    const turn = k*layout.filter(x=>x===kind).length + i;
     // 한 묶음 안에서는 아직 안 쓴 분야(태그)를 먼저: 사각지대 4칸이 한 분야로 몰리지 않게
     const order = list.map((_, t) => list[(turn+t)%list.length]);
     order.sort((a, b) => setTags.has(a.tag) - setTags.has(b.tag));
@@ -286,10 +310,121 @@ async function buildFeed(A){
   const sets = [];
   for (let k=0;k<CONFIG.SETS;k++){
     const seen = {}, set = [], setTags = new Set();
-    for (const kind of CONFIG.LAYOUT){ const i = seen[kind] = (seen[kind]??-1)+1; const v = take(kind,k,i,setTags); if (v) set.push(v); }
+    for (const kind of layout){ const i = seen[kind] = (seen[kind]??-1)+1; const v = take(kind,k,i,setTags); if (v) set.push(v); }
     if (set.length) sets.push(set);
   }
-  if (!sets.length) throw new Error('반대 영상을 가져오지 못했습니다. YouTube API 한도를 확인해 주세요.');
+  return sets;
+}
+
+/* ───────── 예비 풀: YouTube 한도가 끝났을 때 ─────────
+   data/pool.json = outside-the-feed가 매일 모으는 영상 중 쇼츠를 뺀 한국·해외 영상 (tools/make_pool.py)
+   검색 대신 제목·채널·세부 주제에 검색어 낱말이 몇 개 들어 있는지로 고르고, 인기 차트 대신 카테고리별 최근 영상을 쓴다 */
+let POOL = null;
+async function loadPool(){
+  if (POOL) return POOL;
+  const j = await (await fetch('data/pool.json')).json();
+  const c = j.cols, sec = n => { const h = Math.floor(n/3600), m = Math.floor(n%3600/60), s2 = String(n%60).padStart(2,'0'); return h ? `${h}:${String(m).padStart(2,'0')}:${s2}` : `${m}:${s2}`; };
+  POOL = j.v.map(r => { const o = Object.fromEntries(c.map((k, i) => [k, r[i]]));
+    return {id:o.id, title:o.title, channel:o.channel, chId:o.chId, desc:'', thumb:`https://i.ytimg.com/vi/${o.id}/mqdefault.jpg`,
+      views:o.views, at:o.at, dur:sec(o.sec), secs:o.sec, cat:o.cat, short:false, avatar:'', sub:o.sub, global:!!o.global, pool:true}; });
+  POOL.made = j.made;
+  return POOL;
+}
+// 지워지거나 비공개가 된 영상은 썸네일이 120×90 회색 그림으로 온다 → 미리 걸러 낸다
+const DEAD = new Set(), THUMB_OK = new Map();
+function thumbOk(id){
+  if (!THUMB_OK.has(id)) THUMB_OK.set(id, new Promise(res => {
+    const i = new Image(), t = setTimeout(() => res(true), 6000);
+    i.onload = () => { clearTimeout(t); res(i.naturalWidth > 120); };
+    i.onerror = () => { clearTimeout(t); res(false); };
+    i.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+  }).then(ok => (ok || DEAD.add(id), ok)));
+  return THUMB_OK.get(id);
+}
+async function aliveOnly(list, need){
+  const out = [];
+  for (let i = 0; i < list.length && out.length < need; i += need){
+    const chunk = list.slice(i, i + need), ok = await Promise.all(chunk.map(v => thumbOk(v.id)));
+    chunk.forEach((v, j) => { if (ok[j] && out.length < need) out.push(v); });
+  }
+  return out;
+}
+const poolWords = q => String(q||'').toLowerCase().split(/[\s,·/]+/).filter(w => w.length >= 2);
+const poolHay = v => (v.title + ' ' + v.channel + ' ' + v.sub).toLowerCase();
+// 검색어 낱말이 2개 이상이면 2개 이상 겹쳐야 고른다 (낱말 하나만 겹쳐 엉뚱한 영상이 나오지 않게). 제목에 겹치면 더 높게
+function poolMatch(list, q){
+  const ws = poolWords(q), need = Math.min(2, ws.length);
+  return list.map(v => { const h = poolHay(v), t = v.title.toLowerCase(), m = ws.filter(w => h.includes(w));
+      return {v, n: m.length, s: m.length * 2 + m.filter(w => t.includes(w)).length}; })
+    .filter(x => x.n && x.n >= need).sort((a, b) => b.s - a.s || Math.random() - .5).map(x => x.v);
+}
+// YouTube API 흉내: search(영상·채널), videos(id로 상세). 나머지는 null → 원래처럼 실패
+async function poolApi(path, p){
+  const all = (await loadPool()).filter(v => !DEAD.has(v.id));
+  const iso = sec => `PT${Math.floor(sec/3600)}H${Math.floor(sec%3600/60)}M${sec%60}S`;
+  if (path === 'search' && p.type === 'video'){
+    const hit = await aliveOnly(poolMatch(all.filter(v => !v.global), p.q), +p.maxResults || 10);
+    return {items: hit.map(v => ({id: {videoId: v.id}}))};
+  }
+  if (path === 'search' && p.type === 'channel'){
+    const q = norm(p.q), v = all.find(v => norm(v.channel) === q) || all.find(v => norm(v.channel).includes(q) || (norm(v.channel).length >= 3 && q.includes(norm(v.channel))));
+    return {items: v ? [{id: {channelId: v.chId}, snippet: {channelTitle: v.channel, title: v.channel, description: '', thumbnails: {}}}] : []};
+  }
+  if (path === 'videos' && p.id){
+    const want = new Set(String(p.id).split(','));
+    return {items: all.filter(v => want.has(v.id)).map(v => ({id: v.id,
+      snippet: {title: v.title, channelTitle: v.channel, channelId: v.chId, description: '', thumbnails: {medium: {url: v.thumb}}, publishedAt: v.at, categoryId: String(v.cat)},
+      statistics: {viewCount: String(v.views)}, contentDetails: {duration: iso(v.secs)}}))};
+  }
+  return null;
+}
+// 썸네일이 죽은 영상이 섞이면 그 영상을 빼고 다시 고른다 (최대 3번)
+async function poolFeed(A){
+  for (let k = 0; k < 3; k++){
+    const sets = await poolFeedOnce(A), flat = sets.flat(), ok = await Promise.all(flat.map(v => thumbOk(v.id)));
+    if (ok.every(Boolean) || k === 2){
+      const out = sets.map(set => set.filter(v => !DEAD.has(v.id))).filter(set => set.length);
+      out.pool = true;
+      LOG(`YouTube 한도가 끝나 예비 영상 풀(${POOL.length.toLocaleString()}개, ${String(POOL.made||'').slice(0, 10)} 수집)에서 채웠습니다`, 'k');
+      return out;
+    }
+  }
+}
+async function poolFeedOnce(A){
+  const all = (await loadPool()).filter(v => !DEAD.has(v.id));
+  const region = COUNTRY[A.mainCountry] ? A.mainCountry : 'KR';
+  const mine = new Set((A.allChannels||[]).map(norm));
+  const home = all.filter(v => !v.global && !mine.has(norm(v.channel))), abroad = all.filter(v => v.global && !mine.has(norm(v.channel)));
+  const byWords = poolMatch;
+  const top = Object.keys(A.catCount||{}).sort((a, b) => A.catCount[b] - A.catCount[a]).map(Number);
+  const pools = {same:[], other:[], cat:[], foreign:[], rookie:[]};
+  // 같은 관심사·다른 관점: 검색어 낱말이 겹치는 영상. 하나도 없으면 사실대로 밝히고 내가 덜 보는 카테고리 영상으로
+  const near = (kind, s, cats) => {
+    const hit = byWords(home, s.q).slice(0, 25);
+    pools[kind].push(hit.length ? {items: hit, reason: s.reason, tag: s.q}
+      : {items: shuffle(home.filter(v => cats.includes(v.cat))).slice(0, 25), tag: s.q,
+         reason: `'${s.q}'에 맞는 영상이 미리 모아 둔 영상 중엔 없어서, 대신 내가 덜 보는 카테고리 영상을 골랐어요.`});
+  };
+  const less = CAT_IDS.filter(c => !top.slice(0, 3).includes(c));
+  (A.plan?.sameDifferent||[]).forEach(s => near('same', s, top.slice(0, 2)));
+  (A.plan?.otherPerspective||[]).forEach(s => near('other', s, less));
+  // 빠진 카테고리: 그 카테고리의 최근 영상
+  for (const c of missingCats(A)){
+    const cnt = A.catCount[c]||0, items = shuffle(home.filter(v => v.cat === c)).concat(shuffle(abroad.filter(v => v.cat === c))).slice(0, 25);
+    const head = cnt ? `피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${cnt}개뿐입니다.` : `피드 ${A.n}개 중 '${CATS[c]}' 영상은 하나도 없었습니다.`;
+    if (items.length) pools.cat.push({items, reason:`${head} 내 알고리즘이 데려가지 않은 카테고리의 영상이에요.`, tag:CATS[c]});
+  }
+  // 신인: 조회수 2,000 이하 한국 영상, 검색어와 겹치는 것부터
+  const low = home.filter(v => v.views <= CONFIG.ROOKIE_MAX_VIEWS);
+  const rk = [...new Set([...byWords(low, A.plan?.rookie?.q), ...shuffle(low)])].slice(0, 40).sort((a, b) => a.views - b.views);
+  if (rk.length) pools.rookie.push({items: rk, reason: A.plan?.rookie?.reason || '알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상입니다.', tag: A.plan?.rookie?.q || '신인'});
+  // 해외: 나라별 인기 차트 대신 해외 채널 영상 (카테고리 하나씩)
+  for (const c of shuffle([...new Set(abroad.map(v => v.cat))]).slice(0, CONFIG.SETS)){
+    pools.foreign.push({items: shuffle(abroad.filter(v => v.cat === c)).slice(0, 20), tag:'해외 ' + CATS[c],
+      reason:`피드의 ${pct(A.mainCountryShare||1)}%가 ${COUNTRY[region]||region} 영상입니다. 이건 해외 채널이 올린 '${CATS[c]}' 영상이에요.`});
+  }
+  const sets = assemble(pools);
+  if (!sets.length) throw new Error('예비 영상 풀에서도 영상을 고르지 못했습니다.');
   return sets;
 }
 function placeholderFeed(A){
@@ -387,7 +522,10 @@ const Stage = {
   }
 };
 $('btnSkip').onclick = () => { Stage.skip = true; };
-function setTheme(t){ if (t === 'light') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; }
+// 테마는 기기 설정(다크/라이트)을 따른다. 캡처 테마(t)는 더 이상 화면 색을 정하지 않음
+const prefersLight = matchMedia('(prefers-color-scheme: light)');
+function setTheme(){ if (prefersLight.matches) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; }
+setTheme(); prefersLight.addEventListener('change', setTheme);
 // 캡처 밝기 → 캡처가 흰 화면이면 사이트는 검게, 다크모드면 사이트는 하얗게
 function themesFor(imgs){
   if (!imgs.length) return {shot:'light', site:'dark'};
@@ -443,7 +581,7 @@ function cardHTML(v, opt={}){
 function renderFeed(){
   const sets = STATE.sets;
   $('chips').innerHTML = sets.map((_,i)=>`<button class="chip" aria-pressed="${i===current}" data-i="${i}">추천 ${i+1}</button>`).join('')
-    + `<span class="note">${STATE.viewing?`<b>${esc(STATE.viewing.label)}</b>의 반대 피드 · `:''}${STATE.A.sample?'샘플 데이터 · ':''}누를 때마다 다른 반대 영상 12개${STATE.live?'':' · 지금은 YouTube 한도 초과로 검색 링크만 표시됩니다'}</span>`;
+    + `<span class="note">${STATE.viewing?`<b>${esc(STATE.viewing.label)}</b>의 반대 피드 · `:''}${STATE.A.sample?'샘플 데이터 · ':''}누를 때마다 다른 반대 영상 12개${!STATE.live ? ' · 지금은 YouTube 한도 초과로 검색 링크만 표시됩니다' : STATE.pool ? ' · YouTube 한도가 끝나 미리 모아 둔 영상으로 채웠어요' : ''}</span>`;
   $('grid').innerHTML = sets[current].map(v => cardHTML(v)).join('');
 }
 // 사이드바 '구독' 자리에 내 알고리즘을 채운 채널
@@ -452,7 +590,7 @@ function renderSideChannels(){
   $('sideChannels').innerHTML = list.length ? `<div class="navh">${STATE.viewing ? '이 사람의 알고리즘 채널' : '내 알고리즘의 채널'} <span style="font-weight:400">›</span></div>` + list.map(c => {
     const href = c.id ? `https://www.youtube.com/channel/${encodeURIComponent(c.id)}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(c.name)}`;
     const ava = c.thumb ? `<img src="${esc(c.thumb)}" alt="">` : `<span class="ch-ava" style="background:${avaColor(c.name)}">${esc(c.name.replace(/^\(샘플\)\s*/,'').charAt(0))}</span>`;
-    return `<a class="nav" href="${href}" target="_blank" rel="noopener" title="${esc(c.name)} · 피드에 ${c.count}회">${ava}<span style="overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</span><span class="dot"></span></a>`;
+    return `<a class="nav" href="${href}" target="_blank" rel="noopener" title="${esc(c.name)} · 피드에 ${c.count}회">${ava}<span style="overflow:hidden;text-overflow:ellipsis">${esc(c.name.replace(/^\(샘플\)\s*/, '').split(/\s*[:|｜]\s*/)[0].trim() || c.name)}</span><span class="dot"></span></a>`;
   }).join('') + '<hr>' : '';
 }
 function animateCards(){
@@ -521,11 +659,13 @@ async function run(){
 
     Stage.step('4/4 반대 영상 모으기'); LOG('반대 영상 수집', 'h');
     let sets, live = true;
-    try { sets = await buildFeed(A); } catch(e){ console.warn(e); LOG('YouTube 한도 초과: 검색 링크로 대신합니다', 'err'); sets = placeholderFeed(A); live = false; }
+    try { sets = await buildFeed(A); } catch(e){ console.warn(e);
+      try { sets = await poolFeed(A); } catch(e2){ console.warn(e2); LOG('YouTube 한도 초과: 검색 링크로 대신합니다', 'err'); sets = placeholderFeed(A); live = false; } }
+    const pool = !!sets.pool;
     LOG(`반대 피드 ${sets.length}묶음 × 12칸 완성`, 'h');
     LOG('알고리즘을 뒤집습니다.', 'big');
     delete A.titles;
-    show({A, sets, live, at:Date.now()}); save();
+    show({A, sets, live, pool, at:Date.now()}); save();
     if (ASK.share && typeof Viz !== 'undefined'){
       LOG('동의한 대로 익명으로 모두의 지도에 올립니다', 'h');
       Viz.share(A.profile.age, A.profile.gender, A.profile.mbti)
@@ -552,10 +692,11 @@ async function runSample(){
   logAnalysis(A, null);
   Stage.step('반대 영상 모으기'); logPlan(A); LOG('반대 영상 수집', 'h');
   let sets = null, live = false;
-  await Promise.all([buildFeed(A).then(s => { sets = s; live = true; }).catch(e => console.warn(e)), sleep(2500)]);
+  await Promise.all([buildFeed(A).catch(e => (console.warn(e), poolFeed(A))).then(s => { sets = s; live = true; }).catch(e => console.warn(e)), sleep(2500)]);
   if (!sets) sets = placeholderFeed(A);
+  const pool = !!sets.pool;
   LOG(`반대 피드 ${sets.length}묶음 × 12칸 완성`, 'h'); LOG('알고리즘을 뒤집습니다.', 'big');
-  show({A, sets, live}); save();
+  show({A, sets, live, pool}); save();
   await Stage.flipThrough([], A.feed, 'light');
   await Stage.flicker();
   await Stage.reveal('dark');
@@ -649,3 +790,8 @@ document.addEventListener('mouseleave', () => tip.classList.add('hidden'));
 addEventListener('DOMContentLoaded', () => {
   try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length) show(saved); } catch(e){ console.warn(e); }
 });
+
+addEventListener('load', e => {
+  const img = e.target;
+  if (img.tagName === 'IMG' && img.naturalWidth === 120 && /i\.ytimg\.com\/vi\//.test(img.src)) img.closest('a.card')?.remove();
+}, true);

@@ -73,8 +73,8 @@ function mountEntries() {
     b.innerHTML = `${ICON}<span>카드팩 열기</span><span class="cp-entry-new">NEW</span>`;
     b.addEventListener('click', e => { document.body.classList.remove('open'); openCardpack(undefined, { opener: b, kbd: e.detail === 0 }); });   // 좁은 화면의 사이드바 서랍은 닫고(다른 메뉴와 같게)
     for (const ev of ['pointerenter', 'focus', 'touchstart']) b.addEventListener(ev, warm, { once: true, passive: true });
-    const spec = side.querySelector('[data-sec="s-spectrum"]');
-    if (spec) spec.after(b); else side.prepend(b);
+    const sub = document.getElementById('subExplore');   // 사이드 패널 '체험' 탭 안, 빙산 다음
+    if (sub) sub.append(b); else side.prepend(b);
   }
   const chips = document.getElementById('chips');
   if (chips && !document.querySelector('.cp-promo')) {

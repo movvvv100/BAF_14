@@ -1,6 +1,6 @@
 /* ebuTuoY · 콘텐츠 지도 (Three.js)
    수천 개 YouTube 인기 영상을 bge-m3 문장 임베딩 → UMAP 3D로 펼친 지도 위에
-   내 피드(금색)와 반대 피드(하늘색)를 얹는다. 데이터: data/atlas.json (tools/build_atlas.py로 생성) */
+   내 피드(초록)와 반대 피드(하늘색)를 얹는다. 데이터: data/atlas.json (tools/build_atlas.py로 생성) */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 
@@ -84,10 +84,18 @@ const A = {
     sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
     scene.add(new THREE.Points(sg, new THREE.PointsMaterial({color: 0x8fa6d8, size: .9, transparent: true, opacity: .35, depthWrite: false})));
     this.ray = new THREE.Raycaster(); this.ray.params.Points.threshold = 1.1; this.mouse = new THREE.Vector2(-9, -9);
-    renderer.domElement.addEventListener('pointermove', e => { const r = renderer.domElement.getBoundingClientRect(); this.mouse.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); this.mx = e.clientX - r.left; this.my = e.clientY - r.top; });
-    renderer.domElement.addEventListener('pointerleave', () => { this.mouse.set(-9,-9); this.hover = null; this.tip(); });
-    renderer.domElement.addEventListener('pointerdown', () => { this.down = performance.now(); controls.autoRotate = false; });
-    renderer.domElement.addEventListener('pointerup', () => { if (performance.now() - this.down < 250 && this.hover) this.open(this.hover); });
+    const aim = e => { const r = renderer.domElement.getBoundingClientRect(); this.mouse.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); this.mx = e.clientX - r.left; this.my = e.clientY - r.top; };
+    renderer.domElement.addEventListener('pointermove', aim);
+    // 터치: 손을 떼면 pointerleave가 바로 오므로 말풍선을 지우지 않는다 (지우면 눌러도 정보가 안 보임)
+    renderer.domElement.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return; this.mouse.set(-9,-9); this.hover = null; this.tip(); });
+    // 터치에는 손가락이 움직이기 전 pointermove가 없어서, 누른 자리로 조준을 옮긴다 (안 그러면 이전에 누른 점이 열림)
+    renderer.domElement.addEventListener('pointerdown', e => { aim(e); this.down = performance.now(); controls.autoRotate = false; });
+    // 터치: 한 번 누르면 말풍선, 같은 점을 한 번 더 누르면 영상 열기 (마우스는 바로 열기)
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (performance.now() - this.down >= 250 || !this.hover) { this.tapped = null; return; }
+      if (e.pointerType === 'touch' && this.tapped !== this.hover.t){ this.tapped = this.hover.t; return; }
+      this.tapped = null; this.open(this.hover);
+    });
     new ResizeObserver(() => this.resize()).observe(box);
     new IntersectionObserver(es => { this.visible = es[0].isIntersecting; if (this.visible) this.loop(); }, {threshold: .05}).observe(box);
     $('atlasZoomIn').onclick = () => this.zoom(.75); $('atlasZoomOut').onclick = () => this.zoom(1.33);
@@ -135,6 +143,11 @@ const A = {
     g.setAttribute('size', new THREE.BufferAttribute(size, 1));
     g.setAttribute('vis', new THREE.BufferAttribute(vis, 1));
     this.cloud = new THREE.Points(g, this.pointsMat()); scene.add(this.cloud);
+    // 색 범례: 지도 아래 한 줄 (지도에 실제로 있는 카테고리만, 많은 순)
+    const cnt = {}; for (let i = 0; i < d.n; i++) cnt[d.cat[i]] = (cnt[d.cat[i]] || 0) + 1;
+    const key = document.getElementById('atlasKey');
+    if (key) key.innerHTML = `<span class="ak-me"><i></i>내 피드</span><span class="ak-opp"><i></i>반대 피드</span>` +
+      Object.keys(cnt).filter(id => CATS[id]).sort((a, b) => cnt[b] - cnt[a]).map(id => `<span><i style="background:${NEON[id]}"></i>${esc(CATS[id])}</span>`).join('');
     // 주제 덩어리 이름표
     const lab = $('atlasLabels');
     lab.innerHTML = (d.clusters || []).slice(0, 22).map((k, i) => `<span data-i="${i}">${esc(k.label)}</span>`).join('');
@@ -153,16 +166,21 @@ const A = {
       arr.forEach((o, i) => { p.set(o.p, i*3); cc.set(o.found ? '#ffffff' : color); c.set([cc.r, cc.g, cc.b], i*3); s[i] = o.found ? sz*1.5 : sz; });
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
       g.setAttribute('size', new THREE.BufferAttribute(s, 1)); g.setAttribute('vis', new THREE.BufferAttribute(v, 1));
-      const m = this.pointsMat(); m.blending = THREE.NormalBlending; return new THREE.Points(g, m);
+      const m = this.pointsMat(); m.blending = THREE.NormalBlending;
+      // 내 피드·반대 피드 점은 흰 테두리를 둘러 같은 색 카테고리 점(스포츠 초록, 과학 하늘색)과 구분
+      m.fragmentShader = `varying vec3 vC; varying float vV;
+        void main(){ vec2 p = gl_PointCoord - .5; float r = length(p); if (r > .5) discard;
+          vec3 c = r > .36 ? vec3(1.0) : vC; gl_FragColor = vec4(c, vV); }`;
+      return new THREE.Points(g, m);
     };
-    this.myPts = mk(feed, '#ffd27a', 3.4); this.oppPts = mk(opp, '#5fd8ff', 2.6);
+    this.myPts = mk(feed, '#3fd068', 4.4); this.oppPts = mk(opp, '#5fd8ff', 3.4);
     this.scene.add(this.myPts, this.oppPts);
     // 필터 버블: 내 피드 영상마다 반지름 BR의 작은 버블. 버블들이 덮는 영상 비율을 센다
     const BR = 7, d = this.data, fp = feed.map(o => new THREE.Vector3(...o.p));
     const C = new THREE.Vector3(); fp.forEach(v => C.add(v)); C.divideScalar(Math.max(1, fp.length));
     this.bubbleC = C; this.bubbleR = 14;
     const bm = new THREE.ShaderMaterial({transparent: true, depthWrite: false,
-      uniforms: {uC: {value: new THREE.Color('#ffd27a')}},
+      uniforms: {uC: {value: new THREE.Color('#3fd068')}},
       vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uC; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); gl_FragColor = vec4(uC, .025 + f * .42); }`});
     const geo = new THREE.SphereGeometry(BR, 32, 20);
@@ -176,6 +194,7 @@ const A = {
     }
     const near = o => Math.min(...fp.map(v => v.distanceTo(new THREE.Vector3(...o.p)))) / BR;
     const avg = opp.length && fp.length ? opp.reduce((a, o) => a + near(o), 0) / opp.length : 0;
+    window.ebAtlas = {inside, n: d.n}; dispatchEvent(new Event('ebutuoy:atlas'));   // 리캡 카드가 씀
     $('atlasHud').innerHTML = `<div class="ah-eye">콘텐츠 지도 · ${d.regions.length}개국 인기 영상 ${d.n.toLocaleString()}개</div>
       <div class="ah-big"><b>${(inside / d.n * 100).toFixed(1)}%</b><span>내 피드 버블 안에 드는 영상 (${inside.toLocaleString()} / ${d.n.toLocaleString()}개)</span></div>
       <div class="ah-sub">반대 피드 영상은 내 버블에서 평균 <b>버블 크기의 ${avg.toFixed(1)}배</b>만큼 떨어져 있어요</div>`;
@@ -192,7 +211,7 @@ const A = {
   tip(){
     const t = $('atlasTip'), h = this.hover;
     if (!h){ t.style.opacity = 0; return; }
-    t.innerHTML = `<small style="color:${h.kind === 'feed' ? '#ffd27a' : h.kind === 'atlas' ? (NEON[h.cat] || '#9aa6c4') : '#5fd8ff'}">${h.kind === 'feed' ? '내 피드' : h.kind === 'atlas' ? esc(h.where) : '반대 피드'}</small><b>${esc(h.t)}</b><span>${esc(h.ch || '')}${h.v ? ' · 조회수 ' + fmtV(h.v) : ''}</span>`;
+    t.innerHTML = `<small style="color:${h.kind === 'feed' ? '#3fd068' : h.kind === 'atlas' ? (NEON[h.cat] || '#9aa6c4') : '#5fd8ff'}">${h.kind === 'feed' ? '내 피드' : h.kind === 'atlas' ? esc((CATS[h.cat] ? CATS[h.cat] + ' · ' : '') + (h.where || '')) : '반대 피드'}</small><b>${esc(h.t)}</b><span>${esc(h.ch || '')}${h.v ? ' · 조회수 ' + fmtV(h.v) : ''}</span>`;
     t.style.opacity = 1; t.style.transform = `translate(${Math.min(this.mx + 14, $('atlasBox').clientWidth - 280)}px, ${this.my + 14}px)`;
   },
   open(h){

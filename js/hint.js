@@ -12,6 +12,7 @@
     const vh = innerHeight;
     for (const el of document.querySelectorAll('[data-hint]')){
       if (!el.offsetParent) continue;                       // 숨겨진 장면
+      if (el.closest('.tab-off')) continue;                // 다른 탭에 접혀 있는 장면
       const r = el.getBoundingClientRect();
       if (r.top < vh * .45 && r.bottom > vh * 1.15 && (shown.get(el) || 0) < 2) return el;  // 아래로 더 내릴 거리가 남아 있을 때만
     }
@@ -30,6 +31,7 @@
   };
   addEventListener('scroll', () => { hide(); arm(); }, {passive: true});
   addEventListener('wheel', hide, {passive: true});
+  addEventListener('ebutuoy:tab', () => { hide(); arm(); });   // 탭을 바꾸면 이전 탭 안내는 닫는다
   addEventListener('touchstart', hide, {passive: true});
   tip.addEventListener('click', () => { hide(); scrollBy({top: innerHeight * .7, behavior: 'smooth'}); });
   arm();

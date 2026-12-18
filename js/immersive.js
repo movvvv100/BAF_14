@@ -213,6 +213,7 @@ function ringMat(color, R){
   });
 }
 
+const TOUCH = matchMedia('(hover: none)').matches;   // 폰: 키보드가 없으니 Enter·Esc 대신 버튼 안내
 const V = {
   ok: webglOK(), ready: false, visible: false, mode: 'space', p: 0, t0: performance.now(), last: performance.now(),
   yawOff: 0, pitchOff: 0, shake: 0, tweens: [],
@@ -234,7 +235,8 @@ const V = {
     new ResizeObserver(() => { this.bleed(); this.resize(); }).observe(stage); this.bleed(); this.resize(); addEventListener('resize', () => this.bleed());
     new IntersectionObserver(es => { this.visible = es[0].isIntersecting; if (this.visible){ this.loop(); this.loadBerg(); } }, {threshold: .01}).observe(stage);
     addEventListener('keydown', e => {
-      if (!this.visible && this.mode === 'space') return;
+      // 우주 모드에선 02 무대가 화면 가운데를 차지할 때만 Enter를 받는다 (03장으로 내려간 뒤 Enter를 누르면 행성 진입이 다시 시작되던 문제)
+      if (this.mode === 'space'){ const r = this.stage.getBoundingClientRect(); if (!this.visible || !(r.top < innerHeight*.5 && r.bottom > innerHeight*.5)) return; }
       if (e.key === 'Enter' && !e.isComposing && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')){ e.preventDefault(); this.next(); }
       else if (e.key === 'Escape' && this.mode !== 'space') this.exit();
     });
@@ -253,7 +255,7 @@ const V = {
     this.stage.insertAdjacentHTML('beforeend', `
       <div class="vg-frame"></div><div class="vg-bars"></div><div class="vg-labels" id="vgLabels"></div>
       <div class="vg-top"><span class="vg-eye" id="vgEye">'나'에서 본 알고리즘 궤도</span>
-        <span class="vg-btns"><button type="button" id="vgSound" aria-label="소리 켜고 끄기">♪ 소리 켬</button><button type="button" id="vgExit" class="hide">Esc 우주로</button></span></div>
+        <span class="vg-btns"><button type="button" id="vgSound" aria-label="소리 켜고 끄기">♪ 소리 켬</button><button type="button" id="vgExit" class="hide">${TOUCH ? '우주로 돌아가기' : 'Esc 우주로'}</button></span></div>
       <div class="vg-card" id="vgCard"></div>
       <div class="vg-cap" id="vgCap"><small></small><b></b></div>
       <button type="button" class="vg-go" id="vgGo"><kbd>Enter</kbd><span></span></button>
@@ -365,7 +367,7 @@ const V = {
       pl.orb = orb; pl.tilt = tilt;
       this.planets.push(pl);
     });
-    $('vgLabels').innerHTML = this.planets.map((p, i) => `<div class="vgl${p.mine ? '' : ' off'}" data-i="${i}" style="--c:${NEON[p.d.id]}"><b>${esc(p.d.name)}</b><span>${p.mine ? `${pct(p.d.s)}% · ${p.d.zero ? '평균엔 없는 분야' : '평균의 ' + (p.d.k >= 1 ? p.d.k.toFixed(1) + '배' : '1/' + (1/p.d.k).toFixed(1))}` : p.d.opened ? '탐험으로 개척' : '사각지대'}</span></div>`).join('');
+    $('vgLabels').innerHTML = this.planets.map((p, i) => `<div class="vgl${p.mine ? '' : ' off'}" data-i="${i}" style="--c:${NEON[p.d.id]}"><b>${esc(p.d.name)}</b><span>${p.mine ? `${pct(p.d.s)}% · ${p.d.zero ? '평균엔 없는 카테고리' : '평균의 ' + (p.d.k >= 1 ? p.d.k.toFixed(1) + '배' : '1/' + (1/p.d.k).toFixed(1))}` : p.d.opened ? '탐험으로 개척' : '사각지대'}</span></div>`).join('');
     this.labels = [...$('vgLabels').children];
     this.top = order[0]; this.blind = D.filter(d => !d.s).length; this.D = D;
   },
@@ -526,7 +528,7 @@ const V = {
     await this.tween(2.4, t => { const e = easeOut(t); this.cam.position.set(0, lerp(-22, -34, e), lerp(232, 226, e)*this.zf); this.cam.lookAt(0, lerp(-60, -70, e), 0); this.cam.fov = 62 - 8*e; this.cam.updateProjectionMatrix(); this.shake = 2.2*(1 - e); });
     this.shake = 0; this.setMode('deep'); this.deep0 = performance.now(); this.busy = false;
     const blind = this.blind || 0;
-    this.cap('물 아래 · 알고리즘이 데려가지 않는 90%', `내 피드에 한 번도 안 나온 분야 <em>${blind}개</em>가 여기 잠겨 있어요.<br>다른 나라 사람들이 보는 영상도, 아직 아무도 못 본 영상도요.`);
+    this.cap('물 아래 · 알고리즘이 데려가지 않는 90%', `내 피드에 한 번도 안 나온 카테고리 <em>${blind}개</em>가 여기 잠겨 있어요.<br>다른 나라 사람들이 보는 영상도, 아직 아무도 못 본 영상도요.`);
     setTimeout(() => { if (this.mode === 'deep') this.go('음파 탐사로 더 깊이'); }, 3500);
   },
   splash(){
@@ -575,7 +577,7 @@ const V = {
     // 자막과 버튼
     if (p < .08) this.cap('02장 · 나의 시점', '위에서 내려다보던 작은 태양계로 들어갑니다');
     else if (p < .3) this.cap('', '');
-    else if (p > .9){ this.cap('Enter를 누르면', `'나' 행성의 대기권을 뚫고 안으로 들어갑니다`); }
+    else if (p > .9){ this.cap(TOUCH ? '아래 버튼을 누르면' : 'Enter를 누르면', `'나' 행성의 대기권을 뚫고 안으로 들어갑니다`); }
     else this.cap('', '');
     this.go(p > .55 ? `'나' 행성 안으로 들어가기` : null);
   },
@@ -637,7 +639,7 @@ const V = {
     if (best && this.p > .3 && this.p < .97){
       if (card.dataset.id !== String(best.d.id)){ card.dataset.id = best.d.id; const d = best.d;
         card.innerHTML = `<small style="color:${NEON[d.id]}">내 궤도</small><b>${esc(d.name)}</b>
-          <p>내 피드의 <em>${pct(d.s)}%</em>. ${d.zero ? `지금 한국 인기 영상에는 <em>한 개도 없는</em> 분야예요.` : `평균(지금 한국 인기 영상)보다 <em>${d.k >= 1 ? d.k.toFixed(1) + '배 더' : (1/d.k).toFixed(1) + '배 덜'}</em> 봐요.`}
+          <p>내 피드의 <em>${pct(d.s)}%</em>. ${d.zero ? `지금 한국 인기 영상에는 <em>한 개도 없는</em> 카테고리예요.` : `평균(지금 한국 인기 영상)보다 <em>${d.k >= 1 ? d.k.toFixed(1) + '배 더' : (1/d.k).toFixed(1) + '배 덜'}</em> 봐요.`}
           ${d.k >= 2 ? '그래서 나에게 바짝 붙어 돕니다.' : d.k >= 1 ? '평균보다 조금 가까이 돕니다.' : '평균보다 멀리 돕니다.'}</p>`; }
       card.classList.add('on');
     } else { card.classList.remove('on'); card.dataset.id = ''; }

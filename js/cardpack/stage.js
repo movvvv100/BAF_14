@@ -7,6 +7,7 @@ import { createFx, shake as rawShake } from './fx.js';
 import * as D from './deck.js';
 import { cardEl, packEl, attachTilt, flagHTML, LOGO } from './card.js';
 
+const TOUCH = matchMedia('(hover: none)').matches;   // 폰: Space·Esc 글쇠 안내는 빼고 누르기 안내만 (모바일 점검 12/18)
 // 소리·빛 엔진이 어떤 까닭으로 던져도 카드 연출은 이어지게: 메서드를 감싸 오류를 삼키고, 손잡이는 빈 것으로 돌려준다
 const NOOP = Object.freeze({ set() {}, stop() {} });
 const HANDLES = new Set(['loop', 'rays', 'pillar', 'stream', 'dust']);
@@ -443,7 +444,7 @@ export function createStage({ onWatch, onClose } = {}) {
     const R = D.RARITY[Math.max(0, best)];
     sceneEl.innerHTML = `
       <div class="cp-open cp-open--${type}">
-        <p class="cp-hint">윗부분을 옆으로 쭉 밀어서 뜯기 <span>또는 한 번 누르기 · <kbd>Space</kbd></span></p>
+        <p class="cp-hint">윗부분을 옆으로 쭉 밀어서 뜯기 <span>또는 한 번 누르기${TOUCH ? '' : ' · <kbd>Space</kbd>'}</span></p>
         <div class="cp-stagepack"></div>
         <div class="cp-row" role="group" aria-label="이번 팩 카드"></div>
         <div class="cp-tools"></div>
@@ -590,7 +591,7 @@ export function createStage({ onWatch, onClose } = {}) {
   function ebuFlow(pack, nodes, C) {
     const hint = sceneEl.querySelector('.cp-hint');
     hint.classList.remove('cp-gone');
-    hint.innerHTML = `카드를 눌러 뒤집으세요 <span>맨 오른쪽이 가장 깊어요 · <kbd>Space</kbd> 다음 장</span>`;
+    hint.innerHTML = `카드를 눌러 뒤집으세요 <span>${matchMedia('(max-width: 720px)').matches ? '마지막 카드가' : '맨 오른쪽이'} 가장 깊어요${TOUCH ? '' : ' · <kbd>Space</kbd> 다음 장'}</span>`;   // 좁은 화면은 카드가 두 줄로 쌓여 마지막 카드가 맨 아래
     const tools = sceneEl.querySelector('.cp-tools');
     tools.innerHTML = '<button class="cp-btn cp-btn--ghost" type="button" data-flipall>모두 뒤집기</button>';
     tools.querySelector('[data-flipall]').addEventListener('click', () => flipAll(pack, nodes, C));
