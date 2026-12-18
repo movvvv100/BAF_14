@@ -614,7 +614,8 @@ const Explore = (() => {
             <div class="dk">해저 도착</div>
             <h3>여기까지 내려온 지금, 편향 지수 <b id="bedBias"></b></h3>
             <p>영상을 하나 열어 볼 때마다 편향 지수가 내려가고, 체험한 영상은 빙산 위에서 초록빛 점으로 바뀌어요. 수면 위의 세계만 보던 알고리즘에게 이 깊이를 알려 주세요.</p>
-            <button type="button" class="up" id="btnSurface">↑ 다시 수면으로</button>
+            <p class="bed-cards">지나온 깊이의 반대 영상이 카드팩에 들어 있어요. 깊은 층일수록 희귀한 카드예요.</p>
+            <div class="bed-act"><button type="button" class="up go" id="btnCards">카드팩 열기</button><button type="button" class="up" id="btnSurface">↑ 다시 수면으로</button></div>
           </div></section>
         </div>
       </div>`;
@@ -630,6 +631,7 @@ const Explore = (() => {
       this.pick = {};
       oc.onclick = e => {
         if (e.target.closest('#btnSurface')) return $('s-iceberg').scrollIntoView({behavior:'smooth'});
+        if (e.target.closest('#btnCards')) return document.querySelector('.cp-promo-btn')?.click();
         const step = e.target.closest('.nav2 button'), ping = e.target.closest('.ping');
         if (step || ping){
           e.preventDefault();

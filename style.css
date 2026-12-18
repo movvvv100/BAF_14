@@ -1338,3 +1338,10 @@ html.touch .vg-go{padding-left:16px}
 .rc-card:not(.live):not(.rc-intro)>*{opacity:0}
 .rc-card.live>*{animation:rc-fade .35s both}
 @media(prefers-reduced-motion:reduce){.rc-card:not(.live):not(.rc-intro)>*{opacity:1}}
+
+/* 12/18 해저 도착 카드: 카드팩 열기를 주 버튼으로 */
+.dcard .bed-cards{margin:16px 0 0;font-size:15px;line-height:1.6;color:rgba(232,244,255,.78)}
+.dcard .bed-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.dcard .bed-act .up{margin-top:0}
+.dcard .up.go{background:#e8f4ff;color:#06101f;border-color:#e8f4ff;font-weight:700}
+.dcard .up.go:hover{background:#fff}
