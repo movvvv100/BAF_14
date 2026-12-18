@@ -455,7 +455,7 @@ const V = {
     this.rp.scene = sea ? this.sea : this.space;
     this.renderer.toneMappingExposure = sea ? (m === 'under' || m === 'deep' ? .95 : .4) : 1;
     this.bloom.strength = sea ? (m === 'under' || m === 'deep' ? .45 : .18) : .75; this.bloom.threshold = sea ? .88 : .7;
-    $('vgEye').textContent = {space: 'VIEW FROM 나 · 알고리즘 궤도 관측', warp: 'ATMOSPHERIC ENTRY · 나 행성 대기권 돌입', surface: 'INSIDE 나 · 내 피드라는 바다', plunge: 'INSIDE 나 · 입수', under: 'UNDERWATER · 알고리즘 아래의 90%', deep: 'UNDERWATER · 알고리즘 아래의 90%'}[m];
+    $('vgEye').textContent = {space: 'VIEW FROM 나 · 알고리즘 궤도 관측', warp: 'ATMOSPHERIC ENTRY · 나 행성 대기권 돌입', surface: 'INSIDE 나 · 내 피드라는 바다', plunge: 'INSIDE 나 · 입수', under: 'UNDERWATER · 알고리즘 아래의 대부분', deep: 'UNDERWATER · 알고리즘 아래의 대부분'}[m];
     $('vgExit').classList.toggle('hide', m === 'space');
     $('vgLabels').style.display = m === 'space' ? '' : 'none'; $('vgCard').classList.toggle('hide', m !== 'space');
   },
