@@ -259,7 +259,7 @@ const V = {
     el.addEventListener('pointermove', e => { if (!drag) return; this.yawOff = drag.yaw + (e.clientX - drag.x) * .0045; this.pitchOff = clamp(drag.pitch + (e.clientY - drag.y) * .003, -.5, .6); });
   },
   cap(small, big){ const c = $('vgCap'); if (c.dataset.k === small + big) return; c.dataset.k = small + big; c.classList.remove('on'); clearTimeout(this.capT);
-    this.capT = setTimeout(() => { c.querySelector('small').textContent = small; c.querySelector('b').innerHTML = big; c.classList.toggle('on', !!(small || big)); }, 260); },
+    this.capT = setTimeout(() => { c.querySelector('small').innerHTML = small; c.querySelector('b').innerHTML = big; c.classList.toggle('on', !!(small || big)); }, 260); },
   go(label){ const g = $('vgGo'); if (!label){ g.classList.remove('on'); return; } g.querySelector('span').textContent = label; g.classList.add('on'); },
   flash(color, inT, hold, outT){ const f = $('vgFlash'); f.style.background = color; f.style.transition = `opacity ${inT}s ease-in`; f.style.opacity = 1;
     return new Promise(r => setTimeout(() => { f.style.transition = `opacity ${outT}s ease-out`; f.style.opacity = 0; r(); }, (inT + hold) * 1000)); },
@@ -561,7 +561,7 @@ const V = {
     // 자막과 버튼
     if (p < .08) this.cap('CHAPTER 02 · 나의 시점', '위에서 내려다보던 작은 태양계로 들어갑니다');
     else if (p < .3) this.cap('', '');
-    else if (p > .9){ this.cap(`<kbd>Enter</kbd> 를 누르면`, `'나' 행성의 대기권을 뚫고 안으로 들어갑니다`); }
+    else if (p > .9){ this.cap(matchMedia('(hover: none)').matches ? '아래 버튼을 누르면' : `<kbd>Enter</kbd> 를 누르면`, `'나' 행성의 대기권을 뚫고 안으로 들어갑니다`); }
     else this.cap('', '');
     this.go(p > .55 ? `'나' 행성 안으로 들어가기` : null);
   },

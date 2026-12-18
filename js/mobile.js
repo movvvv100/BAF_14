@@ -115,7 +115,15 @@
     });
     document.body.append(nav);
   }
+  // 화면을 꽉 채우는 장면(행성 여행·빙산 잠수) 안에 있는지: 그동안은 아래 메뉴와 챕터 막대를 숨긴다
+  function syncImm() {
+    const mid = innerHeight * .5;
+    const on = document.documentElement.classList.contains('vg-lock') || [$('vgStage'), document.querySelector('#s-iceberg .dive')].some(el => {
+      if (!el || !el.offsetParent) return false; const r = el.getBoundingClientRect(); return r.top < mid && r.bottom > mid; });
+    document.body.classList.toggle('m-imm', on);
+  }
   function syncNav() {
+    syncImm();
     const nav = $('mNav'); if (!nav) return;
     const line = innerHeight * .4, top = id => $(id) ? $(id).getBoundingClientRect().top : Infinity;
     let k = 'feed';

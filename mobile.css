@@ -100,6 +100,15 @@
   #mNav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   #mNav button[aria-current="true"] svg { stroke-width: 2.2; }
 
+  /* 빙산·행성처럼 화면을 꽉 채우는 장면: 아래 메뉴와 챕터 막대를 잠시 숨기고, 높이는 주소창을 뺀 화면(svh)에 맞춘다 */
+  #mNav, #mStory { transition: opacity .3s, transform .3s; }
+  body.m-imm #mNav { opacity: 0; transform: translateY(24px); pointer-events: none; }
+  body.m-imm #mStory { opacity: 0; transform: translateY(-12px); pointer-events: none; }
+  .vg-stage, .dive-stick { height: calc(100svh - 56px); }
+  .dive-steps { margin-top: calc(-100svh + 56px); }
+  .dstep.intro, .dstep.bed { min-height: calc(100svh - 56px); }
+  .vg-stage.cinema { height: 100dvh; }
+
   /* 탐사 기록: 스토리처럼 위에 챕터 진행 막대 */
   body.in-article #mStory { display: block; }
   body.m-busy #mStory { display: none; }
@@ -115,4 +124,9 @@
   .article .sec { scroll-margin-top: 104px; }
   .article .sec > h2 { font-size: 26px; }
   .article .sec > .lead { font-size: 15.5px; line-height: 1.75; }
+}
+
+/* 터치 화면: 키보드 안내(Enter·Esc)는 숨긴다 */
+@media (hover: none) and (max-width: 640px) {
+  .vg-go kbd, .vg-cap small kbd { display: none; }
 }
