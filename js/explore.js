@@ -236,7 +236,9 @@ const Explore = (() => {
       const SPAN = 2;   // 2의 2제곱 = 4배 이상이면 가장 안쪽, 1/4 이하면 가장 바깥
       const rOf = L => Rin + (Rmax - Rin) * (SPAN - Math.max(-SPAN, Math.min(SPAN, L))) / (2*SPAN);
       this.baseName = BS.name; this.baseShort = BS.short; this.baseN = BS.n;
-      const ang = id => CAT_IDS.indexOf(id) / CAT_IDS.length * 2*Math.PI - Math.PI/2;
+      // 각도 = 내 피드 비중 순위: 1위부터 시계 방향으로 같은 간격 (같은 비중이면 카테고리 번호 순)
+      const RANK = CAT_IDS.slice().sort((a, b) => share(b) - share(a) || CAT_IDS.indexOf(a) - CAT_IDS.indexOf(b));
+      const ang = id => RANK.indexOf(id) / RANK.length * 2*Math.PI - Math.PI/4;   // 1위는 1시 반 자리에서 출발 (12시는 거리 눈금 글자 자리)
       const PR = 12 + Math.min(R*.075, 28);   // 가장 큰 행성의 반지름
       const planets = CAT_IDS.map(id => {
         const s = share(id), mine = s > 0, k = s / base(id);
@@ -390,10 +392,44 @@ const Explore = (() => {
         this.g.attr('transform', `rotate(${this.angle})`);
         this.g.selectAll('.pin').attr('transform', `rotate(${-this.angle})`);
         this.labelSide();
+        if (t - (this._dc || 0) > 120){ this._dc = t; this.declutter(); }
       });
     },
+    // 글자 겹침 막기: 행성 그림·행성 이름 > 체험한 별 이름 > 거리 눈금 글자 순서로 우선. 겹친 낮은 쪽은 잠깐 숨긴다
+    declutter(){
+      const svg = this.g?.node()?.ownerSVGElement; if (!svg) return;
+      const box = el => { const r = el.getBoundingClientRect(); return r.width ? r : null; };
+      const hit = (a, b, pad = 3) => a.left < b.right + pad && b.left < a.right + pad && a.top < b.bottom + pad && b.top < a.bottom + pad;
+      const shown = el => parseFloat(el.style.opacity || 1) > .05 && getComputedStyle(el).display !== 'none';
+      // 1) 행성 이름이 다른 행성에 얹히면 반대쪽·아래·위 중 빈 자리로
+      const a0 = (this.angle || 0) * Math.PI/180, place = this._place;
+      const bodies = [...svg.querySelectorAll('g.planet')].map(g => ({g, r: g.querySelector('.lit circle, image.pimg')?.getBoundingClientRect()}));
+      if (place) this.g.selectAll('g.planet').select('text.plabel').each(function(p){
+        if (!shown(this)) return;
+        const own = this.closest('g.planet'), left = Math.cos(p.a + a0) < -0.05;
+        const clear = () => { const r = box(this); return !r || !bodies.some(b => b.g !== own && b.r && b.r.width && hit(r, b.r, 2)); };
+        for (const alt of [0, 1, 2, 3]){ place(this, p, left, alt); if (clear()){ this._alt = alt; return; } }
+        place(this, p, left, this._alt || 0);
+      });
+      const keep = [];
+      svg.querySelectorAll('g.planet image.pimg, g.planet text.plabel, g.planet text.llabel').forEach(el => { if (shown(el)) { const r = box(el); if (r) keep.push(r); } });
+      const tiers = [svg.querySelectorAll('.slabel text'), svg.querySelectorAll('.reflab text')];
+      tiers.forEach(list => list.forEach(el => {
+        const r = box(el); if (!r) return;
+        const clash = keep.some(k => hit(r, k));
+        el.style.transition = 'opacity .25s'; el.style.opacity = clash ? '0' : '';
+        if (!clash) keep.push(r);
+      }));
+    },
     // 화면 왼쪽에 있는 행성은 이름표를 왼쪽에 (가운데 '나'를 가리지 않게)
+    // alt: 0 기본 쪽, 1 반대쪽, 2 아래, 3 위 (다른 행성에 겹치면 declutter가 바꿔 줌)
     labelSide(){
+      const place = (el, p, left, alt) => {
+        const gap = p.size*1.08 + 6, s = d3.select(el);
+        if (alt >= 2) s.attr('text-anchor', 'middle').attr('x', 0).attr('y', alt === 2 ? p.size*1.1 + 14 : -p.size*1.1 - 6);
+        else { const L = alt ? !left : left; s.attr('text-anchor', L ? 'end' : 'start').attr('x', (L ? -1 : 1) * gap).attr('y', 4); }
+      };
+      this._place = place;
       const a0 = (this.angle || 0) * Math.PI/180;
       const W = this.W || 900;
       this.g.selectAll('g.planet').select('text.plabel').each(function(p){
@@ -407,7 +443,7 @@ const Explore = (() => {
             d3.select(this).attr('text-anchor', 'middle').attr('x', dx).attr('y', p.size*1.1 + 14); return;
           }
         }
-        d3.select(this).attr('text-anchor', left ? 'end' : 'start').attr('x', (left ? -1 : 1) * gap).attr('y', 4);
+        place(this, p, left, this._alt || 0);
       });
     },
     // 스크롤 진행도 p: 0 = 비중 순서로 한 줄, 1 = 우주에 배치 끝
@@ -490,7 +526,7 @@ const Explore = (() => {
         <div><i class="lg-solid"></i>실선 궤도 · 내 피드에 나온 카테고리</div><div><i class="lg-dash"></i>점선 행성 · 한 번도 안 나온 카테고리</div>
         <div><i class="lg-star"></i>옅은 별 · 반대 영상</div><div><i class="lg-dot"></i>밝은 별과 점선 · 체험한 반대 영상</div>
         <div><i class="lg-area"></i>행성 넓이 = 내 피드 비중</div><div class="lg-sub">점선 행성은 0%라 고정 크기예요</div>
-        <div><i class="lg-ref"></i>거리 = ${this.baseShort}의 몇 배 (로그 눈금)</div><div class="lg-sub">4배 이상이거나 ${this.baseShort}에 없으면 맨 안쪽, 1/4배 이하는 맨 바깥</div>
+        <div><i class="lg-ref"></i>거리 = ${this.baseShort}의 몇 배 (로그 눈금)</div><div class="lg-sub">4배 이상이거나 ${this.baseShort}에 없으면 맨 안쪽, 1/4배 이하는 맨 바깥</div><div class="lg-sub">순서 = 내 피드 비중이 큰 것부터 시계 방향</div>
         <small>비교 기준 = ${this.baseName}${this.baseN ? ` ${this.baseN}개` : ''}</small></div>`);
     },
     onExplore(id){
