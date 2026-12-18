@@ -1235,3 +1235,5 @@ html.touch .vg-go{padding-left:16px}
 .rc-card .rc-db .v b{color:var(--rc-me);font-weight:800}
 .rc-card .rc-db .v s{text-decoration:none;color:var(--rc-2);font-weight:700}
 .rc-card .rc-db .ax .v b,.rc-card .rc-db .ax .v s{font-weight:500}
+.rc-card .rc-db .cd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.rc-card .rc-db .r{grid-template-columns:120px 1fr 86px}.rc-card .rc-db .r>span:first-child{font-size:15px;overflow:visible}.rc-card .rc-db .tr{margin:0 10px}

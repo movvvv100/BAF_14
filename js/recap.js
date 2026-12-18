@@ -71,11 +71,12 @@ const Recap = (() => {
       const them = rows.filter(r => r.b > r.a), mine = rows.filter(r => r.a >= r.b);
       const mx = Math.ceil(Math.max(50, ...rows.flatMap(r => [r.a, r.b])) / 25) * 25;
       const x = v => v / mx * 100;
-      const names = g => { const two = g.slice(0, 2).map(r => nameOf(r.id)).join('·'); return two.length <= 8 ? two : nameOf(g[0].id); };   // 제목이 두 줄을 넘지 않게
-      const title = them.length && mine.length ? `인기 영상엔 ${esc(names(them))},<br>내 피드엔 ${esc(names(mine))}`
-        : them.length ? `인기 영상엔<br>${esc(names(them))}${josa(nameOf(them[Math.min(1, them.length - 1)].id), '이', '가')} 더 많아요`
-        : `내 피드엔<br>${esc(names(mine))}${josa(nameOf(mine[Math.min(1, mine.length - 1)].id), '이', '가')} 더 많아요`;
-      const row = r => `<div class="r"><span>${esc(nameOf(r.id))}</span><div class="tr"><i class="ln" style="left:${x(Math.min(r.a, r.b))}%;width:${x(Math.abs(r.a - r.b))}%"></i><i class="b" style="left:${x(r.b)}%"></i><i class="a" style="left:${x(r.a)}%"></i></div><span class="v"><b>${r.a}%</b><s>${r.b}%</s></span></div>`;
+      const pick = g => g.slice(0, 2).map(r => nameOf(r.id)).join('·').length <= 8 ? g.slice(0, 2) : g.slice(0, 1);   // 제목이 두 줄을 넘지 않게
+      const names = g => pick(g).map(r => catTag(r.id)).join('·'), lastName = g => nameOf(pick(g).at(-1).id);
+      const title = them.length && mine.length ? `인기 영상엔 ${names(them)},<br>내 피드엔 ${names(mine)}`
+        : them.length ? `인기 영상엔<br>${names(them)}${josa(lastName(them), '이', '가')} 더 많아요`
+        : `내 피드엔<br>${names(mine)}${josa(lastName(mine), '이', '가')} 더 많아요`;
+      const row = r => `<div class="r"><span><i class="cd" style="background:${CAT_COLOR[r.id]}"></i>${esc(nameOf(r.id))}</span><div class="tr"><i class="ln" style="left:${x(Math.min(r.a, r.b))}%;width:${x(Math.abs(r.a - r.b))}%"></i><i class="b" style="left:${x(r.b)}%"></i><i class="a" style="left:${x(r.a)}%"></i></div><span class="v"><b>${r.a}%</b><s>${r.b}%</s></span></div>`;
       const group = (label, g) => g.length ? `<p class="gh">${label}</p>${g.map(row).join('')}` : '';
       out.push({name: '남들과 다른 점', sec: 's-report', html: `
         <span class="k">남들과 다른 점</span>
