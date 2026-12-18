@@ -522,7 +522,6 @@ const Stage = {
   }
 };
 $('btnSkip').onclick = () => { Stage.skip = true; };
-// 테마는 기기 설정(다크/라이트)을 따른다. 캡처 테마(t)는 더 이상 화면 색을 정하지 않음
 // 원래 연출 그대로: 캡처가 흰 화면이면 사이트는 검게, 다크 모드면 사이트는 하얗게 '뒤집힌다' (기기 설정은 따르지 않음)
 function setTheme(t){ if (t === 'light') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; }
 // 캡처 밝기 → 캡처가 흰 화면이면 사이트는 검게, 다크모드면 사이트는 하얗게
