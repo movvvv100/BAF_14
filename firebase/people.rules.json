@@ -34,6 +34,9 @@
         },
         "r": {
           ".validate": "newData.isBoolean()"
+        },
+        "u": {
+          ".validate": "newData.isString() && newData.val() === auth.uid"
         }
       }
     },
@@ -44,6 +47,22 @@
         ".validate": "newData.hasChildren(['s','ts'])",
         "s": {
           ".validate": "newData.isString() && newData.val().length <= 400000"
+        },
+        "ts": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "cards": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && root.child('people').child($id).child('u').val() === auth.uid && newData.exists()",
+        ".validate": "newData.hasChildren(['s','ts'])",
+        "s": {
+          ".validate": "newData.isString() && newData.val().length <= 60000"
         },
         "ts": {
           ".validate": "newData.isNumber() && newData.val() <= now"
