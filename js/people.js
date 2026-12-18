@@ -3,9 +3,10 @@
    모두의 피드: 사람들이 익명으로 공유한 피드 (Firebase Realtime Database, people/)
    - people/: 카테고리 15개 비중, 나이대, 성별, MBTI(선택), 출처, 종류(홈/시청 기록), 시각
    - reports/(사이트에서 공유할 때): 보고서 전체 — 피드 영상 제목, 자주 나온 채널 이름, 키워드, 요약, 반대 피드 포함
+   - cards/(공유한 뒤 카드팩을 까면): 뽑은 카드 목록. 공유한 브라우저의 익명 ID(people/의 u)만 고칠 수 있음
    - 이름·연락처·구독 목록·캡처 이미지는 저장하지 않음
-   - 같은 Firebase 프로젝트(ebutuoy-class)를 쓰고, 익명 로그인 뒤 읽고 씀
-   - 규칙: intro/classroom/database.rules.json 의 "people"
+   - Firebase 프로젝트 ebutuoy-people (js/people-config.js), 익명 로그인 뒤 읽고 씀
+   - 규칙: firebase/people.rules.json
    ═════════════════════════════════════════════════════════════ */
 const People = (() => {
   const V = '10.12.2';
@@ -31,13 +32,13 @@ const People = (() => {
     api = (async () => {
       const base = document.baseURI;
       const [{firebaseConfig}, {initializeApp}, auth, db] = await Promise.all([
-        import(new URL('intro/classroom/firebase-config.js', base).href),
+        import(new URL('js/people-config.js', base).href),
         import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
         import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
         import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`)
       ]);
       const app = initializeApp(firebaseConfig, 'people');
-      await auth.signInAnonymously(auth.getAuth(app));
+      const cred = await auth.signInAnonymously(auth.getAuth(app)), uid = cred.user.uid;
       const d = db.getDatabase(app), ref = db.ref(d, 'people');
       db.onValue(ref, snap => {
         const v = snap.val() || {};
@@ -48,12 +49,15 @@ const People = (() => {
         // 요약(people/)과 보고서 전체(reports/)를 한 번에 저장. 보고서가 없으면 요약만
         async add(rec, report){
           const id = db.push(ref).key, up = {};
-          up[`people/${id}`] = {...rec, ...(report ? {r: true} : {}), ts: db.serverTimestamp()};
+          up[`people/${id}`] = {...rec, ...(report ? {r: true} : {}), u: uid, ts: db.serverTimestamp()};
           if (report) up[`reports/${id}`] = {s: report, ts: db.serverTimestamp()};
           await db.update(db.ref(d), up);
           return id;
         },
-        async report(id){ const snap = await db.get(db.ref(d, `reports/${id}`)); return snap.exists() ? snap.val().s : null; }
+        async report(id){ const snap = await db.get(db.ref(d, `reports/${id}`)); return snap.exists() ? snap.val().s : null; },
+        // 뽑은 카드 도감: 공유한 사람(같은 브라우저의 익명 ID)만 고칠 수 있음
+        async saveCards(id, s){ await db.set(db.ref(d, `cards/${id}`), {s, ts: db.serverTimestamp()}); },
+        async cards(id){ const snap = await db.get(db.ref(d, `cards/${id}`)); return snap.exists() ? snap.val().s : null; }
       };
     })();
     api.catch(e => { console.warn(e); status = 'err'; error = msg(e); api = null; emit(); });
@@ -89,6 +93,15 @@ const People = (() => {
     async report(id){
       try { const s = await (await open()).report(id); return s ? JSON.parse(s) : null; }
       catch(e){ throw new Error(msg(e)); }
+    },
+    async saveCards(id, book){
+      const s = JSON.stringify({got: book.got || {}, opened: book.opened || [], watched: book.watched || {}, algo: +book.algo || 0});
+      if (s.length > 60000) return;
+      await (await open()).saveCards(id, s);
+    },
+    async cards(id){
+      try { const s = await (await open()).cards(id); return s ? JSON.parse(s) : null; }
+      catch { return null; }
     },
     // 나이대·성별로 묶은 평균. gender가 '' 또는 '선택 안 함'이면 성별 무관
     group(age, gender){

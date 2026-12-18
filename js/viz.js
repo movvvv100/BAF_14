@@ -216,7 +216,7 @@ const Viz = (() => {
       const src = /[?&]karrot\b/.test(location.search) ? 'karrot' : 'site';   // 모집 참여자 캡처를 대신 분석해 올릴 때는 주소 끝에 ?karrot
       const report = typeof Viewer !== 'undefined' ? Viewer.pack(S, {age, gender, mbti}) : null;
       const id = await People.share({d: shares(S.A), age, gender, mbti, src, kind: 'home', report});
-      store.set(key, String(Date.now())); if (id && typeof Viewer !== 'undefined') Viewer.rememberShared(id);
+      store.set(key, String(Date.now())); if (id && typeof Viewer !== 'undefined') Viewer.rememberShared(id, S.at);
       if ($('pplMsg')) $('pplMsg').textContent = `익명으로 올렸어요. ${age}${gender !== '선택 안 함' ? ' ' + gender : ''} 평균과 모두의 지도에 반영돼요.`;
       this.shareUI();
       return true;

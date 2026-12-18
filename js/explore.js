@@ -537,8 +537,8 @@ const Explore = (() => {
         <div class="dive-steps">
           <section class="dstep intro"><div class="dcard">
             <div class="dk">수면 · 0m</div>
-            <h3>물 위에 보이는 건 15개 카테고리 중 ${seenCats}개뿐</h3>
-            <p>알고리즘은 내가 이미 좋아하는 것만 수면 위로 띄웁니다.</p>
+            <h3>물 위에 보이는 건 일부분일 뿐</h3>
+            <p>빙산은 대부분이 물 아래에 잠겨 있습니다. 유튜브도 마찬가지예요. 알고리즘은 내가 이미 좋아하는 것만 골라 수면 위로 띄워 줍니다. 지금 내 피드 영상 ${A.n}개는 이 카테고리들로 채워져 있어요.</p>
             <div class="bs-tip">${top.map(([id,c])=>`<b style="--c:${NEON[id]}">${esc(CATS[id])} ${pct(c/A.n)}%</b>`).join('')}</div>
             <p class="hint">↓ 스크롤해서 잠수하기</p>
           </div></section>

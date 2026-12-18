@@ -4,7 +4,7 @@
    주소 끝에 #cardpack 을 붙여도 열린다. 다른 파일은 건드리지 않는다.
    ═════════════════════════════════════════════════════════════ */
 /* global Explore */
-import { makeCards, signature, loadBook } from './deck.js';
+import { makeCards, signature, loadBook, viewingOthers } from './deck.js';
 
 // 연출·소리·빛(stage·sfx·fx)은 처음 열 때만 불러온다 — 사이트 첫 화면을 무겁게 하지 않게
 let stage = null, loading = null;
@@ -57,10 +57,16 @@ function refreshEntries() {
   const { total, got } = counts(s);
   if (!total) { if (promo) promo.hidden = true; if (nav) nav.hidden = true; return; }
   if (nav) nav.hidden = false;
+  const others = viewingOthers();
+  if (nav) nav.querySelector('span').textContent = others ? '이 사람의 카드 도감' : '카드팩 열기';
   if (promo) {
     promo.hidden = false;
     promo.querySelector('[data-n]').textContent = total;
     promo.querySelector('[data-got]').textContent = got ? `도감 ${got}/${total}` : '';
+    promo.querySelector('.cp-promo-txt > span').innerHTML = others
+      ? (got ? `이 사람이 반대 영상 <span data-n>${total}</span>장 중 ${got}장을 카드팩으로 뽑아 두었어요` : `이 사람은 아직 카드팩을 까지 않았어요<span data-n hidden>${total}</span>`)
+      : `반대 영상 <span data-n>${total}</span>장을 카드팩으로 까 보세요 · 내 알고리즘에서 멀수록 희귀해요`;
+    promo.querySelector('.cp-promo-cta').textContent = others ? '도감 보기' : '카드팩 열기';
   }
 }
 function mountEntries() {
@@ -86,7 +92,7 @@ function mountEntries() {
         <span class="cp-promo-cta">카드팩 열기</span>
       </button>`;
     const pb = p.querySelector('button');
-    pb.addEventListener('click', e => openCardpack(undefined, { opener: pb, kbd: e.detail === 0 }));
+    pb.addEventListener('click', e => openCardpack(viewingOthers() ? 'dex' : undefined, { opener: pb, kbd: e.detail === 0 }));
     for (const ev of ['pointerenter', 'focus', 'touchstart']) pb.addEventListener(ev, warm, { once: true, passive: true });
     chips.after(p);
   }

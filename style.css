@@ -1216,3 +1216,9 @@ html.touch .vg-go{padding-left:16px}
   body.rc-inview[data-tab] #gauge{opacity:0;pointer-events:none}
 }
 @media (hover:none){.kbd-only{display:none}}
+/* 폰 리캡: 화면 고정 (recap.js가 html.rc-lock), 카드는 머리말과 아래 탭 막대 사이에 딱 맞게 */
+@media(max-width:640px){
+  html.rc-lock,html.rc-lock body{overflow:hidden;overscroll-behavior:none}
+  body[data-tab="recap"] .rc-deck{height:calc(100dvh - 164px - env(safe-area-inset-bottom));min-height:380px}
+  html.rc-lock .rc-more{display:none}
+}

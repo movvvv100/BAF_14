@@ -353,13 +353,30 @@ const Recap = (() => {
     const bar = e.target.closest('.rc-bars button'); if (bar) return go([...bar.parentElement.children].indexOf(bar));
     const c = e.target.closest('.rc-chip,.rc-act'); if (!c) return;
     if (c.dataset.tabgo) return Tabs.show(c.dataset.tabgo);
+    lock(false);
     const t = $(c.dataset.go); (t?.closest('.panel') || t)?.scrollIntoView({behavior: 'smooth', block: 'start'});
   });
+
+  // 폰: 리캡 탭에선 화면을 고정하고 카드만 넘긴다. 카드의 버튼으로 아래 장에 갈 때만 풀고, 맨 위로 돌아오면 다시 고정
+  const PHONE = matchMedia('(max-width: 640px)');
+  let away = false;
+  function lock(on){
+    on = on && PHONE.matches && Tabs.current() === 'recap';
+    document.documentElement.classList.toggle('rc-lock', on);
+    if (on){ away = false; window.scrollTo(0, 0); }
+  }
+  addEventListener('ebutuoy:tab', e => lock(e.detail === 'recap'));
+  PHONE.addEventListener?.('change', () => lock(true));
+  addEventListener('scroll', () => {
+    if (document.documentElement.classList.contains('rc-lock') || Tabs.current() !== 'recap') return;
+    if (scrollY > 200) away = true; else if (away && scrollY < 4) lock(true);
+  }, {passive: true});
+  requestAnimationFrame(() => lock(true));
   $('recapToc').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     document.body.classList.remove('open');
     if (Tabs.current() !== 'recap') Tabs.show('recap');
-    start(); go(+b.dataset.i); box.scrollIntoView({behavior: 'smooth', block: 'start'});
+    start(); go(+b.dataset.i); box.scrollIntoView({behavior: 'smooth', block: 'start'}); lock(true);
   });
   addEventListener('keydown', e => {
     if (Tabs.current() !== 'recap' || e.target.closest?.('input,select,textarea,[contenteditable]')) return;

@@ -60,7 +60,8 @@ const Viewer = (() => {
     const ov = $('vwCard'); ov.classList.remove('hidden'); void ov.offsetWidth; ov.classList.add('on');
     bar();
     try {
-      const [st] = await Promise.all([People.report(r.id), sleep(1300)]);
+      const [st, book] = await Promise.all([People.report(r.id), People.cards(r.id), sleep(1300)]);
+      window.__viewBook = book || {};   // 그 사람이 뽑아 둔 카드 (js/cardpack/deck.js가 읽기 전용으로 씀)
       if (!st?.A) throw new Error('보고서를 찾지 못했어요.');
       st.viewing = {id: r.id, label: label(r), src: r.src};
       st.A.profile = {age: r.age, gender: r.gender || '선택 안 함', mbti: r.mbti};
@@ -88,7 +89,7 @@ const Viewer = (() => {
     go(0);
   }
   function home(){
-    const me = mine();
+    const me = mine(); window.__viewBook = null;
     document.body.classList.remove('viewing'); delete document.documentElement.dataset.viewing;
     $('vwBar').classList.add('hidden');
     if (me) show(me);
@@ -137,6 +138,23 @@ const Viewer = (() => {
     if (e.key === 'ArrowLeft' && e.altKey) go(at - 1);
   });
   addEventListener('ebutuoy:render', () => compare(typeof STATE !== 'undefined' ? STATE : null));
+  // 내가 공유한 보고서라면, 카드팩에서 뽑은 카드도 올린다 (조금 모아서 2초 뒤에 한 번)
+  let cardT = 0, cardBook = null;
+  const sharedIdFor = S => S?.at ? store.get('sharedAt.' + S.at) : null;
+  function pushCards(book){
+    const S = typeof STATE !== 'undefined' ? STATE : null, id = sharedIdFor(S);
+    if (!id || S?.viewing || !book) return;
+    cardBook = book; clearTimeout(cardT);
+    cardT = setTimeout(() => People.saveCards(id, cardBook).catch(e => console.warn('카드 올리기 실패', e)), 2000);
+  }
+  addEventListener('ebutuoy:cardbook', e => pushCards(e.detail));
 
-  return {pack, open, home, compare, rememberShared(id){ const a = myIds(); a.push(id); store.set('sharedIds', JSON.stringify(a)); }};
+  return {pack, open, home, compare,
+    rememberShared(id, at){
+      const a = myIds(); a.push(id); store.set('sharedIds', JSON.stringify(a));
+      if (at){ store.set('sharedAt.' + at, id);
+        // 공유하기 전에 이미 뽑아 둔 카드가 있으면 같이 올림
+        try { const b = JSON.parse(localStorage.getItem('ebutuoy.cardpack') || 'null'); if (b?.got && Object.keys(b.got).length) pushCards(b); } catch {}
+      }
+    }};
 })();
