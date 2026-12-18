@@ -4,7 +4,7 @@
    ═════════════════════════════════════════════════════════════ */
 const Viz = (() => {
   let S = null;                       // 현재 결과 (STATE)
-  const C = {mine:'var(--series-1)', other:'var(--series-2)', pred:'var(--series-3)', accent:'var(--accent)', muted:'var(--text-3)'};
+  const C = {mine:'var(--accent)', other:'var(--series-1)', pred:'var(--text-3)', accent:'var(--accent)', muted:'var(--text-3)'};
 
   /* ───────── 공통 계산 ───────── */
   const shares = A => CAT_IDS.map(id => (A.catCount[id]||0) / (A.n||1));
@@ -25,9 +25,11 @@ const Viz = (() => {
     $('rSummary').textContent = A.summary;
     $('rTraits').innerHTML = (A.traits||[]).map(t=>`<li>${esc(t)}</li>`).join('');
     const zero = ids.filter(i=>!A.catCount[i]).length;
+    const topId = ids.slice().sort((a,b)=>share(b)-share(a))[0];
     $('rTiles').innerHTML = [
       [A.n,'개','분석한 영상','캡처에서 읽어낸 추천 영상 수'],
-      [A.diversity,'/100','다양성 점수','카테고리가 고르게 섞일수록 높음'],
+      // (예전 '다양성 점수'는 편향 지수와 같은 식의 반대값이라 빼고, 가장 많은 분야를 보여 준다)
+      [pct(share(topId)),'%',`가장 많은 분야`,`${esc(CATS[topId])} · ${A.catCount[topId]||0}개`],
       [pct(A.top3Share),'%','상위 3개 채널 비중','피드에서 세 채널이 차지한 몫'],
       [zero,'/15','사각지대','한 번도 안 나온 카테고리 수']
     ].map(t=>`<div class="tile"><div class="v">${t[0]}<small>${t[1]}</small></div><div class="l">${t[2]}</div><div class="d">${t[3]}</div></div>`).join('');
@@ -41,8 +43,8 @@ const Viz = (() => {
 
     if (A.trend){
       const tn = Object.values(A.trend).reduce((a,b)=>a+b,0)||1, ts = id => (A.trend[id]||0)/tn;
-      $('rCompareDesc').textContent = `${COUNTRY[A.mainCountry]||A.mainCountry} 인기 영상 ${tn}개의 카테고리 분포와 비교했습니다. 주황 막대만 길게 나온 곳이 남들은 보는데 나는 안 보는 영역입니다.`;
-      pairBars('rBars', 'rTable', ids.map(share), ids.map(ts), ['내 피드','인기 영상'], [C.mine, C.other]);
+      $('rCompareDesc').textContent = `${COUNTRY[A.mainCountry]||A.mainCountry} 인기 영상 ${tn}개와 비교 · 위쪽은 내가 더 많이, 아래쪽은 남들만 보는 분야`;
+      pairBars('rBars', 'rTable', ids.map(share), ids.map(ts), ['내 피드','인기 영상'], [C.mine, C.pred]);
       $('pCompare').classList.remove('hidden');
     } else $('pCompare').classList.add('hidden');
 
@@ -51,14 +53,34 @@ const Viz = (() => {
     $('rClosing').textContent = (A.politics?.detected && A.politics.note ? A.politics.note+' ' : '') + (A.plan?.closing||'');
     requestAnimationFrame(drawCloud);
   }
-  // 두 분포를 카테고리별 짝 막대로 (+ 표 보기)
+  // 두 분포를 카테고리별 '점 두 개 + 잇는 선'으로 (+ 표 보기)
+  // ● 채운 점 = 첫 번째(보통 나), ○ 빈 점 = 비교 대상. 선이 길수록 차이가 큼. 내가 더 많은 분야가 위, 적은 분야가 아래.
+  // 둘 다 0인 분야는 맨 아래 한 줄로 묶는다.
   function pairBars(boxId, tableId, a, b, names, colors){
-    const order = CAT_IDS.map((id,i)=>i).sort((i,j)=> (a[j]-a[i]) || (b[j]-b[i]));
-    const m = Math.max(...a, ...b, 0.01);
-    $(boxId).innerHTML = order.map(i => `<div class="row"><span class="name">${esc(CATS[CAT_IDS[i]])}</span><div class="pair">
-      <div class="bar" style="width:${a[i]/m*100}%;background:${colors[0]}" data-tip="${names[0]} · ${esc(CATS[CAT_IDS[i]])}: ${pct(a[i])}%"></div>
-      <div class="bar" style="width:${b[i]/m*100}%;background:${colors[1]}" data-tip="${names[1]} · ${esc(CATS[CAT_IDS[i]])}: ${pct(b[i])}%"></div></div></div>`).join('');
-    if (tableId) $(tableId).innerHTML = `<table><tr><th>카테고리</th><th>${names[0]}</th><th>${names[1]}</th></tr>${order.map(i=>`<tr><td>${esc(CATS[CAT_IDS[i]])}</td><td>${pct(a[i])}%</td><td>${pct(b[i])}%</td></tr>`).join('')}</table>`;
+    const idx = CAT_IDS.map((id,i)=>i);
+    const live = idx.filter(i => a[i] > 0 || b[i] > 0).sort((i,j) => (a[j]-b[j]) - (a[i]-b[i]) || a[j]-a[i]);
+    const zero = idx.filter(i => !(a[i] > 0 || b[i] > 0));
+    const top = Math.max(.1, Math.ceil(Math.max(...a, ...b) * 10) / 10);           // 축 끝: 10% 단위로 올림
+    const X = v => (v / top * 100).toFixed(2) + '%';
+    const ticks = d3.range(0, top + 1e-9, top > .5 ? .2 : .1);
+    const axis = `<div class="db-row db-axis"><span></span><div class="db-track">${ticks.map(t => `<i style="left:${X(t)}">${Math.round(t*100)}%</i>`).join('')}</div><span></span></div>`;
+    const grid = `background-image:${ticks.slice(1).map(t => `linear-gradient(90deg,transparent calc(${X(t)} - .5px),var(--line) calc(${X(t)} - .5px),var(--line) calc(${X(t)} + .5px),transparent calc(${X(t)} + .5px))`).join(',') || 'none'}`;
+    const row = i => {
+      const lo = Math.min(a[i], b[i]), hi = Math.max(a[i], b[i]), more = a[i] >= b[i], name = esc(CATS[CAT_IDS[i]]);
+      return `<div class="db-row" data-tip="${name} · ${names[0]} ${pct(a[i])}% · ${names[1]} ${pct(b[i])}%">
+        <span class="name">${name}</span>
+        <div class="db-track" style="${grid}">
+          <b class="db-line" style="left:${X(lo)};width:calc(${X(hi)} - ${X(lo)});background:${more ? colors[0] : 'var(--text-3)'}"></b>
+          <i class="db-b" style="left:${X(b[i])};border-color:${colors[1]}"></i>
+          <i class="db-a" style="left:${X(a[i])};background:${colors[0]}"></i>
+        </div>
+        <span class="db-val"><b style="color:${colors[0]}">${pct(a[i])}%</b><small>${pct(b[i])}%</small></span>
+      </div>`;
+    };
+    $(boxId).classList.add('db');
+    $(boxId).innerHTML = axis + live.map(row).join('') +
+      (zero.length ? `<p class="db-zero">둘 다 0%: ${zero.map(i => esc(CATS[CAT_IDS[i]])).join(' · ')}</p>` : '');
+    if (tableId) $(tableId).innerHTML = `<table><tr><th>카테고리</th><th>${names[0]}</th><th>${names[1]}</th></tr>${[...live, ...zero].map(i=>`<tr><td>${esc(CATS[CAT_IDS[i]])}</td><td>${pct(a[i])}%</td><td>${pct(b[i])}%</td></tr>`).join('')}</table>`;
   }
   function drawCloud(){
     const box = $('rCloud'), W = box.clientWidth, H = box.clientHeight; if(!W || !S) return;
@@ -175,7 +197,9 @@ const Viz = (() => {
       const fit = pts.map((p,i)=>i).filter(i => pts[i].kind==='persona' || pts[i].kind==='friend' || pts[i].kind==='people');
       const {proj, axes} = pca2(fit.map(i=>X[i]), X);
       const W = box.clientWidth, H = box.clientHeight, pad = 46;
-      const ext = k => { const e = d3.extent(fit, i=>proj[i][k]), m = (e[1]-e[0])*0.25 || 1; return [e[0]-m, e[1]+m]; };
+      // 화면 범위: 페르소나·사람들 + '나'까지는 지도 안에 들어오게 (인기 영상만 너무 멀면 가장자리에 표시)
+      const inView = [...fit, pts.length-1];
+      const ext = k => { const e = d3.extent(inView, i=>proj[i][k]), m = (e[1]-e[0])*0.12 || 1; return [e[0]-m, e[1]+m]; };
       const dx = ext(0), dy = ext(1);
       proj.forEach((q,i) => { const f = q[0]<dx[0]||q[0]>dx[1]||q[1]<dy[0]||q[1]>dy[1]; pts[i].far = f; q[0] = Math.max(dx[0], Math.min(dx[1], q[0])); q[1] = Math.max(dy[0], Math.min(dy[1], q[1])); });
       const xs = d3.scaleLinear().domain(dx).range([pad, W-pad]);
@@ -190,7 +214,7 @@ const Viz = (() => {
       svg.append('text').attr('class','axis').attr('x',W/2+8).attr('y',H-pad+24).text(`↓ ${ax(1,-1)} 쪽`);
       const meI = pts.length-1, hiI = pts.findIndex(p=>p.hi);
       if (hiI >= 0) svg.append('line').attr('x1',xs(proj[meI][0])).attr('y1',ys(proj[meI][1])).attr('x2',xs(proj[meI][0])).attr('y2',ys(proj[meI][1]))
-        .attr('stroke','var(--series-3)').attr('stroke-width',1.5).attr('stroke-dasharray','5 4')
+        .attr('stroke', ME_COLOR).attr('stroke-width',1.5).attr('stroke-dasharray','5 4')
         .transition().duration(700).attr('x2',xs(proj[hiI][0])).attr('y2',ys(proj[hiI][1]));
       const order = d => ({persona:0, people:1, trend:2, friend:3, me:4})[d.kind];
       const G = svg.append('g').selectAll('g').data(pts.map((p,i)=>({...p, x:xs(proj[i][0]), y:ys(proj[i][1])})).sort((p,q)=>order(p)-order(q))).join('g')
@@ -198,14 +222,40 @@ const Viz = (() => {
         .attr('data-tip', d => d.kind==='persona' ? `${d.name} 고정관념 피드 · 상위: ${top3(d.v)}` : d.kind==='people' ? `실제 피드 · ${d.name} · 상위: ${top3(d.v)}` : `${d.name} · 상위: ${top3(d.v)}`);
       G.append('circle').attr('r', 12).attr('fill','transparent');   // 마우스 영역을 넓게
       G.append('circle').attr('r', d => ({persona:5, people:4.5, trend:7, friend:6, me:9})[d.kind] + (d.hi?2:0))
-        .attr('fill', d => ({persona:'var(--text-3)', people:'var(--series-1)', trend:'var(--series-2)', friend:'var(--series-1)', me:'var(--accent)'})[d.kind])
+        .attr('fill', d => ({persona:'var(--text-3)', people:'var(--series-1)', trend:'var(--series-2)', friend:'var(--series-1)', me:ME_COLOR})[d.kind])
         .attr('fill-opacity', d => d.kind==='people' ? .75 : 1)
-        .attr('stroke', d => d.hi ? 'var(--series-3)' : 'var(--surface)').attr('stroke-width', d => d.hi?3:2);
+        .attr('stroke', d => d.hi ? ME_COLOR : 'var(--surface)').attr('stroke-width', d => d.hi?3:2);
       G.filter(d=>d.far).append('circle').attr('r', 15).attr('fill','none').attr('stroke','var(--text-3)').attr('stroke-dasharray','3 3');
       G.filter(d => d.kind !== 'people').append('text').attr('class','pt-label').attr('x', d=>d.far?18:10).attr('y', 4).text(d => d.name + (d.far?' (지도 밖, 아주 멀리)':''))
         .style('font-weight', d => d.kind==='me'||d.hi ? 700 : 400).style('fill', d => d.kind==='me' ? 'var(--text)' : null);
+      placeLabels(svg, G, W);
     }
   };
+  // 피드 지도의 '나' 색: 설명 문구('초록 점이 나')와 사이트의 '나' 색(유니버스 가운데 행성)에 맞춘 초록. 테마와 상관없이 고정
+  const ME_COLOR = 'var(--accent)';   // 색 규칙: 나 = 보라(강조색), 비교 대상 = 회색
+  // 점 라벨 겹침 피하기: 중요한 것(나 → 인기 영상 → 내 MBTI → 나머지)부터 오른쪽·왼쪽·위·아래 중 빈 자리에 놓는다
+  function placeLabels(svg, G, W){
+    const boxes = svg.selectAll('text.axis').nodes().map(n => n.getBBox());
+    G.each(d => boxes.push({x:d.x-6, y:d.y-6, width:12, height:12}));   // 점 자리
+    const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    const rank = d => d.kind==='me' ? 0 : d.kind==='trend' ? 1 : d.hi ? 2 : 3;
+    const items = [];
+    G.each(function(d){ const t = this.querySelector('text.pt-label'); if (t) items.push({d, t}); });
+    items.sort((a, b) => rank(a.d) - rank(b.d));
+    for (const {d, t} of items){
+      const w = t.getComputedTextLength(), h = 14, off = d.far ? 18 : 10;
+      const cands = [
+        {x:off, y:4, a:'start', bx:d.x+off},
+        {x:-off, y:4, a:'end', bx:d.x-off-w},
+        {x:0, y:-off-2, a:'middle', bx:d.x-w/2, dy:-off-14},
+        {x:0, y:off+12, a:'middle', bx:d.x-w/2, dy:off}
+      ].map(c => ({...c, box:{x:c.bx, y:d.y + (c.dy ?? -10), width:w, height:h}}));
+      const fits = c => c.box.x >= 2 && c.box.x + w <= W - 2;
+      const pick = cands.find(c => fits(c) && !boxes.some(b => hit(c.box, b))) || cands.find(fits) || cands[0];
+      d3.select(t).attr('x', pick.x).attr('y', pick.y).attr('text-anchor', pick.a);
+      boxes.push(pick.box);
+    }
+  }
   const top3 = v => v.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(([x,i])=>`${CATS[CAT_IDS[i]]} ${pct(x)}%`).join(', ');
   // 주성분 분석 2축 (공분산 행렬의 고유벡터를 거듭제곱법으로)
   function pca2(X, all){
@@ -263,7 +313,7 @@ const Viz = (() => {
       if (last) this.draw(last, S.restore[last]); else $('restoreOut').innerHTML = '';
     },
     async make(asp){
-      if (!asp){ $('restoreOut').innerHTML = '<p class="small">위에서 추구미를 고르거나 직접 써 주세요.</p>'; return; }
+      if (!asp){ $('restoreOut').innerHTML = '<p class="small">위에서 되고 싶은 모습을 고르거나 직접 써 주세요.</p>'; return; }
       $('btnAspi').disabled = true;
       $('restoreOut').innerHTML = `<p class="loading"><i></i>'${esc(asp)}'의 피드로 가는 길을 찾는 중…</p>`;
       try {
@@ -308,7 +358,7 @@ JSON만 출력:
             <h3>'${esc(asp)}'의 피드로 가는 7일</h3>
             <p class="desc">${esc(R.summary)}</p>
             <div class="daybar"><input type="range" id="dayR" min="0" max="7" step="1" value="0" aria-label="루틴 진행 일수"><output id="dayO">0일차</output></div>
-            <div class="legend"><span><i style="background:var(--accent)"></i>루틴을 따른 내 피드 (예상)</span><span><i style="border:1.5px solid var(--text-2)"></i>추구미 피드 목표</span></div>
+            <div class="legend"><span><i style="background:var(--accent)"></i>루틴을 따른 내 피드 (예상)</span><span><i style="border:1.5px solid var(--text-2)"></i>목표 피드</span></div>
             <div class="bars" id="restBars"></div>
             <ol class="routine" id="routine" style="margin-top:20px">${R.routine.map(d=>`<li data-d="${d.day}"><b>${d.day}일차 · ${esc(d.title)}</b>${esc(d.todo)}</li>`).join('')}</ol>
           </div>

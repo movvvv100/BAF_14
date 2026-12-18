@@ -42,40 +42,44 @@ const Explore = (() => {
     Universe.onExplore(newId); Iceberg.mark(); Article.mark();
     dispatchEvent(new Event('ebutuoy:explore'));
   }
-  // 보통 사람(지금 한국 인기 영상, +1 스무딩) 대비 내 비중의 배수 — 유니버스 거리와 표지 제목이 같이 씀
+  // 평균(지금 한국 인기 영상, +1 스무딩) 대비 내 비중의 배수 — 유니버스 거리와 표지 제목이 같이 씀
+  // zero(id): 인기 영상에 그 분야가 0개 → 배수가 +1 보정값에서 나오므로 숫자로 말하지 않는다
   function baseOf(A){
     const tr = A.trend, tn = tr ? Object.values(tr).reduce((a,b)=>a+b,0) : 0, K = CAT_IDS.length;
-    return {fn: id => tr ? ((tr[id]||0) + 1) / (tn + K) : 1/K, name: tr ? '지금 한국 인기 영상' : '모든 카테고리를 고르게 볼 때'};
+    return {fn: id => tr ? ((tr[id]||0) + 1) / (tn + K) : 1/K, zero: id => !!tr && !tr[id], name: tr ? '지금 한국 인기 영상' : '모든 카테고리를 고르게 볼 때'};
   }
 
   /* ───────── 탐사 기록(기사) 모드: 표지 · 진행 막대 · 마무리 ───────── */
   const Article = {
     render(){
       const A = S.A, n = A.n || 1, B = baseOf(A);
-      const rows = CAT_IDS.map(id => { const s = (A.catCount[id]||0)/n; return {id, s, k: s / B.fn(id)}; });
-      const big = rows.filter(r => r.s >= .05).sort((a,b) => b.k - a.k)[0] || [...rows].sort((a,b) => b.s - a.s)[0];
+      // 화면에 보이는 장만 (다른 사람 보고서를 볼 때만 나오는 '나와 비교' 장은 숨겨져 있으면 뺀다)
+      const secs = [...document.querySelectorAll('#article .sec')].filter(sec => sec.id !== 's-compare' || S.viewing);
+      const rows = CAT_IDS.map(id => { const s = (A.catCount[id]||0)/n; return {id, s, k: s / B.fn(id), zero: B.zero(id)}; });
       const top = [...rows].sort((a,b) => b.s - a.s)[0];
+      // 배수는 평균에도 있는 분야끼리만 비교 (평균에 0개인 분야는 배수가 보정값이라 제외)
+      const big = rows.filter(r => r.s >= .05 && !r.zero).sort((a,b) => b.k - a.k)[0] || top;
       this.blind = rows.filter(r => !r.s).map(r => CATS[r.id]);
       const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
-      const title = big.k >= 1.3
+      const title = big.k >= 1.3 && !big.zero
         ? `당신의 알고리즘은<br>${esc(CATS[big.id])} 쪽으로 ${big.k.toFixed(1)}배 기울어 있습니다`
         : `당신의 피드 ${pct(top.s)}%는<br>${esc(CATS[top.id])}입니다`;
       this.big = big;
       $('artCover').innerHTML = `
-        <div class="kick">EXPEDITION LOG · ${date} · 영상 ${A.n}개 분석</div>
+        <div class="kick">탐사 기록 · ${date} · 영상 ${A.n}개 분석</div>
         <h1>${title}</h1>
-        <p class="dek">홈 피드 영상 ${A.n}개를 읽고 ${B.name}과 비교했습니다. 아래 일곱 장에서 알고리즘이 보여 준 세계와, 보여 주지 않은 세계를 차례로 탐사합니다.</p>
+        <p class="dek">홈 피드 영상 ${A.n}개를 읽고 ${B.name}과 비교했습니다. </p>
         <div class="art-stats">
-          <div><small>BIAS INDEX</small><b id="artBias"></b><span id="artBiasSub"></span></div>
-          <div><small>가장 치우친 것</small><b>${esc(CATS[big.id])} ×${big.k.toFixed(1)}</b><span>${big.k >= 1 ? `보통 사람보다 ${big.k.toFixed(1)}배 더 봄` : '보통 사람과 비슷하게 봄'}</span></div>
+          <div><small>편향 지수</small><b id="artBias"></b><span id="artBiasSub"></span></div>
+          ${big.zero ? `<div><small>가장 많은 분야</small><b>${esc(CATS[top.id])} ${pct(top.s)}%</b><span>내 피드 ${A.n}개 중 ${A.catCount[top.id]}개</span></div>`
+            : `<div><small>평균보다 가장 많이 보는 것</small><b>${esc(CATS[big.id])}</b><span>${big.k >= 1 ? `${esc(B.name)}보다 ${big.k.toFixed(1)}배 더 봄` : `${esc(B.name)}과 비슷하게 봄`}</span></div>`}
           <div><small>사각지대</small><b>${this.blind.length}개</b><span>${this.blind.length ? esc(this.blind.slice(0,3).join(' · ')) + (this.blind.length > 3 ? ` 외 ${this.blind.length - 3}개` : '') : '모든 카테고리가 한 번은 나옴'}</span></div>
         </div>`;
       // 진행 막대: 기사 안 챕터들
-      const secs = [...document.querySelectorAll('#article .sec')];
-      const sub = {'s-universe':'내 피드의 태양계','s-voyage':'나 행성에서 올려다보기','s-iceberg':'알고리즘 아래로 잠수','s-atlas':'수천 개 영상 속 내 자리','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'7일 추구미 경로'};
-      $('artRail').innerHTML = `<div class="rail-g"><small>BIAS INDEX</small><b id="railBias"></b><em id="railDelta"></em><div class="bar"><i id="railBar"></i></div></div>
+      const sub = {'s-universe':'내 피드의 태양계','s-voyage':'나 행성에서 올려다보기','s-iceberg':'알고리즘 아래로 잠수','s-atlas':'수천 개 영상 속 내 자리','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'목표 피드까지 7일'};
+      $('artRail').innerHTML = `<div class="rail-g"><small>편향 지수</small><b id="railBias"></b><em id="railDelta"></em><div class="bar"><i id="railBar"></i></div></div>
         <ol class="rail-ch">${secs.map((sec, i) => `<li><a href="#${sec.id}" data-id="${sec.id}"><i></i><span>${String(i+1).padStart(2,'0')} ${esc((sec.querySelector('.eyebrow')?.textContent || '').split('·').pop().trim())}<small>${sub[sec.id] || ''}</small></span></a></li>`).join('')}</ol>`;
-      $('artEnd').innerHTML = `<div class="kick">END OF LOG</div><p>탐사를 마쳤습니다. 지금 편향 지수 <b id="endBias"></b></p>
+      $('artEnd').innerHTML = `<div class="kick">탐사 끝</div><p>탐사를 마쳤습니다. 지금 편향 지수 <b id="endBias"></b></p>
         <a href="#article">↑ 표지로 돌아가기</a><a class="pri" href="#s-others">친구에게 내 코드 보내기</a>`;
       this.mark(); this.onScroll();
     },
@@ -131,7 +135,7 @@ const Explore = (() => {
   };
 
   /* ───────── 행성 그림 (카테고리마다 고정, 크기만 바뀜) ───────── */
-  const NEON = {1:'#ff4d5e',2:'#c3cfe2',10:'#ff3d9a',15:'#ffa94d',17:'#3dffa8',19:'#3de0ff',20:'#a66bff',22:'#ffe36e',23:'#ff6f4d',24:'#ff7af0',25:'#4d8dff',26:'#ffb3e6',27:'#b5ff4d',28:'#6b7bff',29:'#ffcf8a'};
+  const NEON = CAT_NEON;   // 카테고리 색은 js/data.js 한 곳에서
   const PLANET = id => `assets/planets/p${id}.webp`;   // 그림 한 장 = 몸통 지름의 1.5배 (고리 포함)
 
   /* ───────── 4. 알고리즘 유니버스 ───────── */
@@ -220,7 +224,7 @@ const Explore = (() => {
       [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(([x,y,sx,sy]) => cg.append('path').attr('d', `M${x} ${y+sy*br} V${y} H${x+sx*br}`));
 
       const sys = svg.append('g').attr('transform', `translate(${cx},${cy})`);
-      this.g = sys.append('g');
+      this.angle = this.angle || 0; this.g = sys.append('g').attr('transform', `rotate(${this.angle})`);   // 다시 그릴 때도 공전 각도를 이어받아야 한 줄 배치가 뒤집히지 않음
       $('uniLegend')?.remove();
       const A = S.A, n = A.n || 1, share = id => (A.catCount[id]||0)/n;
       const mx = Math.max(...CAT_IDS.map(share), .01);
@@ -235,7 +239,7 @@ const Explore = (() => {
       const planets = CAT_IDS.map(id => {
         const s = share(id), mine = s > 0, k = s / base(id);
         const r = mine ? rOf(Math.log2(k)) : Rout;
-        return {id, s, mine, k, a: ang(id), r, size: mine ? 12 + Math.min(R*.075, 28)*Math.sqrt(s/mx) : 12};
+        return {id, s, mine, k, zero: BS.zero(id), a: ang(id), r, size: mine ? 12 + Math.min(R*.075, 28)*Math.sqrt(s/mx) : 12};
       });
       // 겹치는 행성은 각도를 조금씩 벌린다 (거리는 그대로)
       for (let it = 0; it < 160; it++){
@@ -290,20 +294,46 @@ const Explore = (() => {
       const pg = this.g.append('g').selectAll('g').data(planets).join('g')
         .attr('class','planet').attr('transform', p => `translate(${p.r*Math.cos(p.a)},${p.r*Math.sin(p.a)})`)
         .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}%` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`);
+      // 빛: 행성마다 제 색의 빛무리(뒤) + '나'(가운데 항성) 쪽에서 빛을 받는 낮·밤 음영(앞)
+      // 음영은 회전하는 궤도 그룹 안에 두어, 공전해도 늘 '나' 쪽이 밝다
+      planets.filter(p => p.mine).forEach(p => {
+        const h = defs.append('radialGradient').attr('id', `halo${p.id}`);
+        h.append('stop').attr('offset', '0%').attr('stop-color', NEON[p.id]).attr('stop-opacity', .55);
+        h.append('stop').attr('offset', '45%').attr('stop-color', NEON[p.id]).attr('stop-opacity', .18);
+        h.append('stop').attr('offset', '100%').attr('stop-color', NEON[p.id]).attr('stop-opacity', 0);
+        const ux = -Math.cos(p.a), uy = -Math.sin(p.a);   // 행성 → 나 방향
+        const sh = defs.append('radialGradient').attr('id', `shade${p.id}`)
+          .attr('cx', .5 + ux*.18).attr('cy', .5 + uy*.18).attr('fx', .5 + ux*.32).attr('fy', .5 + uy*.32).attr('r', .72);
+        sh.append('stop').attr('offset', '0%').attr('stop-color', '#fff').attr('stop-opacity', .22);
+        sh.append('stop').attr('offset', '38%').attr('stop-color', '#fff').attr('stop-opacity', 0);
+        sh.append('stop').attr('offset', '55%').attr('stop-color', '#020512').attr('stop-opacity', .1);
+        sh.append('stop').attr('offset', '100%').attr('stop-color', '#020512').attr('stop-opacity', .88);
+      });
+      pg.filter(p => p.mine).append('circle').attr('class','halo').attr('r', p => p.size*2.6).attr('fill', p => `url(#halo${p.id})`).style('mix-blend-mode','screen');
       const pin = pg.append('g').attr('class','pin');
       pin.append('circle').attr('class','ring').attr('r', p => p.size + 4).attr('fill','none')
         .attr('stroke','rgba(255,255,255,.4)').attr('stroke-dasharray','3 4');
       pin.append('image').attr('class','pimg').attr('href', p => PLANET(p.id))
         .attr('x', p => -p.size*1.5).attr('y', p => -p.size*1.5).attr('width', p => p.size*3).attr('height', p => p.size*3);
+      pin.select('image').style('filter', p => p.mine ? `drop-shadow(0 0 ${Math.round(p.size*.35)}px ${NEON[p.id]}aa)` : null);
+      // 음영과 대기 테두리는 pin(글자를 세우려고 반대로 도는 그룹) 밖에 둔다
+      const lit = pg.filter(p => p.mine).append('g').attr('class','lit').style('pointer-events','none');
+      lit.append('circle').attr('r', p => p.size*.98).attr('fill', p => `url(#shade${p.id})`);
+      lit.append('circle').attr('r', p => p.size*1.02).attr('fill','none').attr('stroke', p => NEON[p.id]).attr('stroke-opacity', .55).attr('stroke-width', 1.2).attr('filter','url(#glow)');
+      pin.raise();   // 글자는 음영 위에
       pg.select('.pin').attr('transform', `rotate(${-this.angle})`);
       const ll = pin.append('text').attr('class','llabel').attr('text-anchor','middle').attr('y', p => p.size*1.25 + 15);
       ll.append('tspan').attr('x', 0).text(p => CATS[p.id]);
-      ll.append('tspan').attr('class','llp').attr('x', 0).attr('dy', 15).style('fill', p => p.mine ? NEON[p.id] : null).text(p => p.mine ? `${(p.s*100).toFixed(1)}%` : '사각지대');
+      ll.append('tspan').attr('class','llp').attr('x', 0).attr('dy', 15).style('fill', p => p.mine ? NEON[p.id] : null).text(p => p.mine ? `${pct(p.s)}%` : '사각지대');
       pin.append('text').attr('class','plabel').attr('x', p => p.size*1.08 + 6).attr('y', 4)
         .style('fill', p => p.mine ? NEON[p.id] : null)
-        .text(p => p.mine ? `${CATS[p.id]} ${(p.s*100).toFixed(1)}%` : CATS[p.id]);
+        .text(p => p.mine ? `${CATS[p.id]} ${pct(p.s)}%` : CATS[p.id]);
       // 중심: 나
       this.meG = sys.append('g'); const meG = this.meG;
+      // '나' = 가운데 항성: 넓게 번지는 빛 (행성 음영의 광원)
+      const sg = defs.append('radialGradient').attr('id','starGlow');
+      [[0,'#ffffff',.7],[.16,'#bff6ff',.45],[.4,'#3de0ff',.16],[1,'#3de0ff',0]].forEach(([o,c,a]) => sg.append('stop').attr('offset', o*100+'%').attr('stop-color', c).attr('stop-opacity', a));
+      meG.append('circle').attr('class','starglow').attr('r', me*4.2).attr('fill','url(#starGlow)').style('mix-blend-mode','screen');
       meG.append('circle').attr('r', me*.9).attr('fill','#3de0ff').attr('opacity',.18).attr('filter','url(#glow)');
       meG.append('image').attr('href','assets/me.webp').attr('x',-me*1.6).attr('y',-me*1.6).attr('width',me*3.2).attr('height',me*3.2);
       meG.append('circle').attr('r', me*.62).attr('fill','rgba(4,10,24,.35)').attr('stroke','#bff6ff').attr('stroke-opacity',.7);
@@ -370,8 +400,17 @@ const Explore = (() => {
         const run = Math.max(1, rr.height - box.offsetHeight);
         p = Math.max(0, Math.min(1, (top - rr.top) / (run * .82)));
       }
-      if (!force && Math.abs(p - (this.p ?? -1)) < .001) return;
-      this.setProgress(p);
+      // 스크롤 값으로 바로 점프하지 않고 목표값을 따라가게 해서, 휠이 툭툭 끊겨도 행성은 부드럽게 움직인다
+      this.tp = p;
+      if (force || this.reduced || this.p == null){ cancelAnimationFrame(this.raf); this.raf = 0; this.setProgress(p); return; }
+      if (this.raf) return;
+      const step = () => {
+        const d = this.tp - this.p;
+        if (Math.abs(d) < .0015){ this.raf = 0; this.setProgress(this.tp); return; }
+        this.setProgress(this.p + d * .12);
+        this.raf = requestAnimationFrame(step);
+      };
+      this.raf = requestAnimationFrame(step);
     },
     setProgress(p){
       this.p = p;
@@ -387,6 +426,7 @@ const Explore = (() => {
         const g = d3.select(this).attr('transform', `translate(${gx.toFixed(1)},${gy.toFixed(1)}) scale(${k.toFixed(3)})`);
         g.select('.llabel').style('opacity', 1 - clamp(t/.35));
         g.select('.plabel').style('opacity', clamp((t - .7)/.3));
+        g.select('.lit').style('opacity', t);   // 한 줄로 늘어선 동안엔 음영 없이, 궤도에 자리 잡으며 '나' 쪽 빛을 받는다
       });
       const f = (a, b) => clamp((p - a)/(b - a));
       this.orbits.selectAll('circle').attr('stroke-dasharray', q => { const L = 2*Math.PI*q.r, v = f(.35, .85); return v >= 1 ? null : `${L*v} ${L}`; });
@@ -410,7 +450,7 @@ const Explore = (() => {
         const g = d3.select(this); g.selectAll('*').remove();
         if (!done.has(d.v.id)) return;
         const t = d.v.title.length > 18 ? d.v.title.slice(0,18) + '…' : d.v.title;
-        g.append('text').attr('class','slab-k').attr('x', 9).attr('y', -4).text('★ EXPLORED');
+        g.append('text').attr('class','slab-k').attr('x', 9).attr('y', -4).text('★ 탐험함');
         g.append('text').attr('class','slab-t').attr('x', 9).attr('y', 11).text(t);
       });
       this.links.selectAll('line').data(this.stars.filter(d => done.has(d.v.id)), d => d.v.id).join('line')
@@ -418,15 +458,15 @@ const Explore = (() => {
         .attr('stroke', '#5fd8ff').attr('stroke-width', 1.6).attr('stroke-dasharray', '6 5').attr('stroke-opacity', .9);
       // 사각지대 행성은 꺼져 있다가, 그 카테고리 영상을 보면 켜진다
       this.g.selectAll('g.planet').attr('class', p => 'planet ' + (p.mine ? 'mine' : doneCat.has(p.id) ? 'opened' : 'off'))
-        .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}% · 평균의 ${p.k >= 1 ? p.k.toFixed(1) + '배' : '1/' + (1/p.k).toFixed(1)}` : doneCat.has(p.id) ? `${CATS[p.id]} · 새로 탐험한 카테고리` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`)
+        .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}% · ${p.zero ? '평균(인기 영상)엔 없는 분야' : '평균의 ' + (p.k >= 1 ? p.k.toFixed(1) + '배' : '1/' + (1/p.k).toFixed(1))}` : doneCat.has(p.id) ? `${CATS[p.id]} · 새로 탐험한 카테고리` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`)
         .select('text.plabel').style('fill', p => p.mine || doneCat.has(p.id) ? NEON[p.id] : null)
-        .text(p => p.mine ? `${CATS[p.id]} ${(p.s*100).toFixed(1)}%` : doneCat.has(p.id) ? `${CATS[p.id]} · 개척` : CATS[p.id]);
+        .text(p => p.mine ? `${CATS[p.id]} ${pct(p.s)}%` : doneCat.has(p.id) ? `${CATS[p.id]} · 개척` : CATS[p.id]);
       const blind = this.planets.filter(p => !p.mine), opened = blind.filter(p => doneCat.has(p.id)).length;
       const ratio = this.stars.length ? done.size / this.stars.length : 0;
-      $('uniHud').innerHTML = `<div class="u-eye">PLANETARIUM BLUEPRINT · 알고리즘 천체 투영도</div>
-        <div class="u-stat">FEED n=${S.A.n} · EXPLORED ${done.size}/${this.stars.length} · BLIND SECTORS ${blind.length - opened}/${blind.length}</div>
+      $('uniHud').innerHTML = `<div class="u-eye">알고리즘 천체 투영도</div>
+        <div class="u-stat">피드 영상 ${S.A.n}개 · 탐험 ${done.size}/${this.stars.length} · 사각지대 ${blind.length - opened}/${blind.length} 남음</div>
         <div class="u-bar"><i style="width:${Math.max(2, ratio*100).toFixed(1)}%"></i></div>`;
-      if (!$('uniLegend')) $('uniBox').insertAdjacentHTML('beforeend', `<div class="uni-legend" id="uniLegend"><b>범례 <span>LEGEND</span></b>
+      if (!$('uniLegend')) $('uniBox').insertAdjacentHTML('beforeend', `<div class="uni-legend" id="uniLegend"><b>범례</b>
         <div><i class="lg-solid"></i>실선 궤도 · 내 카테고리</div><div><i class="lg-dash"></i>점선 행성 · 사각지대</div>
         <div><i class="lg-dot"></i>하늘색 별 · 탐험한 영상</div><div><i class="lg-line"></i>크기 = 내 피드 비중</div><div><i class="lg-ref"></i>거리 = 평균보다 몇 배 더 보나</div><div class="lg-sub">4배 이상 → 나에게 딱 붙음 · 1/4 이하 → 바깥</div>
         <small>평균 = ${this.baseName} · 마우스를 올리면 공전이 멈춥니다</small></div>`);
@@ -446,15 +486,15 @@ const Explore = (() => {
   /* ───────── 알고리즘 빙산: 스크롤로 잠수하는 음파 단면도 ───────── */
   const LAYERS = [
     {kind:'same',    depth:50,   name:'같은 관심사', zone:'얕은 바다',
-     desc:'아직 햇빛이 드는 얕은 곳. 내가 좋아하는 주제 안에 있지만, 알고리즘이 굳이 보여 주지 않던 채널과 영상입니다. 취향은 그대로 두고 시야만 조금 넓혀 보세요.'},
+     desc:'좋아하는 주제 안, 알고리즘이 안 보여 준 채널.'},
     {kind:'other',   depth:300,  name:'다른 관점',   zone:'박광층',
-     desc:'같은 세상을 다른 사람의 눈으로 보는 깊이. 나와 나이·직업·사는 곳이 다른 사람들의 일상과 생각입니다. 내 피드는 나와 비슷한 사람들의 이야기로 채워져 있었어요.'},
+     desc:'나이·직업·사는 곳이 다른 사람들의 눈으로 본 세상.'},
     {kind:'cat',     depth:1500, name:'사각지대',    zone:'빛이 끊기는 곳',
-     desc:'빛이 거의 닿지 않는 곳. 내 피드에 한 번도 나온 적 없는 카테고리입니다. 알고리즘에게 이 분야의 나는 ‘관심 없음’으로 기록돼 있어서, 여기서 영상을 열면 위 유니버스의 꺼진 행성이 켜집니다.'},
+     desc:'내 피드에 한 번도 안 나온 분야. 열면 유니버스의 꺼진 행성이 켜져요.'},
     {kind:'foreign', depth:4000, name:'해외',        zone:'심해',
-     desc:'언어의 벽 너머. 지금 다른 나라 사람들이 실제로 많이 보고 있는 영상입니다. 한국어로 쓰는 내 피드에서는 거의 떠오르지 않아요.'},
+     desc:'지금 다른 나라에서 많이 보는 영상.'},
     {kind:'rookie',  depth:8000, name:'심해',        zone:'초심해대',
-     desc:'가장 깊은 곳. 조회수가 거의 없는, 아직 아무에게도 발견되지 않은 영상입니다. 추천 알고리즘은 많이 본 영상을 더 밀어 주기 때문에 여기까지는 절대 내려오지 않습니다.'}
+     desc:'조회수가 거의 없어 추천이 절대 닿지 않는 영상.'}
   ];
   // 빙산 그림 안의 위치 (그림 높이·너비에 대한 비율): 수면 .286, 층마다 [높이, 얼음 왼쪽 끝, 오른쪽 끝]
   const BERG = {water:.286, rows:[[.36,.211,.773],[.50,.248,.756],[.64,.289,.68],[.78,.37,.634],[.90,.454,.558]]};
@@ -464,6 +504,7 @@ const Explore = (() => {
     render(){
       const A = S.A, vids = allVideos(), oc = $('ocean');
       const top = CAT_IDS.map(id => [id, A.catCount[id]||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      const seenCats = CAT_IDS.filter(id => A.catCount[id]).length;
       const lists = LAYERS.map(L => vids.filter(v => v.kind === L.kind).slice(0, 6));
       const fmt = d => d.toLocaleString() + 'm';
       oc.innerHTML = `
@@ -474,8 +515,8 @@ const Explore = (() => {
             <div class="bs-berg"><img src="assets/iceberg.webp" alt="" draggable="false"><div class="bs-pings"></div></div>
           </div>
           <div class="dive-hud">
-            <div><span>DEPTH</span><b id="bsDepth">0m</b><small id="bsZone">수면</small></div>
-            <div><span>BIAS PRESSURE</span><b id="bsBias"></b><small id="bsBias0"></small></div>
+            <div><span>수심</span><b id="bsDepth">0m</b><small id="bsZone">수면</small></div>
+            <div><span>편향 지수</span><b id="bsBias"></b><small id="bsBias0"></small></div>
           </div>
           <div class="dive-ruler"><i id="bsMark"></i>
             <em style="top:${BERG.water*100}%">0m</em>
@@ -484,16 +525,16 @@ const Explore = (() => {
         </div>
         <div class="dive-steps">
           <section class="dstep intro"><div class="dcard">
-            <div class="dk">SONAR CROSS-SECTION · 0m · 수면</div>
-            <h3>물 위에 보이는 건 10%뿐</h3>
-            <p>빙산은 대부분이 물 아래에 잠겨 있습니다. 유튜브도 마찬가지예요. 알고리즘은 내가 이미 좋아하는 것만 골라 수면 위로 띄워 줍니다. 지금 내 피드 영상 ${A.n}개는 이 카테고리들로 채워져 있어요.</p>
+            <div class="dk">수면 · 0m</div>
+            <h3>물 위에 보이는 건 15개 분야 중 ${seenCats}개뿐</h3>
+            <p>알고리즘은 내가 이미 좋아하는 것만 수면 위로 띄웁니다.</p>
             <div class="bs-tip">${top.map(([id,c])=>`<b style="--c:${NEON[id]}">${esc(CATS[id])} ${pct(c/A.n)}%</b>`).join('')}</div>
-            <p class="hint">↓ 스크롤을 내리면 잠수를 시작합니다. 층마다 알고리즘이 데려가지 않던 영상이 기다리고 있어요.</p>
+            <p class="hint">↓ 스크롤해서 잠수하기</p>
           </div></section>
           ${LAYERS.map((L,li) => {
             const list = lists[li];
             return `<section class="dstep layer" data-li="${li}" data-depth="${L.depth}"><div class="dcard" style="--c:${['#7ee8ff','#ff9ad9','#c9a8ff','#ffc07a','#3dffa8'][li]}">
-              <div class="dk">PING 0${li+1} · ${fmt(L.depth)} · ${L.zone}</div>
+              <div class="dk">${li+1}층 · ${fmt(L.depth)} · ${L.zone}</div>
               <h3>${L.name}</h3>
               <p>${L.desc}</p>
               <div class="cards">${list.length ? list.map((v,i) => `
@@ -507,7 +548,7 @@ const Explore = (() => {
             </div></section>`;
           }).join('')}
           <section class="dstep bed"><div class="dcard">
-            <div class="dk">SEABED · 해저 도착</div>
+            <div class="dk">해저 도착</div>
             <h3>여기까지 내려온 당신의 편향 지수 <b id="bedBias"></b></h3>
             <p>영상을 하나 열어 볼 때마다 지수가 내려가고, 탐험한 영상은 빙산 위에서 초록빛으로 빛납니다. 수면 위의 세계만 보던 알고리즘에게 이 깊이를 알려 주세요.</p>
             <button type="button" class="up" id="btnSurface">↑ 다시 수면으로</button>
@@ -584,7 +625,9 @@ const Explore = (() => {
       const i0 = Math.floor(f), i1 = Math.min(i0 + 1, FOCUS.length - 1), t = f - i0;
       const ease = t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2;          // 층 사이를 부드럽게
       const focus = FOCUS[i0] + (FOCUS[i1] - FOCUS[i0]) * ease;
-      const depth = Math.round((DEPTHS[i0] + (DEPTHS[i1] - DEPTHS[i0]) * t) / 10) * 10;
+      // 카드가 화면 가운데 근처면 그 층의 깊이를 그대로 보여 준다 (카드 숫자와 계기판이 같게)
+      const act0 = Math.round(f), near = Math.abs(f - act0) < .3;
+      const depth = near ? DEPTHS[act0] : Math.round((DEPTHS[i0] + (DEPTHS[i1] - DEPTHS[i0]) * ease) / 10) * 10;
       const ty = Math.max(this.Hs - this.Hw, Math.min(0, this.Hs*this.anchor - focus*this.Hi));
       world.style.transform = `translate3d(0,${ty.toFixed(1)}px,0)`;
       const act = Math.round(f);

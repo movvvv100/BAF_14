@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ebuTuoY — 내가 보지 못하는 유튜브</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="cardpack.css">
 </head>
@@ -46,7 +46,7 @@
     <button class="nav" id="navMirror"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>분석과 반전 다시 보기</button>
     <a class="nav" href="#s-report" data-sec="s-report"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg>리포트 상세</a>
     <a class="nav" href="#s-others" data-sec="s-others"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="8" r="2"/><circle cx="15" cy="16" r="2.5"/><path d="M2 21c1-3 3-5 6-5s5 2 6 5"/></svg>다른 사람들</a>
-    <a class="nav" href="#s-restore" data-sec="s-restore"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>복원 (추구미)</a>
+    <a class="nav" href="#s-restore" data-sec="s-restore"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>피드 바꾸기</a>
     <hr>
     <div class="navh">ebuTuoY 더보기</div>
     <button class="nav" id="btnNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>새로 분석</button>
@@ -89,7 +89,7 @@
 
   <section class="hidden" id="viewResult">
     <!-- 3. 반대 피드 -->
-    <div class="anchor" id="s-feed">
+    <div class="anchor" id="s-feed" data-hint="아래로 내리면 내 알고리즘 탐사 기록이 이어져요">
       <div class="chips" id="chips"></div>
       <div class="grid" id="grid"></div>
     </div>
@@ -102,35 +102,35 @@
 
     <!-- 4. 알고리즘 유니버스 -->
     <div class="sec anchor" id="s-universe">
-      <span class="eyebrow">CHAPTER 01 · 알고리즘 유니버스</span>
+      <span class="eyebrow">01장 · 알고리즘 유니버스</span>
       <h2>당신의 알고리즘은 작은 태양계입니다</h2>
-      <p class="lead">가운데 밝은 행성은 내가 늘 보는 카테고리입니다. <b>크기</b>는 내 피드에서의 비중, <b>거리</b>는 보통 사람(지금 한국 인기 영상)보다 몇 배 더 보는지입니다. 평균보다 많이 볼수록 나에게 끌려와 있고, 금색 점선 고리가 ‘평균만큼’입니다. 바깥의 흐린 점선 행성은 한 번도 가 보지 않은 카테고리, 심우주의 작은 별 하나하나는 반대 영상입니다. <b>별을 누르면 그 영상이 열리고, 나에게서 그 별까지 빛의 길이 이어집니다.</b> 먼저 내 피드의 비중 순위를 보고, 아래로 내려 행성들을 우주에 배치해 보세요.</p>
-      <div class="uni-scroll" id="uniScroll"><div class="universe" id="uniBox"><svg id="uniSvg" role="img" aria-label="알고리즘 유니버스"></svg><div class="uni-hud" id="uniHud"></div></div></div>
+      <p class="lead">행성 크기 = 내 피드 속 비중, <b>나에게 가까울수록</b> 평균보다 많이 보는 분야. 별을 누르면 반대 영상이 열립니다.</p>
+      <div class="uni-scroll" id="uniScroll" data-hint="스크롤하면 행성이 각자의 궤도로 흩어져요"><div class="universe" id="uniBox"><svg id="uniSvg" role="img" aria-label="알고리즘 유니버스"></svg><div class="uni-hud" id="uniHud"></div></div></div>
     </div>
 
     <!-- 나의 시점: 3D 몰입 체험 -->
     <div class="sec anchor" id="s-voyage">
-      <span class="eyebrow">CHAPTER 02 · 나의 시점</span>
+      <span class="eyebrow">02장 · 나의 시점</span>
       <h2>이번엔 '나' 행성 위에 서서 올려다봅니다</h2>
-      <p class="lead">위의 태양계 한가운데로 내려가, 내 주위를 도는 알고리즘 행성들을 직접 둘러봅니다. 가까이 크게 떠 있을수록 내가 보통 사람보다 훨씬 많이 보는 카테고리예요. 화면을 끌어 둘러보고, <kbd>Enter</kbd>를 누르면 '나' 행성 안으로 들어갑니다. 소리가 함께 나와요.</p>
+      <p class="lead">가까이 떠 있을수록 평균보다 훨씬 많이 보는 분야. 끌어서 둘러보세요.</p>
       <div class="voyage" id="voyage"><div class="vg-stage" id="vgStage"><div class="vg-fallback">이 브라우저에서는 3D 체험을 지원하지 않아요. 아래 빙산 단면도로 이어서 보세요.</div></div></div>
     </div>
 
     <!-- 알고리즘 빙산 -->
     <div class="sec anchor" id="s-iceberg">
-      <span class="eyebrow">CHAPTER 03 · 알고리즘 빙산</span>
+      <span class="eyebrow">03장 · 알고리즘 빙산</span>
       <h2>당신이 보는 유튜브는 빙산의 일각입니다</h2>
-      <p class="lead">수면 위는 내 알고리즘이 매일 띄워주는 좁은 세계입니다. 스크롤을 내려 잠수해 보세요. 깊이 내려갈수록 내 알고리즘이 절대 데려가지 않던 영상들이 심해 생물처럼 나타납니다.</p>
+      <p class="lead">내려갈수록 알고리즘이 한 번도 보여 주지 않던 영상이 나옵니다.</p>
       <div class="ocean" id="ocean"></div>
     </div>
 
     <div class="sec anchor" id="s-atlas">
-      <span class="eyebrow">CHAPTER 04 · 콘텐츠 지도</span>
+      <span class="eyebrow">04장 · 콘텐츠 지도</span>
       <h2>수천 개 영상 속, 내 피드가 있는 자리</h2>
-      <p class="lead">10개국 YouTube 인기 영상을 문장 임베딩(bge-m3)으로 의미 공간에 펼치고 3차원으로 줄였습니다. 비슷한 내용의 영상끼리 가까이 모여 있어요. 점 하나가 영상 하나, 색은 카테고리입니다. <b>금색 점</b>이 내 피드, <b>하늘색 점</b>이 반대 피드이고, 내 피드 영상마다 씌운 금색 구가 '필터 버블'이에요. 그 안에 드는 영상이 알고리즘이 나에게 보여 줄 법한 범위입니다. 드래그해서 돌려 보고, 점을 누르면 그 영상이 열립니다.</p>
+      <p class="lead">점 하나 = 영상 하나, 내용이 비슷할수록 가까이. <b>금색</b> 내 피드, <b>하늘색</b> 반대 피드.</p>
       <div class="atlas loading" id="atlasBox">
         <div class="atlas-labels" id="atlasLabels"></div>
-        <div class="atlas-hud" id="atlasHud"><div class="ah-eye">CONTENT ATLAS</div><div class="ah-sub">지도를 불러오는 중…</div></div>
+        <div class="atlas-hud" id="atlasHud"><div class="ah-eye">콘텐츠 지도</div><div class="ah-sub">지도를 불러오는 중…</div></div>
         <div class="atlas-ctl">
           <div class="seg"><button type="button" data-rg="all" class="on">전체</button><button type="button" data-rg="KR">한국 인기</button><button type="button" data-rg="ABROAD">해외 인기</button></div>
           <button type="button" id="atlasMe">내 버블로</button><button type="button" id="atlasAll">전체 보기</button>
@@ -138,13 +138,13 @@
         </div>
         <div class="atlas-tip" id="atlasTip"></div>
       </div>
-      <p class="cap">내 피드 영상은 지도 안에서 제목이 가장 비슷한 영상들 사이에 놓입니다. 지도 데이터는 tools/collect.html로 모으고 tools/build_atlas.py로 만들었어요.</p>
+      <p class="cap">점은 10개국 인기 영상(임베딩 bge-m3). 내 피드 영상은 제목이 가장 비슷한 영상 근처에 놓았습니다.</p>
     </div>
     </div><!-- /deep-zone -->
 
     <!-- 리포트 상세 -->
     <div class="sec anchor" id="s-report">
-      <span class="eyebrow">CHAPTER 05 · 리포트</span>
+      <span class="eyebrow">05장 · 리포트</span>
       <h2>당신의 알고리즘 리포트</h2>
       <p class="lead" id="rSummary"></p>
       <ul class="traits" id="rTraits"></ul>
@@ -152,29 +152,29 @@
       <div class="panels">
         <div class="panel">
           <h3>관심사 워드클라우드</h3>
-          <p class="desc">피드에 자주 등장한 주제일수록 크고 밝게 표시됩니다.</p>
+          <p class="desc">크고 밝을수록 자주 나온 주제</p>
           <div class="cloud" id="rCloud"></div>
         </div>
         <div class="panel">
           <h3>사각지대 지도</h3>
-          <p class="desc">유튜브 15개 카테고리 중 내 피드가 차지한 비중. 점선 칸은 한 번도 나오지 않은 곳입니다.</p>
+          <p class="desc">15개 분야 중 비중 · 점선 칸 = 한 번도 안 나온 분야</p>
           <div class="blind" id="rBlind"></div>
         </div>
         <div class="panel wide" id="pCompare">
           <h3>내 피드 vs 지금 인기 영상</h3>
           <p class="desc" id="rCompareDesc"></p>
-          <div class="legend"><span><i style="background:var(--series-1)"></i>내 피드</span><span><i style="background:var(--series-2)"></i>인기 영상</span></div>
+          <div class="legend dbl"><span><i class="a" style="background:var(--accent)"></i>내 피드</span><span><i class="b" style="border-color:var(--text-3)"></i>지금 인기 영상</span></div>
           <div class="bars" id="rBars"></div>
           <details><summary>표로 보기</summary><div id="rTable"></div></details>
         </div>
         <div class="panel wide">
           <h3>내 피드를 채운 채널</h3>
-          <p class="desc">가장 자주 나온 채널과, 채널 소개·최근 영상으로 본 성향입니다.</p>
+          <p class="desc">가장 자주 나온 채널</p>
           <ul class="chlist" id="rChannels"></ul>
         </div>
         <div class="panel wide">
           <h3>당신이 모르는 세계</h3>
-          <p class="desc">내 알고리즘이 한 번도 데려가지 않은 곳들입니다.</p>
+          <p class="desc">한 번도 안 나온 분야</p>
           <div class="worlds" id="rWorlds"></div>
         </div>
       </div>
@@ -183,18 +183,18 @@
 
     <!-- 관점의 스펙트럼 -->
     <div class="sec anchor" id="s-spectrum">
-      <span class="eyebrow">CHAPTER 06 · 관점의 스펙트럼</span>
+      <span class="eyebrow">06장 · 관점의 스펙트럼</span>
       <h2>당신의 피드는 무슨 색인가요</h2>
-      <p class="lead">카테고리마다 색을 하나씩 정했습니다. 한쪽만 보면 피드가 한두 가지 색으로 물들고, 반대 영상을 볼 때마다 새 색이 섞여 들어갑니다.</p>
+      <p class="lead">분야마다 색 하나. 반대 영상을 볼수록 색이 섞입니다.</p>
       <div class="panels">
         <div class="panel wide">
           <div class="mixrow" id="mixRow"></div>
           <div class="specbar" id="specBar"></div>
           <div class="speclegend" id="specLegend"></div>
         </div>
-        <div class="panel wide">
+        <div class="panel wide tool">
           <h3>다리 놓기</h3>
-          <p class="desc">내가 좋아하는 것에서 전혀 상관없어 보이는 곳까지, 어떤 징검다리 영상을 거치면 닿을 수 있을까요? 출발과 도착을 고르면 영상 다섯 개로 길을 놓습니다.</p>
+          <p class="desc">출발과 도착을 고르면 영상 다섯 개로 길을 놓습니다.</p>
           <div class="controls">
             <label for="brFrom">출발</label><select id="brFrom"></select>
             <label for="brTo">도착</label><select id="brTo"></select>
@@ -207,9 +207,9 @@
 
     <!-- 5. 다른 사람들 -->
     <div class="sec anchor" id="s-others">
-      <span class="eyebrow">CHAPTER 07 · 다른 사람들</span>
+      <span class="eyebrow">07장 · 다른 사람들</span>
       <h2>알고리즘은 당신을 어떤 틀에 넣었을까</h2>
-      <p class="lead">유튜브 알고리즘도 결국 "당신과 비슷한 사람들은 이걸 봤다"는 고정관념으로 움직입니다. 아래는 MBTI·나이·성별만 보고 일부러 고정관념으로 예측한 피드입니다. 실제 내 피드와 얼마나 같을까요?</p>
+      <p class="lead">MBTI·나이·성별만으로 일부러 예측한 피드와 내 실제 피드를 비교합니다.</p>
       <div class="controls">
         <label for="sMbti">MBTI</label><select id="sMbti"></select>
         <label for="sAge">나이대</label><select id="sAge"></select>
@@ -218,13 +218,13 @@
       <div class="panels">
         <div class="panel wide">
           <div class="score"><span class="big" id="simNum">–</span><span class="verdict" id="simText"></span></div>
-          <div class="legend"><span><i style="background:var(--series-1)"></i>실제 내 피드</span><span><i style="background:var(--series-3)"></i>고정관념 예측</span></div>
+          <div class="legend dbl"><span><i class="a" style="background:var(--accent)"></i>실제 내 피드</span><span><i class="b" style="border-color:var(--text-3)"></i>고정관념 예측</span></div>
           <div class="bars" id="sBars"></div>
           <details><summary>표로 보기</summary><div id="sTable"></div></details>
         </div>
         <div class="panel wide">
           <h3>피드 지도</h3>
-          <p class="desc">카테고리 비중이 비슷한 피드일수록 가까이 놓입니다. 회색 점은 16개 MBTI의 고정관념 피드(위에서 고른 나이·성별 기준), 파란 점은 익명으로 공유된 실제 사람들과 친구들의 피드, 초록 점이 나입니다. 점선은 나와 내 MBTI 고정관념 사이의 거리입니다.</p>
+          <p class="desc">비슷한 피드일수록 가까이 놓입니다. <span class="mk" style="--c:var(--accent)">나</span><span class="mk" style="--c:var(--series-2)">지금 인기 영상</span><span class="mk" style="--c:var(--series-1)">실제 사람들</span><span class="mk" style="--c:var(--text-3)">MBTI 고정관념</span></p>
           <div class="map" id="mapBox"><svg id="mapSvg" role="img" aria-label="피드 지도"></svg></div>
           <div class="share">
             <button class="btn" id="btnCopyCode">내 결과 코드 복사</button>
@@ -240,9 +240,9 @@
         </div>
         <div class="panel wide" id="pplPanel">
           <h3>실제 사람들의 피드</h3>
-          <p class="desc">익명으로 공유된 실제 피드를 나이대·성별로 묶은 평균입니다. 위에서 고른 나이대·성별의 실제 평균을 고정관념 예측과 비교합니다.</p>
+          <p class="desc">익명으로 모은 실제 피드의 나이대·성별 평균 vs 고정관념 예측</p>
           <div class="score"><span class="big" id="pplNum">–</span><span class="verdict" id="pplText">모두의 피드를 불러오는 중…</span></div>
-          <div class="legend"><span><i style="background:var(--series-2)"></i><span id="pplName">실제 평균</span></span><span><i style="background:var(--series-3)"></i>고정관념 예측</span></div>
+          <div class="legend dbl"><span><i class="a" style="background:var(--series-1)"></i><span id="pplName">실제 평균</span></span><span><i class="b" style="border-color:var(--text-3)"></i>고정관념 예측</span></div>
           <div class="bars" id="pBars"></div>
           <details><summary>표로 보기</summary><div id="pTable"></div></details>
           <h3 style="margin-top:22px">지금까지 모인 피드</h3>
@@ -257,13 +257,13 @@
 
     <!-- 6. 복원 -->
     <div class="sec anchor" id="s-restore">
-      <span class="eyebrow">CHAPTER 08 · 복원</span>
-      <h2>부순 알고리즘, 내 추구미로 다시 짓기</h2>
-      <p class="lead">되고 싶은 모습을 고르면, 지금 피드에서 그 모습의 피드로 가는 7일 루틴과 검색어·채널·해시태그를 알려드립니다.</p>
+      <span class="eyebrow">08장 · 피드 바꾸기</span>
+      <h2>되고 싶은 모습으로 피드를 바꾸는 7일</h2>
+      <p class="lead">되고 싶은 모습을 고르면 7일 루틴을 짜 드립니다.</p>
       <div class="aspi" id="aspi"></div>
       <div class="controls">
-        <input class="input" id="inAspi" placeholder="직접 쓰기 (예: 아침마다 러닝하는 사람)" aria-label="추구미 직접 입력">
-        <button class="btn primary" id="btnAspi">복원 경로 만들기</button>
+        <input class="input" id="inAspi" placeholder="직접 쓰기 (예: 아침마다 러닝하는 사람)" aria-label="되고 싶은 모습 직접 입력">
+        <button class="btn primary" id="btnAspi">7일 루틴 만들기</button>
       </div>
       <div id="restoreOut"></div>
     </div>
@@ -326,6 +326,7 @@
 <script src="js/explore.js"></script>
 <script src="js/viewer.js"></script>
 <script src="js/intro-entry.js"></script>
+<script src="js/hint.js"></script>
 <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js","three/addons/":"./js/vendor/"}}</script>
 <script type="module" src="js/atlas.js"></script>
 <script type="module" src="js/immersive.js"></script>

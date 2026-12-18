@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/addons/OrbitControls.js';
 const $ = id => document.getElementById(id);
 const EX = () => (typeof Explore !== 'undefined' ? Explore : null);   // explore.js의 전역 const
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const NEON = {1:'#ff4d5e',2:'#c3cfe2',10:'#ff3d9a',15:'#ffa94d',17:'#3dffa8',19:'#3de0ff',20:'#a66bff',22:'#ffe36e',23:'#ff6f4d',24:'#ff7af0',25:'#4d8dff',26:'#ffb3e6',27:'#b5ff4d',28:'#6b7bff',29:'#ffcf8a'};
+const NEON = CAT_NEON;   // 카테고리 색은 js/data.js 한 곳에서
 const RG = {KR:'한국',US:'미국',JP:'일본',IN:'인도',BR:'브라질',TR:'튀르키예',GB:'영국',MX:'멕시코',FR:'프랑스',ID:'인도네시아',DE:'독일'};
 const fmtV = n => n >= 1e8 ? (n/1e8).toFixed(1)+'억' : n >= 1e4 ? Math.round(n/1e4)+'만' : n >= 1e3 ? (n/1e3).toFixed(1)+'천' : String(n);
 
@@ -176,9 +176,9 @@ const A = {
     }
     const near = o => Math.min(...fp.map(v => v.distanceTo(new THREE.Vector3(...o.p)))) / BR;
     const avg = opp.length && fp.length ? opp.reduce((a, o) => a + near(o), 0) / opp.length : 0;
-    $('atlasHud').innerHTML = `<div class="ah-eye">CONTENT ATLAS · ${d.regions.length}개국 인기 영상 ${d.n.toLocaleString()}개</div>
+    $('atlasHud').innerHTML = `<div class="ah-eye">콘텐츠 지도 · ${d.regions.length}개국 인기 영상 ${d.n.toLocaleString()}개</div>
       <div class="ah-big"><b>${(inside / d.n * 100).toFixed(1)}%</b><span>내 피드 버블 안에 드는 영상 (${inside.toLocaleString()} / ${d.n.toLocaleString()}개)</span></div>
-      <div class="ah-sub">반대 피드 영상은 내 버블에서 평균 <b>${avg.toFixed(1)}배</b> 떨어져 있어요</div>`;
+      <div class="ah-sub">반대 피드 영상은 내 버블에서 평균 <b>버블 크기의 ${avg.toFixed(1)}배</b>만큼 떨어져 있어요</div>`;
   },
   applyFilter(){
     const d = this.data; if (!d || !this.cloud) return;
@@ -241,7 +241,7 @@ const A = {
       box.classList.remove('loading');
     } catch (e){
       console.warn(e); box.classList.add('empty');
-      $('atlasHud').innerHTML = '<div class="ah-eye">CONTENT ATLAS</div><div class="ah-sub">지도 데이터를 아직 만들지 않았습니다.</div>';
+      $('atlasHud').innerHTML = '<div class="ah-eye">콘텐츠 지도</div><div class="ah-sub">지도 데이터를 아직 만들지 않았습니다.</div>';
     }
   }
 };

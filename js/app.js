@@ -173,14 +173,16 @@ JSON만 출력:
  "otherPerspective":[{"q":"유튜브 검색어","reason":"한 문장"}],
  "rookie":{"q":"유튜브 검색어","reason":"한 문장"},
  "unknownWorlds":[{"title":"짧은 제목","desc":"이 사용자가 모르는 세계를 한두 문장으로 소개"}],
- "closing":"이 사용자에게 건네는 마무리 두 문장. 왜 이런 영상들을 추천하는지."}
+ "closing":"이 사용자에게 건네는 마무리 두 문장. 알고리즘이 이 피드를 어떻게 좁혀 왔는지, 그리고 반대 영상이 그 바깥을 보여 준다는 것."}
 
 규칙:
-- sameDifferent는 정확히 4개. 사용자가 많이 보는 카테고리 "안에서" 보지 않는 것을 고른다(예: 개 영상 → 고양이, 축구 → 배구, FPS 게임 → 농사 게임). 서로 다른 카테고리에서 고를 것. 성별 고정관념으로 반대를 정하지 말 것.
+- sameDifferent는 정확히 4개. 사용자가 많이 보는 카테고리 "안에서" 보지 않는 것을 고른다(예: 개 영상 → 고양이, 축구 → 배구, FPS 게임 → 농사 게임). 서로 다른 카테고리에서 고를 것. 반드시 위 분포에서 1개 이상 나온 카테고리 안에서 고르고, reason에 어느 카테고리 안에서 무엇이 다른지 적을 것. 성별 고정관념으로 반대를 정하지 말 것.
 - otherPerspective는 정확히 2개. 시사·정치 영상이 있으면 그와 다른 관점의 시사 콘텐츠를, 없으면 이 사용자와 다른 연령대·생활방식의 사람들이 즐겨 보는 주제를 고른다.
 - rookie는 이 사용자가 보지 않는 주제 중 개인이 막 올린 영상이 많을 법한 짧은 검색어 2단어(예: 첫 브이로그, 자취 요리).
 - 검색어는 사용자의 주 언어로 2~4단어, 실제로 유튜브에 치면 영상이 나올 법한 말.
-- unknownWorlds는 3개. 특정 집단을 비하하거나 단정하지 말 것.`;
+- unknownWorlds는 3개. 특정 집단을 비하하거나 단정하지 말 것.
+- closing은 알고리즘을 칭찬하거나 지금 피드가 잘 짜였다고 말하지 말 것. 이 사이트는 알고리즘이 보여 주지 않은 것을 보여 주는 곳이다.
+- 맞춤법을 지킬 것.`;
   const p = await gemini([{text: prompt}]);
   for (const c of (p.channels||[])){ const t = A.topChannels.find(x => norm(x.name)===norm(c.name)); if (t) t.tendency = c.tendency; }
   A.plan = {
@@ -236,12 +238,15 @@ async function buildFeed(A){
   let fallback = 0;
   for (const c of missingCats(A)){
     const cnt = A.catCount[c]||0;
-    const reason = cnt ? `피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${cnt}개뿐입니다. 다른 사람들은 지금 이걸 많이 봅니다.` : `피드 ${A.n}개 중 '${CATS[c]}' 영상은 하나도 없었습니다. 다른 사람들은 지금 이걸 많이 봅니다.`;
+    // 이유 문구는 영상을 어디서 가져왔는지에 맞춘다: 인기 차트면 '지금 인기', 차트가 없어 검색으로 채웠으면 인기라고 하지 않는다
+    const head = cnt ? `피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${cnt}개뿐입니다.` : `피드 ${A.n}개 중 '${CATS[c]}' 영상은 하나도 없었습니다.`;
+    const why = {chart: `${head} 지금 ${COUNTRY[region]||region}에서 이 분야 인기 영상이에요.`, search: `${head} 내 알고리즘이 데려가지 않은 분야의 영상이에요.`};
+    let src = 'chart';
     jobs.push(yt('videos', {part:'id', chart:'mostPopular', regionCode:region, videoCategoryId:c, maxResults:30})
-      .catch(() => (fallback++ < CONFIG.CAT_SEARCH_FALLBACK)
-        ? ytTry('search', {part:'snippet', type:'video', videoCategoryId:c, regionCode:region, maxResults:25, videoDuration:'medium', publishedAfter:new Date(Date.now()-90*864e5).toISOString(), ...(lang?{relevanceLanguage:lang, q:CAT_Q[c]||CATS[c]}:{order:'viewCount'})})
+      .catch(() => (src = 'search', fallback++ < CONFIG.CAT_SEARCH_FALLBACK)
+        ? ytTry('search', {part:'snippet', type:'video', videoCategoryId:c, regionCode:region, maxResults:25, videoDuration:'medium', order:'viewCount', publishedAfter:new Date(Date.now()-90*864e5).toISOString(), ...(lang?{relevanceLanguage:lang, q:CAT_Q[c]||CATS[c]}:{})})
         : {items:[]})
-      .then(r => { const l = ids(r); LOG(`사각지대 '${CATS[c]}' 인기 영상 → ${l.length}개`); if (l.length) pools.cat.push({ids:l, reason, tag:CATS[c]}); }));
+      .then(r => { const l = ids(r); LOG(`사각지대 '${CATS[c]}' ${src === 'chart' ? '인기 영상' : '검색 영상'} → ${l.length}개`); if (l.length) pools.cat.push({ids:l, reason: why[src], tag:CATS[c]}); }));
   }
   for (const rc of shuffle(CONFIG.FOREIGN.filter(r=>r!==region)).slice(0, CONFIG.SETS)){
     jobs.push(ytTry('videos', {part:'id', chart:'mostPopular', regionCode:rc, maxResults:20}).then(r => {
@@ -264,13 +269,15 @@ async function buildFeed(A){
     for (const k of ['same','other']) for (const p of pools[k]) p.items = p.items.filter(v=>!lowIds.has(v.id));
     pools.rookie.push({items:low.sort((a,b)=>a.views-b.views), tag:'신인', reason:'알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상입니다.'});
   }
-  const take = (kind, k, i) => {
+  const take = (kind, k, i, setTags) => {
     const list = pools[kind]; if(!list.length) return null;
     const turn = k*CONFIG.LAYOUT.filter(x=>x===kind).length + i;
-    for (let t=0;t<list.length;t++){
-      const p = list[(turn+t)%list.length];
+    // 한 묶음 안에서는 아직 안 쓴 분야(태그)를 먼저: 사각지대 4칸이 한 분야로 몰리지 않게
+    const order = list.map((_, t) => list[(turn+t)%list.length]);
+    order.sort((a, b) => setTags.has(a.tag) - setTags.has(b.tag));
+    for (const p of order){
       const v = p.items.find(x=>!used.has(x.id));
-      if (v){ used.add(v.id);
+      if (v){ used.add(v.id); setTags.add(p.tag);
         const reason = kind==='rookie' ? `조회수 ${views(v.views)}. ${p.reason}` : p.reason;
         return {...v, kind, tag:p.tag, reason}; }
     }
@@ -278,8 +285,8 @@ async function buildFeed(A){
   };
   const sets = [];
   for (let k=0;k<CONFIG.SETS;k++){
-    const seen = {}, set = [];
-    for (const kind of CONFIG.LAYOUT){ const i = seen[kind] = (seen[kind]??-1)+1; const v = take(kind,k,i); if (v) set.push(v); }
+    const seen = {}, set = [], setTags = new Set();
+    for (const kind of CONFIG.LAYOUT){ const i = seen[kind] = (seen[kind]??-1)+1; const v = take(kind,k,i,setTags); if (v) set.push(v); }
     if (set.length) sets.push(set);
   }
   if (!sets.length) throw new Error('반대 영상을 가져오지 못했습니다. YouTube API 한도를 확인해 주세요.');
@@ -604,6 +611,9 @@ document.addEventListener('click', e => {
 });
 const tip = $('tip');
 document.addEventListener('mousemove', e => { const t = e.target.closest?.('[data-tip]'); if (t){ tip.textContent = t.dataset.tip; tip.style.left = Math.min(e.clientX, innerWidth-tip.offsetWidth-24)+'px'; tip.style.top = e.clientY+'px'; tip.classList.remove('hidden'); } else tip.classList.add('hidden'); });
+// 스크롤하면 말풍선을 닫는다 (마우스를 안 움직이고 스크롤하면 다른 장까지 따라오던 문제)
+addEventListener('scroll', () => tip.classList.add('hidden'), {passive:true, capture:true});
+document.addEventListener('mouseleave', () => tip.classList.add('hidden'));
 
 // 이전 분석 결과가 있으면 바로 보여주기 (API 한도 절약)
 addEventListener('DOMContentLoaded', () => {
