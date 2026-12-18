@@ -674,3 +674,19 @@ body.viewing .ppl-share,body.viewing #btnCopyCode{display:none}
 body.vg-on .vw-bar{display:none}
 .cmp-tiles .v{font-size:26px}
 @media(max-width:700px){.vw-bar #vwFilter{order:9;width:100%}.cmp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 분석 시작 전 질문 */
+.ask{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.ask-box{position:relative;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px 26px 22px;box-shadow:0 16px 48px rgba(0,0,0,.4)}
+.ask-box h2{margin:0 0 6px;font-size:20px}
+.ask-lead{margin:0 0 16px;color:var(--text-2);font-size:14px}
+.ask-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ask-row label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--text-2)}
+.ask-row .input{width:100%;min-width:0;max-width:100%;flex:none;box-sizing:border-box}
+.ask-share{margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--surface-2,rgba(127,127,127,.12))}
+.ask-share b{font-size:15px}
+.ask-share p{margin:6px 0 0;font-size:13px;color:var(--text-2);line-height:1.6}
+.ask-err{margin:12px 0 0;color:#ff6b6b;font-size:13px}
+.ask-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.ask-x{position:absolute;top:10px;right:12px;width:36px;height:36px;border:0;background:none;color:var(--text-2);font-size:22px;cursor:pointer;border-radius:50%}
+@media(max-width:560px){.ask-row{grid-template-columns:1fr 1fr}.ask-row label:last-child{grid-column:1 / -1}.ask-btns .btn{flex:1}}
