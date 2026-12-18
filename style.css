@@ -658,3 +658,19 @@ html.vg-lock .art-rail,html.vg-lock #gauge,html.vg-lock .art-rail *{display:none
 .ppl-grid th:first-child,.ppl-grid td:first-child{text-align:left}
 .ppl-grid td.on{font-weight:700;color:var(--text)}
 .ppl-grid .zero{color:var(--text-3)}
+
+/* 다른 사람 보고서 보기 */
+.vw-card{position:fixed;inset:0;z-index:90;background:#0b0b0b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;opacity:0;transition:opacity .35s;color:#f1f1f1;text-align:center;padding:24px}
+.vw-card.on{opacity:1}
+.vw-idx{font-size:13px;letter-spacing:2px;color:#8a8a8a}
+.vw-who{font-size:clamp(34px,6vw,64px);font-weight:800;letter-spacing:-1px}
+.vw-sub{font-size:16px;color:#a8a8a8}
+.vw-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:8px;padding:8px;border-radius:28px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.3);max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
+.vw-bar .btn{height:40px;padding:0 18px}
+.vw-bar select{height:40px;width:auto;border-radius:20px}
+.vw-pos{min-width:64px;text-align:center;font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
+body.viewing .gauge{bottom:84px}
+body.viewing .ppl-share,body.viewing #btnCopyCode{display:none}
+body.vg-on .vw-bar{display:none}
+.cmp-tiles .v{font-size:26px}
+@media(max-width:700px){.vw-bar #vwFilter{order:9;width:100%}.cmp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}

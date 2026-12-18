@@ -107,6 +107,25 @@
         },
         "$other": {
           ".validate": false
+        },
+        "r": {
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "reports": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['s','ts'])",
+        "s": {
+          ".validate": "newData.isString() && newData.val().length <= 400000"
+        },
+        "ts": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

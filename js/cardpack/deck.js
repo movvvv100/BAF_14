@@ -212,19 +212,21 @@ export function stampWords(list) {
 
 /* ───────── 도감 저장(브라우저 localStorage) ───────── */
 const KEY = 'ebutuoy.cardpack';
+// 다른 사람 보고서를 보는 중(js/viewer.js)에는 내 도감을 덮어쓰지 않게 따로 저장
+const bookKey = () => (typeof document !== 'undefined' && document.documentElement.dataset.viewing) ? KEY + '.others' : KEY;
 export function signature(state, cards) {
   return hash(`${state?.at || ''}|${cards.map(c => c.key).join(',')}`).toString(36);
 }
 export function loadBook(sig) {
   let s = null;
-  try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { s = null; }
+  try { s = JSON.parse(localStorage.getItem(bookKey()) || 'null'); } catch { s = null; }
   if (!s || s.sig !== sig || typeof s.got !== 'object' || !Array.isArray(s.opened)) s = { sig, opened: [], got: {}, watched: {}, algo: 0, v: 1 };
   s.watched = s.watched || {};
   s.algo = +s.algo || 0;
   return s;
 }
 export function saveBook(s) {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 사생활 보호 모드 등 */ }
+  try { localStorage.setItem(bookKey(), JSON.stringify(s)); } catch { /* 사생활 보호 모드 등 */ }
 }
 export function getMuted() { try { return localStorage.getItem(KEY + '.mute') === '1'; } catch { return false; } }
 export function setMuted(m) { try { localStorage.setItem(KEY + '.mute', m ? '1' : '0'); } catch { /* 무시 */ } }

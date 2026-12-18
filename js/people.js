@@ -20,7 +20,7 @@ const People = (() => {
     if (!o || !o.d || !AGE_R[o.a]) return null;
     const d = Array.from({length:15}, (_,i) => Math.max(0, +o.d[i] || 0)), s = d.reduce((a,b)=>a+b,0);
     if (!s) return null;
-    return {id, d: d.map(x => x/s), age: AGE_R[o.a], gender: GEN_R[o.g] ?? '', mbti: o.m || '', src: o.src || 'site', kind: o.kind || 'home', ts: o.ts || 0};
+    return {id, d: d.map(x => x/s), age: AGE_R[o.a], gender: GEN_R[o.g] ?? '', mbti: o.m || '', src: o.src || 'site', kind: o.kind || 'home', ts: o.ts || 0, report: !!o.r};
   }
   function emit(){ subs.forEach(cb => { try { cb(rows, status, error); } catch(e){ console.warn(e); } }); }
 
@@ -44,7 +44,15 @@ const People = (() => {
         status = 'ok'; error = ''; emit();
       }, e => { status = 'err'; error = msg(e); emit(); });
       return {
-        async add(rec){ await db.push(ref, {...rec, ts: db.serverTimestamp()}); }
+        // 요약(people/)과 보고서 전체(reports/)를 한 번에 저장. 보고서가 없으면 요약만
+        async add(rec, report){
+          const id = db.push(ref).key, up = {};
+          up[`people/${id}`] = {...rec, ...(report ? {r: true} : {}), ts: db.serverTimestamp()};
+          if (report) up[`reports/${id}`] = {s: report, ts: db.serverTimestamp()};
+          await db.update(db.ref(d), up);
+          return id;
+        },
+        async report(id){ const snap = await db.get(db.ref(d, `reports/${id}`)); return snap.exists() ? snap.val().s : null; }
       };
     })();
     api.catch(e => { console.warn(e); status = 'err'; error = msg(e); api = null; emit(); });
@@ -64,13 +72,18 @@ const People = (() => {
     // cb(rows, status, error): 연결되면 바로 한 번, 바뀔 때마다 다시 불림
     watch(cb){ subs.add(cb); open(); cb(rows, status, error); return () => subs.delete(cb); },
     // share: d = 카테고리 15개 비중(CAT_IDS 순서), age/gender = 화면 표기, mbti, src = 'site'|'karrot', kind = 'home'|'history'
-    async share({d, age, gender, mbti = '', src = 'site', kind = 'home'}){
+    // report: 보고서 전체(JSON 문자열, 개인 정보는 빼고). 있으면 다른 사람이 넘겨 볼 수 있음
+    async share({d, age, gender, mbti = '', src = 'site', kind = 'home', report = null}){
       if (!AGE[age]) throw new Error('나이대를 골라 주세요.');
       if (!Array.isArray(d) || d.length !== 15) throw new Error('카테고리 비중이 올바르지 않아요.');
       const s = d.reduce((a,b)=>a+(+b||0),0) || 1;
       const m = String(mbti||'').toUpperCase();
       const rec = {d: d.map(x => Math.round((+x||0)/s*1000)/1000), a: AGE[age], g: GEN[gender] ?? '', m: /^[EI][NS][FT][JP]$/.test(m) ? m : '', src, kind};
-      try { await (await open()).add(rec); }
+      try { return await (await open()).add(rec, report); }
+      catch(e){ throw new Error(msg(e)); }
+    },
+    async report(id){
+      try { const s = await (await open()).report(id); return s ? JSON.parse(s) : null; }
       catch(e){ throw new Error(msg(e)); }
     },
     // 나이대·성별로 묶은 평균. gender가 '' 또는 '선택 안 함'이면 성별 무관
