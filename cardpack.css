@@ -505,3 +505,7 @@ html.cp-lock, html.cp-lock body { overflow: hidden !important; }
 /* 시각화 점검 후속 (12/18): 등급 범례 글씨 키움 */
 .cp-legend li { font-size: 13.5px; }
 .cp-legend li span { font-family: inherit; font-size: 12.5px; }
+
+/* 12/18 고화질 썸네일(sddefault 4:3, 위아래 검은 띠)을 16:9보다 세로가 긴 칸에 넣을 때: 높이를 4/3배로 키워 띠를 칸 밖으로 */
+img.yt-sd { position: absolute; top: 50%; left: 50%; width: auto !important; height: 133.34% !important; max-width: none; transform: translate(-50%, -50%); }
+.cp-art img.yt-sd { transform: translate(-50%, -50%) scale(1.04); }

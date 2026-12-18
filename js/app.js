@@ -796,17 +796,22 @@ addEventListener('load', e => {
 }, true);
 
 // 12/18 썸네일 고화질: 화면에 들어오는 썸네일만 320×180(mqdefault) → 640×480(sddefault)으로 바꾼다
-// sddefault는 4:3에 위아래 검은 띠가 있어서, 16:9로 잘라 보여 주는 칸(가로세로비 1.7 이상, object-fit:cover)에만 쓴다.
-// 그보다 세로가 긴 칸은 16:9 원본인 maxresdefault(1280×720)를 시도. 없으면 120×90 회색 그림이 오므로 그대로 둔다.
+// sddefault는 4:3 안에 16:9 그림이 있고 위아래에 검은 띠가 있다.
+// - 16:9 칸(가로세로비 1.7 이상): object-fit:cover만으로 띠가 잘린다
+// - 그보다 세로가 긴 칸(카드팩 16:10.4 등): .yt-sd로 그림 높이를 4/3배 키워 띠를 칸 밖으로 보낸다 (보이는 범위는 원래 썸네일과 같음)
+// 지워진 영상은 120×90 회색 그림이 오므로 그대로 둔다.
 (() => {
   const RX = /^https:\/\/i\.ytimg\.com\/vi\/([^/]+)\/mqdefault\.jpg/;
-  const up = img => {
+  const up = (img, tries = 0) => {
     const m = RX.exec(img.src); if (!m) return;
-    if (getComputedStyle(img).objectFit !== 'cover' || !img.clientHeight) return;
-    const wide = img.clientWidth / img.clientHeight >= 1.7;
+    if (getComputedStyle(img).objectFit !== 'cover') return;
+    const w = img.clientWidth, h = img.clientHeight;
+    if (!h){ if (tries < 8) setTimeout(() => up(img, tries + 1), 600); return; }   // 아직 안 펼친 카드 등
+    const k = w / h; if (k < 1) return;
+    if (k < 1.7){ const ps = getComputedStyle(img.parentElement); if (ps.position === 'static' || ps.overflow === 'visible') return; }   // 띠를 잘라 낼 틀이 없으면 원래 그림 유지
     const t = new Image();
-    t.onload = () => { if (t.naturalWidth > 120 && RX.test(img.src)) img.src = t.src; };
-    t.src = `https://i.ytimg.com/vi/${m[1]}/${wide ? 'sddefault' : 'maxresdefault'}.jpg`;
+    t.onload = () => { if (t.naturalWidth > 120 && RX.test(img.src)){ if (k < 1.7) img.classList.add('yt-sd'); img.src = t.src; } };
+    t.src = `https://i.ytimg.com/vi/${m[1]}/sddefault.jpg`;
   };
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ io.unobserve(e.target); up(e.target); } }), {rootMargin: '400px'});
   const scan = root => root.querySelectorAll?.('img[src*="/mqdefault.jpg"]').forEach(img => { if (!img._hq){ img._hq = 1; io.observe(img); } });
