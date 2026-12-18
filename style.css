@@ -1222,3 +1222,16 @@ html.touch .vg-go{padding-left:16px}
   body[data-tab="recap"] .rc-deck{height:calc(100dvh - 164px - env(safe-area-inset-bottom));min-height:380px}
   html.rc-lock .rc-more{display:none}
 }
+/* 리캡 '남들과 다른 점': 두 묶음 + 눈금 + 숫자 색을 점 색과 맞춤 */
+.rc-card .rc-db{gap:14px}
+.rc-card .rc-db .r{grid-template-columns:96px 1fr 92px}
+.rc-card .rc-db .tr{margin:0 12px}
+.rc-card .rc-db .gh{margin:10px 0 -2px;font-size:13px;font-weight:600;color:var(--rc-2)}
+.rc-card .rc-db .ax{font-size:12px;font-weight:500;color:var(--rc-2);margin-bottom:-6px}
+.rc-card .rc-db .ax .tr{height:14px;border-bottom:1px solid color-mix(in srgb,var(--rc-ink) 14%,transparent)}
+.rc-card .rc-db .ax em{position:absolute;top:-4px;transform:translateX(-50%);font-style:normal}
+.rc-card .rc-db .ax .v{font-size:12px}
+.rc-card .rc-db .v{display:flex;gap:8px;justify-content:flex-end}
+.rc-card .rc-db .v b{color:var(--rc-me);font-weight:800}
+.rc-card .rc-db .v s{text-decoration:none;color:var(--rc-2);font-weight:700}
+.rc-card .rc-db .ax .v b,.rc-card .rc-db .ax .v s{font-weight:500}

@@ -67,14 +67,24 @@ const Recap = (() => {
     if (tn){
       const rows = ids.map(id => ({id, a: pc(share(id)), b: pc(ts(id))})).filter(r => r.a || r.b)
         .sort((x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b)).slice(0, 5);
-      const moreIds = rows.filter(r => r.b > r.a).sort((x, y) => (y.b - y.a) - (x.b - x.a)).slice(0, 2).map(r => r.id), more = moreIds.map(nameOf);
-      const mx = Math.max(50, ...rows.flatMap(r => [r.a, r.b]));
+      // 두 묶음: 인기 영상에 더 많은 것 / 내 피드에 더 많은 것 (같은 눈금, 0%·눈금 표시)
+      const them = rows.filter(r => r.b > r.a), mine = rows.filter(r => r.a >= r.b);
+      const mx = Math.ceil(Math.max(50, ...rows.flatMap(r => [r.a, r.b])) / 25) * 25;
       const x = v => v / mx * 100;
+      const names = g => { const two = g.slice(0, 2).map(r => nameOf(r.id)).join('·'); return two.length <= 8 ? two : nameOf(g[0].id); };   // 제목이 두 줄을 넘지 않게
+      const title = them.length && mine.length ? `인기 영상엔 ${esc(names(them))},<br>내 피드엔 ${esc(names(mine))}`
+        : them.length ? `인기 영상엔<br>${esc(names(them))}${josa(nameOf(them[Math.min(1, them.length - 1)].id), '이', '가')} 더 많아요`
+        : `내 피드엔<br>${esc(names(mine))}${josa(nameOf(mine[Math.min(1, mine.length - 1)].id), '이', '가')} 더 많아요`;
+      const row = r => `<div class="r"><span>${esc(nameOf(r.id))}</span><div class="tr"><i class="ln" style="left:${x(Math.min(r.a, r.b))}%;width:${x(Math.abs(r.a - r.b))}%"></i><i class="b" style="left:${x(r.b)}%"></i><i class="a" style="left:${x(r.a)}%"></i></div><span class="v"><b>${r.a}%</b><s>${r.b}%</s></span></div>`;
+      const group = (label, g) => g.length ? `<p class="gh">${label}</p>${g.map(row).join('')}` : '';
       out.push({name: '남들과 다른 점', sec: 's-report', html: `
         <span class="k">남들과 다른 점</span>
-        <h2 class="t">${more.length ? `남들은 ${moreIds.map(catTag).join('·')}${josa(more[more.length - 1], '을', '를')}<br>더 많이 봐요` : '내 피드와 한국 인기 영상은<br>카테고리가 비슷해요'}</h2>
-        <p class="sub">두 점 사이가 멀수록 차이가 커요.</p>
-        <div class="rc-db">${rows.map(r => `<div class="r"><span>${esc(nameOf(r.id))}</span><div class="tr"><i class="ln" style="left:${x(Math.min(r.a, r.b))}%;width:${x(Math.abs(r.a - r.b))}%"></i><i class="b" style="left:${x(r.b)}%"></i><i class="a" style="left:${x(r.a)}%"></i></div><span class="v">${r.a}% · ${r.b}%</span></div>`).join('')}</div>
+        <h2 class="t">${title}</h2>
+        <p class="sub">한국 인기 영상 ${tn}개와 비교했어요. 두 점이 멀수록 차이가 커요.</p>
+        <div class="rc-db">
+          <div class="r ax"><span></span><div class="tr">${[0, mx / 2, mx].map(v => `<em style="left:${x(v)}%">${v}%</em>`).join('')}</div><span class="v"><b>내 피드</b><s>인기</s></span></div>
+          ${group('인기 영상에 더 많은 카테고리', them)}${group('내 피드에 더 많은 카테고리', mine)}
+        </div>
         <div class="rc-lg"><span><i class="me"></i>내 피드</span><span><i class="them"></i>한국 인기 영상 ${tn}개</span></div>`});
     }
 
