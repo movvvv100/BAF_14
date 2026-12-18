@@ -4,8 +4,8 @@
    - people/: 카테고리 15개 비중, 나이대, 성별, MBTI(선택), 출처, 종류(홈/시청 기록), 시각
    - reports/(사이트에서 공유할 때): 보고서 전체 — 피드 영상 제목, 자주 나온 채널 이름, 키워드, 요약, 반대 피드 포함
    - 이름·연락처·구독 목록·캡처 이미지는 저장하지 않음
-   - 같은 Firebase 프로젝트(ebutuoy-class)를 쓰고, 익명 로그인 뒤 읽고 씀
-   - 규칙: intro/classroom/database.rules.json 의 "people"
+   - Firebase 프로젝트 ebutuoy-people (js/people-config.js), 익명 로그인 뒤 읽고 씀
+   - 규칙: firebase/people.rules.json
    ═════════════════════════════════════════════════════════════ */
 const People = (() => {
   const V = '10.12.2';
@@ -31,7 +31,7 @@ const People = (() => {
     api = (async () => {
       const base = document.baseURI;
       const [{firebaseConfig}, {initializeApp}, auth, db] = await Promise.all([
-        import(new URL('intro/classroom/firebase-config.js', base).href),
+        import(new URL('js/people-config.js', base).href),
         import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
         import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
         import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`)
