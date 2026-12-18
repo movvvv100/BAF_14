@@ -532,6 +532,8 @@ const Explore = (() => {
         <div><i class="lg-area"></i>행성 넓이 = 내 피드 비중</div><div class="lg-sub">점선 행성은 0%라 고정 크기예요</div>
         <div><i class="lg-ref"></i>거리 = ${this.baseShort}의 몇 배 (로그 눈금)</div><div class="lg-sub">4배 이상이거나 ${this.baseShort}에 없으면 맨 안쪽, 1/4배 이하는 맨 바깥</div><div class="lg-sub">순서 = 내 피드 비중이 큰 것부터 시계 방향</div>
         <small>비교 기준 = ${this.baseName}${this.baseN ? ` ${this.baseN}개` : ''}</small></div>`);
+      // 좁은 화면(폰·아이패드 세로)에선 범례가 행성을 가려서 접어 두고, 누르면 펼친다
+      const lg = $('uniLegend'); if (lg && !lg._tog){ lg._tog = 1; lg.addEventListener('click', e => { e.stopPropagation(); lg.classList.toggle('open'); }); }
     },
     onExplore(id){
       if (!this.g) return;

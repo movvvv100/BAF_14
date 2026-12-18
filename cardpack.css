@@ -7,7 +7,7 @@
 /* ───────── 입구: 사이드바 · 반대 피드 위 띠 ───────── */
 .cp-entry-nav span:first-of-type { overflow: hidden; text-overflow: ellipsis; }
 .cp-entry-nav[hidden] { display: none; }
-.cp-entry-new { margin-left: auto; flex: none; padding: 3px 6px; border-radius: 99px; font: 700 10px/1 var(--font); letter-spacing: 0; color: #fff;
+.cp-entry-new { margin-left: auto; flex: none; padding: 3px 6px; border-radius: 99px; font: 700 12px/1 var(--font); letter-spacing: 0; color: #fff;
   background: linear-gradient(90deg, #c4169c, #6b3cf0, #1268b3); }   /* 흰 10px 글자가 읽히게(4.5:1 이상) */
 .cp-promo { margin: 0 0 18px; }
 .cp-promo[hidden] { display: none; }

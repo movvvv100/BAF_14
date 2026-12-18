@@ -132,3 +132,15 @@
 @media (hover: none) and (max-width: 640px) {
   .vg-go kbd, .vg-cap small kbd { display: none; }
 }
+
+/* 12/18 기기별 점검: 12px 미만 글씨 없애기, 좁은 안드로이드(360px)에서 머리말 + 버튼 잘림 */
+@media (max-width: 640px) {
+  #gauge.in-head .g-txt small { font-size: 12px; }
+  #mNav button { font-size: 12px; }
+  .dcard .dk, .creature span, .nav2, .nav2 button, .nav2 em, .nav2 span { font-size: 12px; }
+}
+@media (max-width: 380px) {
+  #gauge.in-head { padding: 0 10px; gap: 6px; }
+  #gauge.in-head .g-tube { display: none; }   /* 막대는 빼고 숫자와 '편향 지수' 글자는 남긴다 */
+  .logo { font-size: 19px; }
+}

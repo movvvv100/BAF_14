@@ -363,7 +363,7 @@ main{position:relative;z-index:1}
 .universe .reflab text{font:600 10px var(--font);fill:rgba(255,210,122,.55);paint-order:stroke;stroke:rgba(3,6,14,.9);stroke-width:3px}
 .universe .reflab text.zero{fill:#ffd27a;font-size:11px}
 .uni-legend small{display:block;color:rgba(219,231,255,.5);font-size:10.5px;margin-top:2px}
-@media(max-width:760px){.uni-legend{display:none}}
+/* 760px 이하에서 범례를 숨기던 규칙은 12/18 접는 범례로 대체 */
 
 /* 알고리즘 빙산: 스크롤로 잠수 */
 .ocean{position:relative;color:#e8f4ff}
@@ -1345,3 +1345,25 @@ html.touch .vg-go{padding-left:16px}
 .dcard .bed-act .up{margin-top:0}
 .dcard .up.go{background:#e8f4ff;color:#06101f;border-color:#e8f4ff;font-weight:700}
 .dcard .up.go:hover{background:#fff}
+
+/* 12/18 기기 점검: 아이폰 SE(375×667)에서 '남들과 다른 점' 차트가 카드보다 커서 위로 설명 글을 덮고 아래 줄이 잘림
+   → 줄 높이를 화면 높이에 맞춰 줄이고, 넘칠 때 위로 밀려 올라가지 않게(safe center) */
+.rc-diff{justify-content:safe center}
+.rc-diff .rows .r{min-height:clamp(24px,4.1vh,34px)}
+.rc-diff .rows .bar{top:22%;bottom:22%}
+@media(max-height:700px){.rc-card .sub{font-size:15px}.rc-diff{margin-top:10px}.rc-diff .nt{margin-top:6px}}
+@media(max-height:700px){.rc-diff .rows{gap:2px}.rc-diff .rows .r{min-height:22px}.rc-diff .ax{min-height:24px}.rc-diff .dir{min-height:30px;margin-bottom:2px}.rc-card .sub{font-size:14.5px;line-height:1.45}}
+@media(max-height:700px){.rc-diff .ax{min-height:30px}.rc-diff .nt{display:none}}
+@media(min-width:641px) and (max-width:899px){.dcard .dk,.creature span,.creature small,.nav2,.nav2 button,.nav2 em,.nav2 span{font-size:12px}.creature b{font-size:13.5px}}
+
+/* 12/18 기기 점검: 아이패드 세로(768~1100px)에서 범례가 행성을 덮고, 폰에선 범례가 아예 없었음
+   → 1100px 이하에선 '범례 보기' 단추로 접어 두고 누르면 펼침 */
+@media(max-width:1100px){
+  .uni-legend{pointer-events:auto;cursor:pointer;z-index:5;max-height:calc(100% - 32px);overflow:auto;width:min(276px,calc(100% - 36px))}
+  .uni-legend:not(.open){width:auto;padding:8px 14px;line-height:1.2}
+  .uni-legend:not(.open)>:not(b){display:none}
+  .uni-legend:not(.open) b{border:0;margin:0;padding:0}
+  .uni-legend:not(.open) b::after{content:" 보기"}
+  .uni-legend.open b::after{content:" 닫기";float:right;font-weight:500;color:#7fb8ff}
+}
+@media(max-width:640px){.uni-legend{top:auto;bottom:calc(64px + env(safe-area-inset-bottom));right:12px}}
