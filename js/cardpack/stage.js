@@ -235,6 +235,7 @@ export function createStage({ onWatch, onClose } = {}) {
   // opts.opener: 연 단추(닫으면 초점을 돌려줄 곳) · opts.kbd: 키보드로 눌렀는지(click의 detail === 0)
   function open(state, scene = 'select', opts = {}) {
     if (!state?.sets?.length) return false;
+    if (D.viewingOthers()) scene = 'dex';   // 다른 사람 보고서: 그 사람이 뽑아 둔 도감만 본다
     load(state);
     if (!total) return false;
     const first = !isOpen;
@@ -342,6 +343,7 @@ export function createStage({ onWatch, onClose } = {}) {
     if (act === 'close') return close();
     if (act === 'mute') { sfx.muted = !sfx.muted; D.setMuted(sfx.muted); syncMute(); if (!sfx.muted) sfx.play('ui'); return; }
     if (act === 'dex') { sfx.play('ui'); return renderDex(); }
+    if (D.viewingOthers() && ['select', 'next', 'ebu', 'algo', 'reset'].includes(act)) return renderDex();
     if (act === 'select') { sfx.play('ui'); return renderSelect(); }
     if (act === 'next' || act === 'ebu') { sfx.play('ui'); return openFlow('ebu', null); }
     if (act === 'algo') { sfx.play('ui'); return openFlow('algo', null); }
@@ -1145,15 +1147,16 @@ export function createStage({ onWatch, onClose } = {}) {
     sceneEl.innerHTML = `
       <div class="cp-dex">
         <div class="cp-head">
-          <p class="cp-kicker">알고리즘 밖 도감</p>
+          <p class="cp-kicker">${book.others ? '이 사람이 뽑아 둔 카드' : '알고리즘 밖 도감'}</p>
           <h2 class="cp-title">${got} <small>/ ${total}장</small></h2>
           <div class="cp-prog" role="progressbar" aria-label="도감 수집률" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-          <p class="cp-lead">위로 갈수록 내 알고리즘에서 먼 카드예요. 알고리즘 팩에서 나온 새 카드: <b>0장</b>${book.algo ? ` (${book.algo}번 깜)` : ''}</p>
+          <p class="cp-lead">${book.others ? (got ? `이 사람이 카드팩을 까서 모은 카드예요. 위로 갈수록 이 사람의 알고리즘에서 먼 카드예요.` : '이 사람은 아직 카드팩을 까지 않았어요.') : `위로 갈수록 내 알고리즘에서 먼 카드예요. 알고리즘 팩에서 나온 새 카드: <b>0장</b>${book.algo ? ` (${book.algo}번 깜)` : ''}`}</p>
         </div>
         ${[4, 3, 2, 1, 0].map(row).join('')}
-        <footer class="cp-btns cp-dex-foot">
-          <button class="cp-btn cp-btn--pri" type="button" data-act="select">팩 까러 가기</button>
-          <button class="cp-btn cp-btn--ghost" type="button" data-act="reset">처음부터 다시</button>
+        <footer class="cp-btns cp-dex-foot">${book.others
+          ? `<button class="cp-btn cp-btn--pri" type="button" data-act="close">닫기</button>`
+          : `<button class="cp-btn cp-btn--pri" type="button" data-act="select">팩 까러 가기</button>
+          <button class="cp-btn cp-btn--ghost" type="button" data-act="reset">처음부터 다시</button>`}
         </footer>
       </div>`;
     sceneEl.querySelectorAll('.cp-mini[data-key]').forEach(b => b.addEventListener('click', () => {
@@ -1167,6 +1170,6 @@ export function createStage({ onWatch, onClose } = {}) {
   return {
     open, close,
     get isOpen() { return isOpen; },
-    refresh(state) { if (isOpen && state) { killFlow(); load(state); meter(); renderSelect(); } }
+    refresh(state) { if (isOpen && state) { killFlow(); load(state); meter(); D.viewingOthers() ? renderDex() : renderSelect(); } }
   };
 }

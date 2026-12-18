@@ -217,8 +217,14 @@ const bookKey = () => (typeof document !== 'undefined' && document.documentEleme
 export function signature(state, cards) {
   return hash(`${state?.at || ''}|${cards.map(c => c.key).join(',')}`).toString(36);
 }
+export const viewingOthers = () => typeof document !== 'undefined' && !!document.documentElement.dataset.viewing;
 export function loadBook(sig) {
   let s = null;
+  // 다른 사람 보고서: 그 사람이 뽑아 둔 도감(js/viewer.js가 window.__viewBook에 넣어 둠)을 읽기 전용으로
+  if (viewingOthers()){
+    const v = (typeof window !== 'undefined' && window.__viewBook) || {};
+    return { sig, opened: Array.isArray(v.opened) ? v.opened : [], got: v.got && typeof v.got === 'object' ? v.got : {}, watched: v.watched || {}, algo: +v.algo || 0, v: 1, others: true };
+  }
   try { s = JSON.parse(localStorage.getItem(bookKey()) || 'null'); } catch { s = null; }
   if (!s || s.sig !== sig || typeof s.got !== 'object' || !Array.isArray(s.opened)) s = { sig, opened: [], got: {}, watched: {}, algo: 0, v: 1 };
   s.watched = s.watched || {};
@@ -226,7 +232,10 @@ export function loadBook(sig) {
   return s;
 }
 export function saveBook(s) {
+  if (s?.others || viewingOthers()) return;   // 남의 도감은 저장하지 않음
   try { localStorage.setItem(bookKey(), JSON.stringify(s)); } catch { /* 사생활 보호 모드 등 */ }
+  // 익명으로 공유한 보고서라면 뽑은 카드도 같이 올라가게(js/viewer.js가 받음)
+  try { dispatchEvent(new CustomEvent('ebutuoy:cardbook', { detail: { got: s.got, opened: s.opened, watched: s.watched, algo: s.algo } })); } catch { /* 무시 */ }
 }
 export function getMuted() { try { return localStorage.getItem(KEY + '.mute') === '1'; } catch { return false; } }
 export function setMuted(m) { try { localStorage.setItem(KEY + '.mute', m ? '1' : '0'); } catch { /* 무시 */ } }
