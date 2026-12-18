@@ -1367,3 +1367,30 @@ html.touch .vg-go{padding-left:16px}
   .uni-legend.open b::after{content:" 닫기";float:right;font-weight:500;color:#7fb8ff}
 }
 @media(max-width:640px){.uni-legend{top:auto;bottom:calc(64px + env(safe-area-inset-bottom));right:12px}}
+
+/* 12/18 사파리(아이폰) 점검: 도구 막대 때문에 카드가 낮아져 '남들과 다른 점' 맨 아래 줄이 잘림
+   recap.js fit()이 넘칠 때만 붙인다. fit1 = 촘촘하게, fit2 = 설명 문장 빼기 */
+.rc-card.fit1 .rc-diff{margin-top:8px}
+.rc-card.fit1 .rc-diff .rows{gap:2px}
+.rc-card.fit1 .rc-diff .rows .r{min-height:22px}
+.rc-card.fit1 .rc-diff .nt{display:none}
+.rc-card.fit1 .sub{font-size:14.5px;line-height:1.45;margin-top:8px}
+.rc-card.fit1 .rc-act{padding:7px 2px}
+.rc-card.fit2 .sub{display:none}
+.rc-card.fit2 .rc-diff .rows .r{min-height:19px}
+.rc-card.fit2 .rc-diff .dir{min-height:28px}
+.rc-back{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 14px;border-radius:22px;border:1px solid var(--line);background:var(--text);color:var(--bg);font:700 14px var(--font);box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
+.rc-back[hidden]{display:none}
+.rc-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:640px){.rc-back{bottom:calc(64px + env(safe-area-inset-bottom))}}
+/* 3단계(아주 낮은 화면): 그래도 넘치는 목록 카드는 카드 안에서만 스크롤 */
+.rc-card.fit2 .rc-acts{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-top:10px;-webkit-overflow-scrolling:touch}
+.rc-card.fit3{padding-top:20px;padding-bottom:18px}
+.rc-card.fit3 .t{font-size:22px;margin-top:6px}
+.rc-card.fit3 .rc-diff,.rc-card.fit3 .rc-rank{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;justify-content:flex-start}
+.rc-card.fit3 .rc-diff .v small{display:none}
+.rc-card.fit3 .rc-diff .rows .r{min-height:24px}
+.rc-card.fit3 .rc-diff{margin-top:6px}
+.rc-card.fit3 .rc-diff .rows .r{min-height:21px}
+.rc-card.fit3 .rc-diff .dir{min-height:28px;margin-bottom:0}
+.rc-card.fit3 .rc-diff .ax{min-height:26px}

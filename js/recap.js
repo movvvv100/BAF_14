@@ -233,6 +233,7 @@ const Recap = (() => {
 
   // 글자가 카드 밖으로 나가지 않게: 큰 숫자·키워드·제목을 넘치는 만큼 줄인다
   function fit(card){
+    card.classList.remove('fit1', 'fit2', 'fit3');
     card.querySelectorAll('.huge').forEach(el => el.style.fontSize = '');
     card.querySelectorAll('.rc-words span').forEach(el => el.hidden = false);
     const over = () => card.scrollHeight > card.clientHeight + 1;
@@ -247,6 +248,10 @@ const Recap = (() => {
     // 빠진 낱말의 카테고리는 범례에서도 뺀다
     const shown = new Set([...card.querySelectorAll('.rc-words span:not([hidden])')].map(s => s.dataset.c));
     card.querySelectorAll('.rc-kwlg span[data-c]').forEach(s => s.hidden = !shown.has(s.dataset.c));
+    // 그래도 넘치면(사파리 도구 막대로 화면이 낮을 때 등) 줄 간격부터 촘촘하게 → 그다음 설명 문장을 뺀다. 막대 길이·축 눈금은 그대로
+    if (over()) card.classList.add('fit1');
+    if (over()) card.classList.add('fit2');
+    if (over()) card.classList.add('fit3');   // 아주 낮은 화면: 제목·여백을 줄이고, 그래도 넘치는 목록·차트 줄은 카드 안에서 스크롤
     let g = 12;
     while (g-- && over()) card.querySelectorAll('.huge').forEach(el => el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * .94 + 'px');
   }
@@ -263,7 +268,19 @@ const Recap = (() => {
     for (const c of [a, b]) Object.assign(c.style, {width: d + 'px', height: d + 'px'});
     a.style.left = x0 + 'px'; b.style.left = x0 + d * k + 'px';
   }
-  function fitAll(){ els.forEach(c => { fit(c); venn(c); }); }
+  let fitT;
+  // 폰: 카드 높이를 '실제로 보이는' 높이에 맞춘다 (사파리 주소창·도구 막대, 아래 탭 막대에 카드 아래쪽이 가려지던 문제)
+  function fitDeck(){
+    const dk = box.querySelector('.rc-deck'); if (!dk) return;
+    if (!(PHONE.matches && document.documentElement.classList.contains('rc-lock'))){ dk.style.height = dk.style.minHeight = ''; return; }
+    const nav = $('mNav'), nr = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect() : null;   // 고정 위치라 offsetParent는 늘 null
+    const vh = window.visualViewport ? visualViewport.height : innerHeight;
+    const limit = Math.min(vh, nr && nr.height ? nr.top : vh);
+    const h = Math.floor(limit - dk.getBoundingClientRect().top - 12);
+    if (h > 200){ dk.style.height = h + 'px'; dk.style.minHeight = Math.min(380, h) + 'px'; }
+  }
+  function fitAll(){ fitDeck(); els.forEach(c => { fit(c); venn(c); }); }
+  window.visualViewport?.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { if (Tabs.current() === 'recap') fitAll(); }, 150); });
   // 모바일: 카드가 화면을 채우는 동안 아래 편향 지수 칩을 숨긴다 (style.css body.rc-inview)
   if ('IntersectionObserver' in window){
     const io = new IntersectionObserver(es => document.body.classList.toggle('rc-inview', es[0].isIntersecting && Tabs.current() === 'recap'), {threshold: .5});
@@ -271,7 +288,7 @@ const Recap = (() => {
     // 탭을 바꾼 직후엔 교차 상태가 그대로라 콜백이 안 올 수 있다 → 다시 관찰해 지금 상태로 맞춘다 (리캡 카드 위에 칩이 남던 문제, 모바일 점검 12/18)
     addEventListener('ebutuoy:tab', () => { io.unobserve(box); io.observe(box); });
   }
-  let fitT; addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { if (Tabs.current() === 'recap') fitAll(); }, 150); });
+  addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { if (Tabs.current() === 'recap') fitAll(); }, 150); });
 
   function place(anim = true){
     els.forEach((el, i) => {
@@ -384,7 +401,8 @@ const Recap = (() => {
   function lock(on){
     on = on && PHONE.matches && Tabs.current() === 'recap';
     document.documentElement.classList.toggle('rc-lock', on);
-    if (on){ away = false; window.scrollTo(0, 0); }
+    if (on){ away = false; window.scrollTo({top: 0, behavior: 'instant'}); }
+    requestAnimationFrame(() => { if (Tabs.current() === 'recap') fitAll(); });
   }
   addEventListener('ebutuoy:tab', e => lock(e.detail === 'recap'));
   PHONE.addEventListener?.('change', () => lock(true));
@@ -393,6 +411,18 @@ const Recap = (() => {
     if (scrollY > 200) away = true; else if (away && scrollY < 4) lock(true);
   }, {passive: true});
   requestAnimationFrame(() => lock(true));
+  // 카드의 '자세히' 단추로 아래 장에 내려갔을 때: 보던 리캡 카드로 돌아가는 단추
+  const back = document.createElement('button');
+  back.type = 'button'; back.className = 'rc-back'; back.hidden = true;
+  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>리캡 카드로 돌아가기';
+  document.body.append(back);
+  const syncBack = () => { back.hidden = !(Tabs.current() === 'recap' && started && box.getBoundingClientRect().bottom < innerHeight * .35); };
+  addEventListener('scroll', syncBack, {passive: true});
+  addEventListener('ebutuoy:tab', syncBack);
+  back.addEventListener('click', () => {
+    back.hidden = true;
+    if (PHONE.matches) lock(true); else box.scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
   $('recapToc').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     document.body.classList.remove('open');
