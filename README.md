@@ -111,8 +111,11 @@ Settings → Pages → Branch를 `main` / `(root)`로 두고 Save. 1~2분 뒤 `h
 
 ## 모두의 피드 (익명 공유) 설정
 
-07장의 '익명으로 모두의 지도에 올리기'와 `admin.html`은 14기 실험과 같은 Firebase 프로젝트(ebutuoy-class)를 씁니다.
+익명 공유, 07장 '실제 사람들의 피드', 다른 사람 보고서 보기, `admin.html`은 Firebase 프로젝트 **ebutuoy-people**(동훈 계정)을 씁니다. 14기 피드 실험은 따로 ebutuoy-class를 그대로 씁니다.
 
-1. Firebase 콘솔 → Realtime Database → 규칙에 `intro/classroom/database.rules.json` 전체를 붙여 넣고 게시 (`people` 항목이 추가됨)
-2. Authentication → 설정 → 승인된 도메인에 `baf14.vercel.app` 추가 (미리보기 주소에서도 쓰려면 그 주소도)
-3. 저장 항목: `people/`에 카테고리 15개 비중, 나이대, 성별, MBTI(선택), 출처(site/karrot), 종류(home/history), 시각. 사이트에서 공유하면 `reports/`에 보고서 전체도 저장(피드 영상 제목·자주 나온 채널 이름·키워드·요약·반대 피드 포함, 구독 목록·채널 소개·정치 성향·탐험 기록은 뺌). 모집 참여자 캡처를 사이트에서 대신 분석해 올릴 때는 주소 끝에 `?karrot`을 붙이면 '모집 참여자'로 표시됩니다. 한 번 저장한 항목은 고치거나 지울 수 없고, 지우려면 콘솔에서 지웁니다.
+- 설정값: `js/people-config.js` (공개돼도 되는 웹 설정값)
+- 규칙: `firebase/people.rules.json` → Firebase 콘솔 → Realtime Database → 규칙에 붙여 넣고 게시
+- 익명 로그인 사용, 승인된 도메인에 `baf14.vercel.app`
+- `people/`: 카테고리 15개 비중, 나이대, 성별, MBTI(선택), 출처(site/karrot), 종류(home/history), 시각
+- `reports/`: 사이트에서 공유할 때 보고서 전체(피드 영상 제목·자주 나온 채널 이름·키워드·요약·반대 피드 포함, 이름·구독 목록·캡처·채널 소개·정치 성향·탐험 기록 제외)
+- 한 번 저장한 항목은 고치거나 지울 수 없고, 지우려면 콘솔에서 지웁니다. 모집 참여자 캡처를 사이트에서 대신 분석해 올릴 때는 주소 끝에 `?karrot`
