@@ -1,0 +1,85 @@
+'use strict';
+/* ═════════════════════════════════════════════════════════════
+   모두의 피드: 사람들이 익명으로 공유한 피드 (Firebase Realtime Database, people/)
+   - 저장하는 것: 카테고리 15개 비중, 나이대, 성별, MBTI(선택), 출처, 종류(홈/시청 기록), 시각
+   - 영상 제목·채널·캡처·이름·연락처는 저장하지 않음
+   - 같은 Firebase 프로젝트(ebutuoy-class)를 쓰고, 익명 로그인 뒤 읽고 씀
+   - 규칙: intro/classroom/database.rules.json 의 "people"
+   ═════════════════════════════════════════════════════════════ */
+const People = (() => {
+  const V = '10.12.2';
+  // 화면 표기 ↔ 저장 코드 (규칙에서 한글 정규식을 피하려고 짧은 코드로 저장)
+  const AGE = {'10대':'10','20대':'20','30대':'30','40대':'40','50대 이상':'50'};
+  const GEN = {'남':'m','여':'f','선택 안 함':''};
+  const AGE_R = Object.fromEntries(Object.entries(AGE).map(([k,v]) => [v,k]));
+  const GEN_R = {m:'남', f:'여', '':''};
+  let api = null, rows = [], status = 'idle', error = '';
+  const subs = new Set();
+
+  function toRow(id, o){
+    if (!o || !o.d || !AGE_R[o.a]) return null;
+    const d = Array.from({length:15}, (_,i) => Math.max(0, +o.d[i] || 0)), s = d.reduce((a,b)=>a+b,0);
+    if (!s) return null;
+    return {id, d: d.map(x => x/s), age: AGE_R[o.a], gender: GEN_R[o.g] ?? '', mbti: o.m || '', src: o.src || 'site', kind: o.kind || 'home', ts: o.ts || 0};
+  }
+  function emit(){ subs.forEach(cb => { try { cb(rows, status, error); } catch(e){ console.warn(e); } }); }
+
+  function open(){
+    if (api) return api;
+    status = 'loading'; emit();
+    api = (async () => {
+      const base = document.baseURI;
+      const [{firebaseConfig}, {initializeApp}, auth, db] = await Promise.all([
+        import(new URL('intro/classroom/firebase-config.js', base).href),
+        import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+        import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+        import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`)
+      ]);
+      const app = initializeApp(firebaseConfig, 'people');
+      await auth.signInAnonymously(auth.getAuth(app));
+      const d = db.getDatabase(app), ref = db.ref(d, 'people');
+      db.onValue(ref, snap => {
+        const v = snap.val() || {};
+        rows = Object.entries(v).map(([id, o]) => toRow(id, o)).filter(Boolean);
+        status = 'ok'; error = ''; emit();
+      }, e => { status = 'err'; error = msg(e); emit(); });
+      return {
+        async add(rec){ await db.push(ref, {...rec, ts: db.serverTimestamp()}); }
+      };
+    })();
+    api.catch(e => { console.warn(e); status = 'err'; error = msg(e); api = null; emit(); });
+    return api;
+  }
+  function msg(e){
+    const c = String(e?.code || e?.message || e);
+    if (/unauthorized-domain/.test(c)) return '이 주소가 Firebase 승인된 도메인에 없어요.';
+    if (/operation-not-allowed|admin-restricted/.test(c)) return 'Firebase 익명 로그인이 꺼져 있어요.';
+    if (/PERMISSION_DENIED|permission/i.test(c)) return 'Firebase 규칙에 people 항목이 아직 없어요.';
+    return '모두의 피드에 연결하지 못했어요.';
+  }
+
+  return {
+    AGES: Object.keys(AGE), GENDERS: Object.keys(GEN),
+    get rows(){ return rows; }, get status(){ return status; }, get error(){ return error; },
+    // cb(rows, status, error): 연결되면 바로 한 번, 바뀔 때마다 다시 불림
+    watch(cb){ subs.add(cb); open(); cb(rows, status, error); return () => subs.delete(cb); },
+    // share: d = 카테고리 15개 비중(CAT_IDS 순서), age/gender = 화면 표기, mbti, src = 'site'|'karrot', kind = 'home'|'history'
+    async share({d, age, gender, mbti = '', src = 'site', kind = 'home'}){
+      if (!AGE[age]) throw new Error('나이대를 골라 주세요.');
+      if (!Array.isArray(d) || d.length !== 15) throw new Error('카테고리 비중이 올바르지 않아요.');
+      const s = d.reduce((a,b)=>a+(+b||0),0) || 1;
+      const m = String(mbti||'').toUpperCase();
+      const rec = {d: d.map(x => Math.round((+x||0)/s*1000)/1000), a: AGE[age], g: GEN[gender] ?? '', m: /^[EI][NS][FT][JP]$/.test(m) ? m : '', src, kind};
+      try { await (await open()).add(rec); }
+      catch(e){ throw new Error(msg(e)); }
+    },
+    // 나이대·성별로 묶은 평균. gender가 '' 또는 '선택 안 함'이면 성별 무관
+    group(age, gender){
+      const g = gender === '선택 안 함' ? '' : gender;
+      const list = rows.filter(r => r.age === age && (!g || r.gender === g));
+      if (!list.length) return {n:0, avg:null};
+      const avg = Array(15).fill(0); list.forEach(r => r.d.forEach((x,i) => avg[i] += x/list.length));
+      return {n:list.length, avg};
+    }
+  };
+})();

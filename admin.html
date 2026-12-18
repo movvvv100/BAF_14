@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ebuTuoY · 모은 피드 등록</title>
+<style>
+  :root{--bg:#0f0f0f;--surface:#181818;--surface-2:#272727;--line:#303030;--text:#f1f1f1;--text-2:#aaa;--text-3:#717171;--accent:#3ea6ff;--good:#7ee08f;--bad:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+  main{max-width:880px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:24px;margin:0 0 6px} h2{font-size:17px;margin:28px 0 10px}
+  p.lead{color:var(--text-2);margin:0 0 20px}
+  .card{background:var(--surface);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  label{color:var(--text-2);font-size:13px}
+  select,input[type=text]{height:38px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);padding:0 10px;font:inherit}
+  input[type=text]{width:110px;text-transform:uppercase}
+  .drop{border:1.5px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--text-2);cursor:pointer}
+  .drop.on{border-color:var(--accent);color:var(--text)}
+  .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .thumbs img{height:72px;border-radius:6px;border:1px solid var(--line)}
+  button{height:40px;padding:0 20px;border-radius:20px;border:0;background:var(--surface-2);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+  button.primary{background:var(--text);color:var(--bg)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .msg{margin-top:10px;font-size:14px;color:var(--text-2);white-space:pre-wrap}
+  .msg.err{color:var(--bad)} .msg.ok{color:var(--good)}
+  .bars{display:grid;grid-template-columns:110px 1fr 48px;gap:6px 10px;align-items:center;font-size:13px;margin-top:8px}
+  .bars i{display:block;height:10px;border-radius:5px;background:var(--accent)}
+  .bars .z{color:var(--text-3)}
+  details{margin-top:12px;color:var(--text-2);font-size:13px}
+  details li{margin:2px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  .zero{color:var(--text-3)}
+</style>
+</head>
+<body>
+<main>
+  <h1>모은 피드 등록</h1>
+  <p class="lead">당근 등으로 받은 캡처를 올리고 나이대·성별·MBTI를 고르면, Gemini가 영상 카테고리만 읽어 <b>카테고리 비중</b>으로 저장합니다. 캡처, 영상 제목, 채널은 저장하지 않습니다. 저장한 피드는 사이트 07장 '다른 사람들'에 익명 점으로 나옵니다.</p>
+
+  <div class="card">
+    <div class="drop" id="drop">캡처 이미지를 여기로 끌어 놓거나 눌러서 고르세요 (여러 장 가능)<input type="file" id="file" accept="image/*" multiple hidden></div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label for="age">나이대</label><select id="age"></select>
+      <label for="gender">성별</label><select id="gender"></select>
+      <label for="mbti">MBTI</label><input type="text" id="mbti" maxlength="4" placeholder="선택">
+      <label for="kind">캡처 종류</label>
+      <select id="kind"><option value="home">홈 화면 (추천)</option><option value="history">시청 기록</option></select>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="btnRead" disabled>1. 카테고리 읽기</button>
+      <button id="btnSave" class="primary" disabled>2. 저장</button>
+      <button id="btnReset">비우기</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div id="result"></div>
+  </div>
+
+  <h2>지금까지 모인 피드</h2>
+  <div class="card"><div id="grid">불러오는 중…</div></div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/people.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const imgs = []; let counts = null, videos = [];
+
+$('age').innerHTML = People.AGES.map(a => `<option>${a}</option>`).join('');
+$('gender').innerHTML = ['남','여','선택 안 함'].map(g => `<option>${g}</option>`).join('');
+$('age').value = '20대';
+
+// 이미지 → 1600px JPEG (서버 함수 요청 크기 한도를 넘지 않게 4장씩 나눠 보냄)
+function toJpeg(file){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      const data = c.toDataURL('image/jpeg', 0.8); res({b64: data.split(',')[1], url: data});
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽지 못했습니다: ' + file.name)); };
+    img.src = url;
+  });
+}
+async function addFiles(files){
+  for (const f of files) if (f.type.startsWith('image/')) imgs.push(await toJpeg(f));
+  $('thumbs').innerHTML = imgs.map(i => `<img src="${i.url}" alt="">`).join('');
+  counts = null; $('result').innerHTML = ''; $('btnSave').disabled = true;
+  $('btnRead').disabled = !imgs.length; $('msg').textContent = imgs.length ? `캡처 ${imgs.length}장` : '';
+}
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+$('file').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); };
+drop.ondragleave = () => drop.classList.remove('on');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); addFiles([...e.dataTransfer.files]); };
+
+async function gemini(parts){
+  const models = [...new Set([CONFIG.MODEL, 'gemini-3.5-flash-lite', 'gemini-3.8-flash'])];
+  const body = JSON.stringify({contents: [{role: 'user', parts}], generationConfig: {responseMimeType: 'application/json', temperature: 0.2}});
+  let last;
+  for (const m of models) for (let t = 0; t < 2; t++){
+    const r = await fetch(`/api/gemini?model=${encodeURIComponent(m)}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body}).catch(() => null);
+    if (!r){ last = new Error('Gemini에 연결하지 못했습니다.'); await sleep(1200); continue; }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok){
+      const text = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+      try { return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { last = new Error('Gemini 응답을 해석하지 못했습니다.'); continue; }
+    }
+    last = new Error(`Gemini 오류 (${r.status}): ${j.error?.message || j.detail || ''}`);
+    if (r.status === 413) throw new Error('캡처가 너무 큽니다. 장수를 줄여 주세요.');
+    if (r.status >= 500){ await sleep(1500 * (t + 1)); continue; }
+    break;
+  }
+  throw last;
+}
+
+$('btnRead').onclick = async () => {
+  $('btnRead').disabled = true; $('btnSave').disabled = true; $('msg').className = 'msg';
+  const kind = $('kind').value === 'history' ? '시청 기록' : '홈 화면(추천 피드)';
+  const prompt = `다음 이미지들은 한 사람의 유튜브 ${kind} 캡처다.
+화면에 보이는 영상마다 제목과 유튜브 카테고리 ID 하나를 붙여라. 같은 영상은 한 번만, 광고와 쇼츠 선반은 제외, 없는 영상을 지어내지 마라.
+가능한 카테고리 ID: ${Object.entries(CATS).map(([k, v]) => k + '=' + v).join(', ')}
+JSON만 출력: {"videos":[{"t":"제목","cat":20}]}`;
+  try {
+    const seen = new Map();
+    for (let i = 0; i < imgs.length; i += 4){
+      $('msg').textContent = `읽는 중… ${Math.min(i + 4, imgs.length)}/${imgs.length}장`;
+      const r = await gemini([{text: prompt}, ...imgs.slice(i, i + 4).map(x => ({inline_data: {mime_type: 'image/jpeg', data: x.b64}}))]);
+      for (const v of (r.videos || [])) if (v && v.t){ const k = String(v.t).replace(/\s+/g, ''); if (!seen.has(k)) seen.set(k, {t: v.t, cat: CATS[v.cat] ? +v.cat : 22}); }
+    }
+    videos = [...seen.values()];
+    if (!videos.length) throw new Error('캡처에서 영상을 찾지 못했습니다.');
+    counts = Object.fromEntries(CAT_IDS.map(id => [id, 0])); videos.forEach(v => counts[v.cat]++);
+    const n = videos.length, mx = Math.max(...Object.values(counts));
+    $('result').innerHTML = `<div class="bars">${CAT_IDS.slice().sort((a, b) => counts[b] - counts[a]).map(id => `<span class="${counts[id] ? '' : 'z'}">${esc(CATS[id])}</span><i style="width:${counts[id] / mx * 100}%;${counts[id] ? '' : 'background:transparent'}"></i><span class="${counts[id] ? '' : 'z'}">${Math.round(counts[id] / n * 100)}%</span>`).join('')}</div>
+      <details><summary>읽어 낸 영상 ${n}개 보기 (저장되지 않음)</summary><ol>${videos.map(v => `<li>[${esc(CATS[v.cat])}] ${esc(v.t)}</li>`).join('')}</ol></details>`;
+    $('msg').textContent = `영상 ${n}개를 읽었습니다. 나이대·성별을 확인하고 저장하세요.`;
+    $('btnSave').disabled = n < 5;
+    if (n < 5) $('msg').textContent += ' (5개 미만이라 저장하지 않아요)';
+  } catch (e){ $('msg').className = 'msg err'; $('msg').textContent = e.message || String(e); }
+  $('btnRead').disabled = !imgs.length;
+};
+
+$('btnSave').onclick = async () => {
+  if (!counts) return;
+  $('btnSave').disabled = true; $('msg').className = 'msg'; $('msg').textContent = '저장하는 중…';
+  const n = videos.length;
+  try {
+    await People.share({d: CAT_IDS.map(id => counts[id] / n), age: $('age').value, gender: $('gender').value, mbti: $('mbti').value.trim(), src: 'karrot', kind: $('kind').value});
+    $('msg').className = 'msg ok'; $('msg').textContent = `저장했습니다: ${$('age').value} ${$('gender').value} ${$('mbti').value.toUpperCase()} · 영상 ${n}개. 다음 사람 캡처를 올려 주세요.`;
+    imgs.length = 0; counts = null; videos = []; $('thumbs').innerHTML = ''; $('result').innerHTML = ''; $('mbti').value = ''; $('btnRead').disabled = true;
+  } catch (e){ $('msg').className = 'msg err'; $('msg').textContent = '저장하지 못했습니다: ' + (e.message || e); $('btnSave').disabled = false; }
+};
+$('btnReset').onclick = () => { imgs.length = 0; counts = null; videos = []; $('thumbs').innerHTML = ''; $('result').innerHTML = ''; $('msg').textContent = ''; $('btnRead').disabled = true; $('btnSave').disabled = true; };
+
+People.watch((rows, st, err) => {
+  if (st === 'err'){ $('grid').innerHTML = `<span class="msg err">${esc(err)}</span>`; return; }
+  if (st !== 'ok'){ return; }
+  const cnt = (a, g, src) => rows.filter(r => r.age === a && (g === '' || r.gender === g) && (!src || r.src === src)).length;
+  $('grid').innerHTML = `<table><tr><th>나이대</th><th>남</th><th>여</th><th>전체</th><th>모집(당근)</th><th>사이트 공유</th></tr>${People.AGES.map(a => `<tr><td>${a}</td>${[cnt(a, '남'), cnt(a, '여'), cnt(a, ''), cnt(a, '', 'karrot'), cnt(a, '', 'site')].map(n => `<td class="${n ? '' : 'zero'}">${n}</td>`).join('')}</tr>`).join('')}<tr><td>합계</td><td>${rows.filter(r => r.gender === '남').length}</td><td>${rows.filter(r => r.gender === '여').length}</td><td>${rows.length}</td><td>${rows.filter(r => r.src === 'karrot').length}</td><td>${rows.filter(r => r.src === 'site').length}</td></tr></table>`;
+});
+</script>
+</body>
+</html>

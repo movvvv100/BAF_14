@@ -647,3 +647,14 @@ html.vg-lock .art-rail,html.vg-lock #gauge,html.vg-lock .art-rail *{display:none
 .intro-entry.slim{padding:10px 16px}
 .upload.ie-arrive{animation:ieFade .3s ease-out}
 @keyframes ieFade{from{opacity:0}to{opacity:1}}
+
+/* 07 다른 사람들: 모두의 피드 */
+.ppl-share{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.ppl-ok{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--text-2);flex:1 1 280px;line-height:1.5}
+.ppl-ok input{margin-top:3px;flex:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ppl-grid table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.ppl-grid th,.ppl-grid td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line)}
+.ppl-grid th:first-child,.ppl-grid td:first-child{text-align:left}
+.ppl-grid td.on{font-weight:700;color:var(--text)}
+.ppl-grid .zero{color:var(--text-3)}

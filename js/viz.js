@@ -84,7 +84,7 @@ const Viz = (() => {
 
   /* ───────── 5. 다른 사람들: 고정관념 비교 + 피드 지도 ───────── */
   const Others = {
-    friends: [],
+    friends: [], people: [], pplOn: false,
     async load(){
       const list = [];
       try { const r = await fetch('data/friends.json', {cache:'no-store'}); if (r.ok){ const j = await r.json(); (Array.isArray(j)?j:[]).forEach((x,i) => { const f = decode(x); if (f){ f.name = f.name || `친구 ${i+1}`; list.push(f); } }); } } catch {}
@@ -98,6 +98,11 @@ const Viz = (() => {
       ['sMbti','sAge','sGender'].forEach(id => $(id).onchange = () => this.update());
       this.update();
       this.load().then(() => this.map());
+      this.shareUI();
+      if (!this.pplOn && typeof People !== 'undefined'){
+        this.pplOn = true;
+        People.watch((rows, st, err) => { this.people = rows; this.pplStatus = st; this.pplErr = err; this.ppl(); if (S) this.map(); });
+      }
     },
     update(){
       const A = S.A, m = $('sMbti').value, a = $('sAge').value, g = $('sGender').value;
@@ -109,18 +114,62 @@ const Viz = (() => {
         : s>=35 ? `반쯤 일치: 고정관념의 절반은 맞고 절반은 빗나갔습니다.`
         : `거의 불일치: 고정관념으로는 예측할 수 없는 피드입니다.`;
       pairBars('sBars', 'sTable', real, pred, ['실제 내 피드','고정관념 예측'], [C.mine, C.pred]);
-      this.map();
+      this.map(); this.ppl(); this.shareUI();
+    },
+    // 실제 사람들(익명 공유)의 나이대·성별 평균 vs 고정관념
+    ppl(){
+      if (!S || !$('pplPanel')) return;
+      const a = $('sAge').value, g = $('sGender').value, m = $('sMbti').value;
+      const label = [a, g !== '선택 안 함' ? g : ''].filter(Boolean).join(' ');
+      if (this.pplStatus === 'err'){ $('pplNum').innerHTML = '–'; $('pplText').textContent = this.pplErr || '모두의 피드에 연결하지 못했어요.'; $('pBars').innerHTML = ''; $('pTable').innerHTML = ''; }
+      else {
+        const grp = People.group(a, g), pred = stereo(m, a, g);
+        $('pplName').textContent = `실제 ${label} 평균 (${grp.n}명)`;
+        if (!grp.n){
+          $('pplNum').innerHTML = '–';
+          $('pplText').textContent = this.pplStatus === 'ok' ? `아직 공유된 ${label} 피드가 없어요. 첫 번째로 올려 주세요.` : '모두의 피드를 불러오는 중…';
+          $('pBars').innerHTML = ''; $('pTable').innerHTML = '';
+        } else {
+          const hit = Math.round(overlap(grp.avg, pred)*100), mine = Math.round(overlap(shares(S.A), grp.avg)*100);
+          $('pplNum').innerHTML = `${hit}<small>%</small>`;
+          $('pplText').textContent = `고정관념이 실제 ${label} ${grp.n}명의 평균 피드를 ${hit}% 맞힙니다. 내 피드는 이 사람들과 ${mine}% 겹칩니다.${grp.n < 3 ? ' (아직 인원이 적어요)' : ''}`;
+          pairBars('pBars', 'pTable', grp.avg, pred, [`실제 ${label} 평균`, '고정관념 예측'], [C.other, C.pred]);
+        }
+      }
+      // 나이대 × 성별 인원표
+      const rows = this.people || [], ages = People.AGES;
+      const cnt = (x, y) => rows.filter(r => r.age === x && (y === '' || r.gender === y)).length;
+      $('pplGrid').innerHTML = `<table><tr><th>나이대</th><th>남</th><th>여</th><th>전체</th></tr>${ages.map(x => `<tr><td>${esc(x)}</td>${['남','여',''].map(y => { const n = cnt(x, y), on = x === a && (y === (g === '선택 안 함' ? '' : g)); return `<td class="${n?'':'zero'}${on?' on':''}">${n}</td>`; }).join('')}</tr>`).join('')}<tr><td>합계</td><td>${rows.filter(r=>r.gender==='남').length}</td><td>${rows.filter(r=>r.gender==='여').length}</td><td>${rows.length}</td></tr></table>`;
+    },
+    shareUI(){
+      if (!S || !$('btnShare')) return;
+      const key = 'shared.' + shares(S.A).map(x => x.toFixed(3)).join(',');
+      const done = !!store.get(key), sample = !!S.A.sample;
+      $('btnShare').disabled = done || sample || !$('pplOk').checked;
+      if (sample) $('pplMsg').textContent = '샘플 데이터는 공유할 수 없어요. 내 캡처로 분석하면 올릴 수 있어요.';
+      else if (done) $('pplMsg').textContent = '이 피드는 이미 모두의 지도에 올렸어요. 고마워요!';
+      $('pplOk').onchange = () => this.shareUI();
+      $('btnShare').onclick = async () => {
+        const age = $('sAge').value, gender = $('sGender').value, mbti = $('sMbti').value;
+        $('btnShare').disabled = true; $('pplMsg').textContent = '올리는 중…';
+        try {
+          await People.share({d: shares(S.A), age, gender, mbti, src: 'site', kind: 'home'});
+          store.set(key, String(Date.now()));
+          $('pplMsg').textContent = `올렸어요. 이제 ${age}${gender !== '선택 안 함' ? ' ' + gender : ''} 평균과 지도에 반영돼요.`;
+        } catch(e){ $('pplMsg').textContent = '올리지 못했어요: ' + (e.message || e); $('btnShare').disabled = false; }
+      };
     },
     map(){
       const box = $('mapBox'); if (!box.clientWidth) return;
       const A = S.A, a = $('sAge').value, g = $('sGender').value, me = $('sMbti').value;
       const pts = MBTI_TYPES.map(t => ({kind:'persona', name:t, v:stereo(t, a, g), hi: t===me}));
       this.friends.forEach(f => pts.push({kind:'friend', name:f.name + (f.m?` (${f.m})`:''), v:f.d}));
+      (this.people || []).forEach(r => pts.push({kind:'people', name:[r.age, r.gender, r.mbti].filter(Boolean).join(' · ') + (r.src==='karrot' ? ' (모집 참여자)' : ''), v:r.d}));
       const tr = trendShares(A); if (tr) pts.push({kind:'trend', name:'지금 인기 영상', v:tr});
       pts.push({kind:'me', name:'나', v:shares(A)});
       const X = pts.map(p => p.v.map(Math.sqrt));      // 제곱근: 작은 비중 차이도 보이게
       // 축은 고정관념 페르소나와 친구들로만 정하고, 나와 인기 영상은 그 위에 놓는다
-      const fit = pts.map((p,i)=>i).filter(i => pts[i].kind==='persona' || pts[i].kind==='friend');
+      const fit = pts.map((p,i)=>i).filter(i => pts[i].kind==='persona' || pts[i].kind==='friend' || pts[i].kind==='people');
       const {proj, axes} = pca2(fit.map(i=>X[i]), X);
       const W = box.clientWidth, H = box.clientHeight, pad = 46;
       const ext = k => { const e = d3.extent(fit, i=>proj[i][k]), m = (e[1]-e[0])*0.25 || 1; return [e[0]-m, e[1]+m]; };
@@ -140,16 +189,17 @@ const Viz = (() => {
       if (hiI >= 0) svg.append('line').attr('x1',xs(proj[meI][0])).attr('y1',ys(proj[meI][1])).attr('x2',xs(proj[meI][0])).attr('y2',ys(proj[meI][1]))
         .attr('stroke','var(--series-3)').attr('stroke-width',1.5).attr('stroke-dasharray','5 4')
         .transition().duration(700).attr('x2',xs(proj[hiI][0])).attr('y2',ys(proj[hiI][1]));
-      const order = d => ({persona:0, trend:1, friend:2, me:3})[d.kind];
+      const order = d => ({persona:0, people:1, trend:2, friend:3, me:4})[d.kind];
       const G = svg.append('g').selectAll('g').data(pts.map((p,i)=>({...p, x:xs(proj[i][0]), y:ys(proj[i][1])})).sort((p,q)=>order(p)-order(q))).join('g')
         .attr('transform', d=>`translate(${d.x},${d.y})`)
-        .attr('data-tip', d => d.kind==='persona' ? `${d.name} 고정관념 피드 · 상위: ${top3(d.v)}` : `${d.name} · 상위: ${top3(d.v)}`);
+        .attr('data-tip', d => d.kind==='persona' ? `${d.name} 고정관념 피드 · 상위: ${top3(d.v)}` : d.kind==='people' ? `실제 피드 · ${d.name} · 상위: ${top3(d.v)}` : `${d.name} · 상위: ${top3(d.v)}`);
       G.append('circle').attr('r', 12).attr('fill','transparent');   // 마우스 영역을 넓게
-      G.append('circle').attr('r', d => ({persona:5, trend:7, friend:6, me:9})[d.kind] + (d.hi?2:0))
-        .attr('fill', d => ({persona:'var(--text-3)', trend:'var(--series-2)', friend:'var(--series-1)', me:'var(--accent)'})[d.kind])
+      G.append('circle').attr('r', d => ({persona:5, people:4.5, trend:7, friend:6, me:9})[d.kind] + (d.hi?2:0))
+        .attr('fill', d => ({persona:'var(--text-3)', people:'var(--series-1)', trend:'var(--series-2)', friend:'var(--series-1)', me:'var(--accent)'})[d.kind])
+        .attr('fill-opacity', d => d.kind==='people' ? .75 : 1)
         .attr('stroke', d => d.hi ? 'var(--series-3)' : 'var(--surface)').attr('stroke-width', d => d.hi?3:2);
       G.filter(d=>d.far).append('circle').attr('r', 15).attr('fill','none').attr('stroke','var(--text-3)').attr('stroke-dasharray','3 3');
-      G.append('text').attr('class','pt-label').attr('x', d=>d.far?18:10).attr('y', 4).text(d => d.name + (d.far?' (지도 밖, 아주 멀리)':''))
+      G.filter(d => d.kind !== 'people').append('text').attr('class','pt-label').attr('x', d=>d.far?18:10).attr('y', 4).text(d => d.name + (d.far?' (지도 밖, 아주 멀리)':''))
         .style('font-weight', d => d.kind==='me'||d.hi ? 700 : 400).style('fill', d => d.kind==='me' ? 'var(--text)' : null);
     }
   };
