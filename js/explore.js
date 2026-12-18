@@ -384,10 +384,14 @@ const Explore = (() => {
       this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.onScroll(true);
       // 천천히 공전 (마우스를 올리면 멈춤)
+      // 화면 밖이면 공전·글자 정리를 쉰다 (체험 탭 스크롤이 버벅이던 원인)
+      this.io?.disconnect();
+      this.io = new IntersectionObserver(es => { this.off = !es[0].isIntersecting; }, {rootMargin: '100px'});
+      this.io.observe(box);
       box.onmouseenter = () => this.paused = true; box.onmouseleave = () => this.paused = false;
       let last = 0;
       this.timer = d3.timer(t => {
-        const dt = t - last; last = t; if (this.paused || document.hidden || this.p < 1) return;
+        const dt = t - last; last = t; if (this.paused || document.hidden || this.p < 1 || this.off) return;
         this.angle = (this.angle + dt*0.0016) % 360;
         this.g.attr('transform', `rotate(${this.angle})`);
         this.g.selectAll('.pin').attr('transform', `rotate(${-this.angle})`);

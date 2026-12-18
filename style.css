@@ -1332,3 +1332,9 @@ html.touch .vg-go{padding-left:16px}
   .dcard .up{font-size:15px;padding:11px 20px;border-radius:22px}
 }
 .logo sup,.cp-entry-new,.badge,.why b,.g-txt span,.art-rail small,.rail-g small,.rail-ch small,.atlas-labels span,.atlas-hud .ah-eye,.vg-eye,.dive-hud small{font-size:12px}
+
+/* 12/18 리캡 넘김: 뒤에 쌓인 카드는 빈 카드로 두고, 앞으로 온 뒤에 내용이 차오른다
+   (전에는 내용이 다 보이던 카드가 앞에 오자마자 한 번 사라졌다 다시 나와 깜빡이는 것처럼 보였음) */
+.rc-card:not(.live):not(.rc-intro)>*{opacity:0}
+.rc-card.live>*{animation:rc-fade .35s both}
+@media(prefers-reduced-motion:reduce){.rc-card:not(.live):not(.rc-intro)>*{opacity:1}}

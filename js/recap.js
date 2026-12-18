@@ -286,7 +286,7 @@ const Recap = (() => {
       el.style.setProperty('--dim', d > 0 ? (d === 1 ? .1 : .2) : 0);
       el.inert = d !== 0;
       if (d === 0 && !el.classList.contains('live')) { clearTimeout(el._rv); el._rv = setTimeout(() => at === i && reveal(el), anim && !reduce ? 260 : 0); }
-      if (d !== 0) el.classList.remove('live');
+      if (d > 0) el.classList.remove('live');   // 뒤에 쌓인 카드만 비운다 (날아가는 카드는 내용을 들고 나간다)
     });
     box.querySelectorAll('.rc-bars button').forEach((b, i) => { b.className = i < at ? 'done' : i === at ? 'now' : ''; b.setAttribute('aria-selected', i === at); });
     $('recapToc').querySelectorAll('button').forEach((b, i) => b.className = i < at ? 'done' : i === at ? 'now' : '');
