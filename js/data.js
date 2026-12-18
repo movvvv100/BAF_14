@@ -4,12 +4,7 @@
    - 이 파일만 고치면 키, 화면 구성, 고정관념 기준표가 바뀝니다.
    ═════════════════════════════════════════════════════════════ */
 
-// API 키: 이 사이트는 운영자(본인)의 키를 그대로 사용합니다.
-// 공개 저장소에 올라가므로 Google Cloud Console에서 "웹사이트 제한(HTTP 리퍼러)"을 꼭 걸어 두세요.
-const KEYS = {
-  gemini:  ['AQ.Ab8RN6KwtzVgRXMauReIKI8H','onDBWiLFgLsm5l-hX9SRxOQBDQ'].join(''),
-  youtube: ['AIzaSyAFKPNd26Qlcg61oN','tt_2xSYnwHQ4gcLnc'].join('')
-};
+// API 키는 코드에 두지 않습니다. 백엔드(api/index.py)가 Vercel 환경변수 GEMINI_API_KEY, YOUTUBE_API_KEY에서 읽습니다.
 
 const CONFIG = {
   MODEL: 'gemini-3.5-flash-lite',   // 더 정확하게: 'gemini-3.8-flash' (무료 한도는 더 적음)

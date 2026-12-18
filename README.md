@@ -83,5 +83,25 @@ Settings → Pages → Branch를 `main` / `(root)`로 두고 Save. 1~2분 뒤 `h
 
 ## API 키 보호 (꼭 하기)
 
-키가 공개 코드(`js/data.js`)에 들어 있으므로 Google Cloud Console → API 및 서비스 → 사용자 인증 정보에서 각 키에
-**웹사이트 제한**을 걸고 `https://movvvv100.github.io/*` 만 허용합니다. 이렇게 하면 다른 사이트에서는 이 키를 쓸 수 없습니다.
+수업(3회차 백엔드·4회차 협업과 배포)에서 배운 방식대로, 키는 코드에 넣지 않고 **환경변수**에만 둡니다.
+브라우저는 우리 백엔드 `/api/gemini`, `/api/youtube`(FastAPI, `api/index.py`)를 부르고, 백엔드가 환경변수의 키로 Gemini·YouTube를 대신 호출합니다.
+
+| 파일 | 역할 |
+|---|---|
+| `api/index.py` | FastAPI 백엔드. 키는 `os.getenv("GEMINI_API_KEY")`, `os.getenv("YOUTUBE_API_KEY")`로만 읽음 |
+| `requirements.txt` | 백엔드가 쓰는 패키지(fastapi, httpx) |
+| `vercel.json` | `/api/...` 요청을 `api/index.py`로 보냄 |
+| `.gitignore` | `.env`(키를 적는 파일)를 GitHub에 올리지 않음 |
+
+**Vercel 배포**
+1. Vercel에 GitHub 계정으로 로그인 → Add New → Project → Import에서 이 저장소 선택
+2. Framework Preset은 **Other**로 두고 Deploy
+3. 프로젝트 → **Settings → Environment Variables**에 두 개 추가
+   - `GEMINI_API_KEY`: Gemini API 키
+   - `YOUTUBE_API_KEY`: YouTube Data API v3 키
+4. Deployments 탭에서 **Redeploy** (환경변수는 재배포해야 반영됨)
+
+**로컬에서 백엔드 시험**: 저장소 폴더에 `.env`를 만들어 `GEMINI_API_KEY=...`, `YOUTUBE_API_KEY=...`를 적고
+`pip install fastapi httpx uvicorn python-dotenv` 후 `uvicorn api.index:app --reload --port 8000`.
+
+키가 없으면 `/api`가 500과 "키가 설정되지 않았어요"를 돌려줍니다. GitHub Pages는 백엔드를 돌리지 못하므로 분석은 Vercel 주소에서만 됩니다.
