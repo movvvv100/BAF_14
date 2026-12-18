@@ -794,3 +794,23 @@ addEventListener('load', e => {
   const img = e.target;
   if (img.tagName === 'IMG' && img.naturalWidth === 120 && /i\.ytimg\.com\/vi\//.test(img.src)) img.closest('a.card')?.remove();
 }, true);
+
+// 12/18 썸네일 고화질: 화면에 들어오는 썸네일만 320×180(mqdefault) → 640×480(sddefault)으로 바꾼다
+// sddefault는 4:3에 위아래 검은 띠가 있어서, 16:9로 잘라 보여 주는 칸(가로세로비 1.7 이상, object-fit:cover)에만 쓴다.
+// 그보다 세로가 긴 칸은 16:9 원본인 maxresdefault(1280×720)를 시도. 없으면 120×90 회색 그림이 오므로 그대로 둔다.
+(() => {
+  const RX = /^https:\/\/i\.ytimg\.com\/vi\/([^/]+)\/mqdefault\.jpg/;
+  const up = img => {
+    const m = RX.exec(img.src); if (!m) return;
+    if (getComputedStyle(img).objectFit !== 'cover' || !img.clientHeight) return;
+    const wide = img.clientWidth / img.clientHeight >= 1.7;
+    const t = new Image();
+    t.onload = () => { if (t.naturalWidth > 120 && RX.test(img.src)) img.src = t.src; };
+    t.src = `https://i.ytimg.com/vi/${m[1]}/${wide ? 'sddefault' : 'maxresdefault'}.jpg`;
+  };
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ io.unobserve(e.target); up(e.target); } }), {rootMargin: '400px'});
+  const scan = root => root.querySelectorAll?.('img[src*="/mqdefault.jpg"]').forEach(img => { if (!img._hq){ img._hq = 1; io.observe(img); } });
+  let q = 0;
+  new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; scan(document); }); }).observe(document.body, {childList: true, subtree: true});
+  scan(document);
+})();
