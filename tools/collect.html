@@ -45,11 +45,11 @@ const iso = d => { const m = /P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.e
 const vids = new Map(); let units = 0, done = 0, stop = false;
 
 async function page(region, cat, token){
-  const p = {part:'snippet,statistics,contentDetails', chart:'mostPopular', regionCode:region, maxResults:50, key:KEYS.youtube};
+  const p = {part:'snippet,statistics,contentDetails', chart:'mostPopular', regionCode:region, maxResults:50};
   if (cat) p.videoCategoryId = cat;
   if (token) p.pageToken = token;
   for (let a = 0; a < 3; a++){
-    const r = await fetch('https://www.googleapis.com/youtube/v3/videos?' + new URLSearchParams(p));
+    const r = await fetch('/api/youtube?path=videos&' + new URLSearchParams(p));
     units++;
     const j = await r.json().catch(() => ({}));
     if (r.ok) return j;

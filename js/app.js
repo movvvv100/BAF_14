@@ -24,7 +24,6 @@ function dur(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||''); 
 
 /* ───────── API ───────── */
 async function gemini(parts){
-  const key = KEYS.gemini;
   const models = [...new Set([CONFIG.MODEL,'gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-lite-latest'])];
   const body = JSON.stringify({contents:[{role:'user',parts}], generationConfig:{responseMimeType:'application/json',temperature:0.3}});
   let last;
@@ -32,7 +31,7 @@ async function gemini(parts){
     for (let attempt=0; attempt<3; attempt++){
       let r, j = {};
       try {
-        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key}, body});
+        r = await fetch(`/api/gemini?model=${encodeURIComponent(m)}`, {method:'POST', headers:{'Content-Type':'application/json'}, body});
         j = await r.json().catch(()=>({}));
       } catch(e){ last = new Error('Gemini에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'); await sleep(1500); continue; }
       if (r.ok){
@@ -50,7 +49,7 @@ async function gemini(parts){
 }
 let ytUnits = {search:0, other:0};
 async function yt(path, params){
-  const r = await fetch(`https://www.googleapis.com/youtube/v3/${path}?`+new URLSearchParams({...params,key:KEYS.youtube}));
+  const r = await fetch('/api/youtube?'+new URLSearchParams({path,...params}));
   ytUnits[path==='search'?'search':'other']++;
   const j = await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(`YouTube 오류 (${path}, ${r.status}): ${j.error?.message||''}`);
