@@ -27,6 +27,8 @@
 | `js/data.js` | **API 키, 화면 구성, 고정관념 기준표, 추구미 예시, 샘플 데이터** (대부분의 수정은 여기서) |
 | `js/app.js` | 업로드, 분석, 분석 텍스트·캡처 넘기기·반전 전환, 반대 피드 |
 | `js/viz.js` | 리포트, 고정관념 비교·피드 지도, 복원 |
+| `js/people.js` | 모두의 피드: 익명으로 공유된 피드(카테고리 비중·나이대·성별·MBTI)를 Firebase `people/`에 저장하고 읽음. 07장 지도·'실제 사람들의 피드'에 사용 |
+| `admin.html` | 모은 피드 등록(링크 없음): 당근 등으로 받은 캡처 → Gemini로 카테고리만 읽어 `people/`에 저장. 캡처·제목·채널은 저장 안 함 |
 | `js/explore.js` | 탐험 기록, 편향 지수 게이지, 배경 물들임, 유니버스, 빙산, 스펙트럼, 다리 놓기 |
 | `js/vendor/d3.min.js` | 시각화 라이브러리 D3 (인터넷이 없어도 발표 가능하도록 저장소에 포함) |
 | `data/friends.json` | 친구들의 결과 코드 모음 (피드 지도에 표시) |
@@ -105,3 +107,11 @@ Settings → Pages → Branch를 `main` / `(root)`로 두고 Save. 1~2분 뒤 `h
 `pip install fastapi httpx uvicorn python-dotenv` 후 `uvicorn api.index:app --reload --port 8000`.
 
 키가 없으면 `/api`가 500과 "키가 설정되지 않았어요"를 돌려줍니다. GitHub Pages는 백엔드를 돌리지 못하므로 분석은 Vercel 주소에서만 됩니다.
+
+## 모두의 피드 (익명 공유) 설정
+
+07장의 '익명으로 모두의 지도에 올리기'와 `admin.html`은 14기 실험과 같은 Firebase 프로젝트(ebutuoy-class)를 씁니다.
+
+1. Firebase 콘솔 → Realtime Database → 규칙에 `intro/classroom/database.rules.json` 전체를 붙여 넣고 게시 (`people` 항목이 추가됨)
+2. Authentication → 설정 → 승인된 도메인에 `baf14.vercel.app` 추가 (미리보기 주소에서도 쓰려면 그 주소도)
+3. 저장 항목: 카테고리 15개 비중, 나이대, 성별, MBTI(선택), 출처(site/karrot), 종류(home/history), 시각. 한 번 저장한 항목은 고치거나 지울 수 없고, 지우려면 콘솔에서 지웁니다.
