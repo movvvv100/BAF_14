@@ -1237,3 +1237,13 @@ html.touch .vg-go{padding-left:16px}
 .rc-card .rc-db .ax .v b,.rc-card .rc-db .ax .v s{font-weight:500}
 .rc-card .rc-db .cd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .rc-card .rc-db .r{grid-template-columns:120px 1fr 86px}.rc-card .rc-db .r>span:first-child{font-size:15px;overflow:visible}.rc-card .rc-db .tr{margin:0 10px}
+/* 리캡 '남들과 다른 점': 두 막대 + 띠 */
+.rc-two{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;margin:16px 0 8px}
+.rc-two .hd{display:grid;grid-template-columns:1fr 1fr;font-size:14px;font-weight:700;color:var(--rc-ink);margin:0 0 8px}
+.rc-two .hd b:first-child{text-align:left;padding-left:27%}
+.rc-two .hd b:last-child{text-align:right;padding-right:22%}
+.rc-two svg{flex:1 1 auto;width:100%;min-height:0;overflow:visible}
+.rc-two text{font:700 13px var(--font);fill:var(--rc-ink);dominant-baseline:middle}
+.rc-two text .n{font-weight:500;fill:var(--rc-2)}
+.rc-two+.rc-lg{font-size:12.5px;gap:4px 12px}
+.rc-two text.h{font-weight:800;font-size:14px}

@@ -76,17 +76,33 @@ const Recap = (() => {
       const title = them.length && mine.length ? `인기 영상엔 ${names(them)},<br>내 피드엔 ${names(mine)}`
         : them.length ? `인기 영상엔<br>${names(them)}${josa(lastName(them), '이', '가')} 더 많아요`
         : `내 피드엔<br>${names(mine)}${josa(lastName(mine), '이', '가')} 더 많아요`;
-      const row = r => `<div class="r"><span><i class="cd" style="background:${CAT_COLOR[r.id]}"></i>${esc(nameOf(r.id))}</span><div class="tr"><i class="ln" style="left:${x(Math.min(r.a, r.b))}%;width:${x(Math.abs(r.a - r.b))}%"></i><i class="b" style="left:${x(r.b)}%"></i><i class="a" style="left:${x(r.a)}%"></i></div><span class="v"><b>${r.a}%</b><s>${r.b}%</s></span></div>`;
-      const group = (label, g) => g.length ? `<p class="gh">${label}</p>${g.map(row).join('')}` : '';
+      // 두 막대 비교: 왼쪽 내 피드, 오른쪽 한국 인기 영상. 같은 카테고리끼리 띠로 이어서 몫이 어떻게 달라지는지 보이게
+      const shown = ids.filter(id => share(id) || ts(id)).sort((p, q) => Math.max(share(q), ts(q)) - Math.max(share(p), ts(p))).slice(0, 6)
+        .sort((p, q) => share(q) - share(p) || ts(q) - ts(p));
+      const rest = (f) => Math.max(0, 1 - shown.reduce((t, id) => t + f(id), 0));
+      const segs = [...shown.map(id => ({id, a: share(id), b: ts(id) || 0, c: CAT_COLOR[id], n: nameOf(id)})), {id: 0, a: rest(share), b: rest(id => ts(id) || 0), c: 'var(--rc-dot)', n: '그 밖'}];
+      const W = 400, H = 300, cw = 64, xL = 108, xR = W - 108 - cw;
+      let ya = 0, yb = 0; const bands = [], cols = [], labs = [];
+      for (const g of segs){
+        const ha = g.a * H, hb = g.b * H;
+        if (ha + hb > 0.5){
+          bands.push(`<path d="M${xL + cw},${ya} C${(xL + cw + xR) / 2},${ya} ${(xL + cw + xR) / 2},${yb} ${xR},${yb} L${xR},${yb + hb} C${(xL + cw + xR) / 2},${yb + hb} ${(xL + cw + xR) / 2},${ya + ha} ${xL + cw},${ya + ha} Z" fill="${g.c}" opacity=".22"/>`);
+          if (ha) cols.push(`<rect x="${xL}" y="${ya}" width="${cw}" height="${Math.max(0, ha - 1.5)}" fill="${g.c}"/>`);
+          if (hb) cols.push(`<rect x="${xR}" y="${yb}" width="${cw}" height="${Math.max(0, hb - 1.5)}" fill="${g.c}"/>`);
+          if (g.id){
+            if (ha >= 12) labs.push(`<text x="${xL - 8}" y="${ya + ha / 2}" text-anchor="end"><tspan class="n">${esc(g.n)}</tspan> ${pc(g.a)}%</text>`);
+            if (hb >= 12) labs.push(`<text x="${xR + cw + 8}" y="${yb + hb / 2}"><tspan class="n">${esc(g.n)}</tspan> ${pc(g.b)}%</text>`);
+          }
+        }
+        ya += ha; yb += hb;
+      }
       out.push({name: '남들과 다른 점', sec: 's-report', html: `
         <span class="k">남들과 다른 점</span>
         <h2 class="t">${title}</h2>
-        <p class="sub">한국 인기 영상 ${tn}개와 비교했어요. 두 점이 멀수록 차이가 커요.</p>
-        <div class="rc-db">
-          <div class="r ax"><span></span><div class="tr">${[0, mx / 2, mx].map(v => `<em style="left:${x(v)}%">${v}%</em>`).join('')}</div><span class="v"><b>내 피드</b><s>인기</s></span></div>
-          ${group('인기 영상에 더 많은 카테고리', them)}${group('내 피드에 더 많은 카테고리', mine)}
-        </div>
-        <div class="rc-lg"><span><i class="me"></i>내 피드</span><span><i class="them"></i>한국 인기 영상 ${tn}개</span></div>`});
+        <p class="sub">한국 인기 영상 ${tn}개와 카테고리 몫을 나란히 놓았어요. 띠가 넓어지면 그쪽에 더 많은 거예요.</p>
+        <div class="rc-two">
+          <svg viewBox="0 -28 ${W} ${H + 30}" role="img" aria-label="내 피드와 한국 인기 영상의 카테고리 비율 비교">${bands.join('')}${cols.join('')}${labs.join('')}<text class="h" x="${xL + cw / 2}" y="-14" text-anchor="middle">내 피드</text><text class="h" x="${xR + cw / 2}" y="-14" text-anchor="middle">인기 영상</text></svg>
+        </div>`});
     }
 
     // 5. 채널
