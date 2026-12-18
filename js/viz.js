@@ -144,17 +144,20 @@ const Viz = (() => {
     shareUI(){
       if (!S || !$('btnShare')) return;
       const key = 'shared.' + shares(S.A).map(x => x.toFixed(3)).join(',');
-      const done = !!store.get(key), sample = !!S.A.sample;
-      $('btnShare').disabled = done || sample || !$('pplOk').checked;
-      if (sample) $('pplMsg').textContent = '샘플 데이터는 공유할 수 없어요. 내 캡처로 분석하면 올릴 수 있어요.';
+      const done = !!store.get(key), sample = !!S.A.sample, viewing = !!S.viewing;
+      $('btnShare').disabled = done || sample || viewing || !$('pplOk').checked;
+      if (viewing) $('pplMsg').textContent = '';
+      else if (sample) $('pplMsg').textContent = '샘플 데이터는 공유할 수 없어요. 내 캡처로 분석하면 올릴 수 있어요.';
       else if (done) $('pplMsg').textContent = '이 피드는 이미 모두의 지도에 올렸어요. 고마워요!';
       $('pplOk').onchange = () => this.shareUI();
       $('btnShare').onclick = async () => {
         const age = $('sAge').value, gender = $('sGender').value, mbti = $('sMbti').value;
         $('btnShare').disabled = true; $('pplMsg').textContent = '올리는 중…';
         try {
-          await People.share({d: shares(S.A), age, gender, mbti, src: 'site', kind: 'home'});
-          store.set(key, String(Date.now()));
+          const src = /[?&]karrot\b/.test(location.search) ? 'karrot' : 'site';   // 모집 참여자 캡처를 대신 분석해 올릴 때는 주소 끝에 ?karrot
+          const report = typeof Viewer !== 'undefined' ? Viewer.pack(S, {age, gender, mbti}) : null;
+          const id = await People.share({d: shares(S.A), age, gender, mbti, src, kind: 'home', report});
+          store.set(key, String(Date.now())); if (id && typeof Viewer !== 'undefined') Viewer.rememberShared(id);
           $('pplMsg').textContent = `올렸어요. 이제 ${age}${gender !== '선택 안 함' ? ' ' + gender : ''} 평균과 지도에 반영돼요.`;
         } catch(e){ $('pplMsg').textContent = '올리지 못했어요: ' + (e.message || e); $('btnShare').disabled = false; }
       };
@@ -166,7 +169,7 @@ const Viz = (() => {
       this.friends.forEach(f => pts.push({kind:'friend', name:f.name + (f.m?` (${f.m})`:''), v:f.d}));
       (this.people || []).forEach(r => pts.push({kind:'people', name:[r.age, r.gender, r.mbti].filter(Boolean).join(' · ') + (r.src==='karrot' ? ' (모집 참여자)' : ''), v:r.d}));
       const tr = trendShares(A); if (tr) pts.push({kind:'trend', name:'지금 인기 영상', v:tr});
-      pts.push({kind:'me', name:'나', v:shares(A)});
+      pts.push({kind:'me', name: S.viewing ? S.viewing.label : '나', v:shares(A)});
       const X = pts.map(p => p.v.map(Math.sqrt));      // 제곱근: 작은 비중 차이도 보이게
       // 축은 고정관념 페르소나와 친구들로만 정하고, 나와 인기 영상은 그 위에 놓는다
       const fit = pts.map((p,i)=>i).filter(i => pts[i].kind==='persona' || pts[i].kind==='friend' || pts[i].kind==='people');

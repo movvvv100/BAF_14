@@ -436,13 +436,13 @@ function cardHTML(v, opt={}){
 function renderFeed(){
   const sets = STATE.sets;
   $('chips').innerHTML = sets.map((_,i)=>`<button class="chip" aria-pressed="${i===current}" data-i="${i}">추천 ${i+1}</button>`).join('')
-    + `<span class="note">${STATE.A.sample?'샘플 데이터 · ':''}누를 때마다 다른 반대 영상 12개${STATE.live?'':' · 지금은 YouTube 한도 초과로 검색 링크만 표시됩니다'}</span>`;
+    + `<span class="note">${STATE.viewing?`<b>${esc(STATE.viewing.label)}</b>의 반대 피드 · `:''}${STATE.A.sample?'샘플 데이터 · ':''}누를 때마다 다른 반대 영상 12개${STATE.live?'':' · 지금은 YouTube 한도 초과로 검색 링크만 표시됩니다'}</span>`;
   $('grid').innerHTML = sets[current].map(v => cardHTML(v)).join('');
 }
 // 사이드바 '구독' 자리에 내 알고리즘을 채운 채널
 function renderSideChannels(){
   const list = (STATE?.A?.topChannels||[]).slice(0,7);
-  $('sideChannels').innerHTML = list.length ? `<div class="navh">내 알고리즘의 채널 <span style="font-weight:400">›</span></div>` + list.map(c => {
+  $('sideChannels').innerHTML = list.length ? `<div class="navh">${STATE.viewing ? '이 사람의 알고리즘 채널' : '내 알고리즘의 채널'} <span style="font-weight:400">›</span></div>` + list.map(c => {
     const href = c.id ? `https://www.youtube.com/channel/${encodeURIComponent(c.id)}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(c.name)}`;
     const ava = c.thumb ? `<img src="${esc(c.thumb)}" alt="">` : `<span class="ch-ava" style="background:${avaColor(c.name)}">${esc(c.name.replace(/^\(샘플\)\s*/,'').charAt(0))}</span>`;
     return `<a class="nav" href="${href}" target="_blank" rel="noopener" title="${esc(c.name)} · 피드에 ${c.count}회">${ava}<span style="overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</span><span class="dot"></span></a>`;
@@ -461,7 +461,7 @@ function show(state){
   try { Viz.render(STATE); } catch(e){ console.error('시각화 오류', e); }
   try { Explore.render(STATE); } catch(e){ console.error('탐험 시각화 오류', e); }
 }
-function save(){ try { store.set('result', JSON.stringify(STATE)); } catch {} }
+function save(){ if (STATE?.viewing) return; try { store.set('result', JSON.stringify(STATE)); } catch {} }   // 다른 사람 보고서를 보는 중에는 내 결과를 덮어쓰지 않음
 
 /* ───────── 전체 흐름 ───────── */
 function profileFromInputs(){ return {}; }   // MBTI·나이·성별은 5단계 화면에서만 고른다
