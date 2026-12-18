@@ -700,6 +700,12 @@ const Explore = (() => {
       world.style.transform = `translate3d(0,${ty.toFixed(1)}px,0)`;
       const act = Math.round(f);
       steps.forEach((e,i) => e.classList.toggle('active', i === act));
+      // 안드로이드: 더 깊은 층에 닿을 때마다 짧게 진동 (깊을수록 조금 길게, 해저는 두 번). 아이폰은 브라우저가 진동을 막아 둠
+      const inV = r.top < innerHeight*.5 && r.bottom > innerHeight*.5;
+      if (inV && this._act != null && act > this._act && navigator.vibrate && matchMedia('(pointer: coarse)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+        try { navigator.vibrate(act > LAYERS.length ? [40, 70, 90] : 12 + act * 10); } catch {}
+      }
+      this._act = act;
       const li = act - 1;
       oc.querySelectorAll('.ping').forEach(p => p.classList.toggle('dim', li >= 0 && li < LAYERS.length && +p.dataset.li !== li));
       $('bsMark').style.top = (focus*100).toFixed(2) + '%';
