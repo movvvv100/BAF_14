@@ -1247,3 +1247,33 @@ html.touch .vg-go{padding-left:16px}
 .rc-two text .n{font-weight:500;fill:var(--rc-2)}
 .rc-two+.rc-lg{font-size:12.5px;gap:4px 12px}
 .rc-two text.h{font-weight:800;font-size:14px}
+/* 리캡 '남들과 다른 점': 차이 막대 (가운데 0, 좌우 같은 눈금) */
+.rc-diff{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;min-height:0;margin:14px 0 4px;font-family:var(--font)}
+.rc-diff .r{display:grid;grid-template-columns:104px minmax(0,1fr) 54px 74px;gap:8px;align-items:center;min-height:26px}
+.rc-diff .nm{font-size:14px;font-weight:700;white-space:nowrap;text-align:right}
+.rc-diff .nm i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.rc-diff .tr{position:relative;height:100%}
+.rc-diff .rows{position:relative;display:grid;gap:4px}
+.rc-diff .rows .tr{background:linear-gradient(var(--rc-line),var(--rc-line)) 0 0/1px 100% no-repeat,linear-gradient(var(--rc-line),var(--rc-line)) 25% 0/1px 100% no-repeat,linear-gradient(var(--rc-line),var(--rc-line)) 75% 0/1px 100% no-repeat,linear-gradient(var(--rc-line),var(--rc-line)) 100% 0/1px 100% no-repeat,linear-gradient(var(--rc-ink),var(--rc-ink)) 50% 0/1.5px 100% no-repeat;margin:-2px 0;padding:2px 0}
+.rc-diff .bar{position:absolute;top:6px;bottom:6px;border-radius:3px;min-width:2px}
+.rc-diff b{font-size:14px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rc-diff .raw{font-size:12.5px;color:var(--rc-2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rc-diff .ax{min-height:18px}
+.rc-diff .ax em{position:absolute;top:0;transform:translateX(-50%);font-style:normal;font-size:12px;color:var(--rc-2);white-space:nowrap}
+.rc-diff .ax b,.rc-diff .ax .raw{font-size:12px;font-weight:600;color:var(--rc-2)}
+.rc-diff .dir{min-height:20px;margin-bottom:2px}
+.rc-diff .dir .tr{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--rc-2);white-space:nowrap;margin:0 -30px}
+.rc-diff .nt{margin:10px 0 0;font-size:12px;color:var(--rc-2)}
+@media(max-width:600px){.rc-diff .r{grid-template-columns:88px minmax(0,1fr) 48px 62px;gap:6px}.rc-diff .nm{font-size:13px}.rc-diff .raw{font-size:12px}.rc-diff .dir .tr{margin:0 -44px;font-size:12px}}
+.rc-diff .r{grid-template-columns:100px minmax(0,1fr) 78px;min-height:34px}
+.rc-diff .v{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
+.rc-diff .v small{font-size:12px;color:var(--rc-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rc-diff .ax{min-height:30px;align-items:end}.rc-diff .ax .tr{height:16px}
+.rc-diff .ax .v b{font-size:12px;font-weight:700;color:var(--rc-ink)}
+.rc-diff .dir .tr{margin:0;font-size:12px}
+.rc-diff .bar{top:8px;bottom:8px}
+.rc-intro em.kbd-only,.rc-card em.kbd-only{font-style:normal}
+@media(max-width:600px){.rc-diff .r{grid-template-columns:86px minmax(0,1fr) 70px}.rc-diff .dir .tr{font-size:12px;flex-direction:column;align-items:center;gap:0}.rc-diff .dir{min-height:34px}}
+.rc-diff .dir{min-height:34px;margin-bottom:4px}
+.rc-diff .dir .tr{flex-direction:row!important;align-items:flex-start!important;line-height:1.25}
+.rc-diff .dir .tr span:last-child{text-align:right}

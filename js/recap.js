@@ -65,43 +65,30 @@ const Recap = (() => {
 
     // 4. 나와 남들 (인기 영상 비교가 있을 때)
     if (tn){
-      const rows = ids.map(id => ({id, a: pc(share(id)), b: pc(ts(id))})).filter(r => r.a || r.b)
-        .sort((x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b)).slice(0, 5);
-      // 두 묶음: 인기 영상에 더 많은 것 / 내 피드에 더 많은 것 (같은 눈금, 0%·눈금 표시)
-      const them = rows.filter(r => r.b > r.a), mine = rows.filter(r => r.a >= r.b);
-      const mx = Math.ceil(Math.max(50, ...rows.flatMap(r => [r.a, r.b])) / 25) * 25;
-      const x = v => v / mx * 100;
+      // 차이 막대: 가운데 0에서 오른쪽 = 내 피드에 더 많음, 왼쪽 = 인기 영상에 더 많음.
+      // 막대 길이 = 화면에 적힌 두 비율(반올림한 %)의 차이(%p). 양쪽 눈금은 같은 크기(±mx)라 좌우가 왜곡되지 않는다
+      const all = ids.map(id => ({id, a: pc(share(id)), b: pc(ts(id) || 0)})).map(r => ({...r, d: r.a - r.b})).filter(r => r.d);
+      const rows = [...all].sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 8).sort((x, y) => y.d - x.d);
+      const mine = rows.filter(r => r.d > 0), them = rows.filter(r => r.d < 0).reverse();
+      const mx = Math.max(10, Math.ceil(Math.max(0, ...rows.map(r => Math.abs(r.d))) / 10) * 10);
       const pick = g => g.slice(0, 2).map(r => nameOf(r.id)).join('·').length <= 8 ? g.slice(0, 2) : g.slice(0, 1);   // 제목이 두 줄을 넘지 않게
       const names = g => pick(g).map(r => catTag(r.id)).join('·'), lastName = g => nameOf(pick(g).at(-1).id);
       const title = them.length && mine.length ? `인기 영상엔 ${names(them)},<br>내 피드엔 ${names(mine)}`
         : them.length ? `인기 영상엔<br>${names(them)}${josa(lastName(them), '이', '가')} 더 많아요`
-        : `내 피드엔<br>${names(mine)}${josa(lastName(mine), '이', '가')} 더 많아요`;
-      // 두 막대 비교: 왼쪽 내 피드, 오른쪽 한국 인기 영상. 같은 카테고리끼리 띠로 이어서 몫이 어떻게 달라지는지 보이게
-      const shown = ids.filter(id => share(id) || ts(id)).sort((p, q) => Math.max(share(q), ts(q)) - Math.max(share(p), ts(p))).slice(0, 6)
-        .sort((p, q) => share(q) - share(p) || ts(q) - ts(p));
-      const rest = (f) => Math.max(0, 1 - shown.reduce((t, id) => t + f(id), 0));
-      const segs = [...shown.map(id => ({id, a: share(id), b: ts(id) || 0, c: CAT_COLOR[id], n: nameOf(id)})), {id: 0, a: rest(share), b: rest(id => ts(id) || 0), c: 'var(--rc-dot)', n: '그 밖'}];
-      const W = 400, H = 300, cw = 64, xL = 108, xR = W - 108 - cw;
-      let ya = 0, yb = 0; const bands = [], cols = [], labs = [];
-      for (const g of segs){
-        const ha = g.a * H, hb = g.b * H;
-        if (ha + hb > 0.5){
-          bands.push(`<path d="M${xL + cw},${ya} C${(xL + cw + xR) / 2},${ya} ${(xL + cw + xR) / 2},${yb} ${xR},${yb} L${xR},${yb + hb} C${(xL + cw + xR) / 2},${yb + hb} ${(xL + cw + xR) / 2},${ya + ha} ${xL + cw},${ya + ha} Z" fill="${g.c}" opacity=".22"/>`);
-          if (ha) cols.push(`<rect x="${xL}" y="${ya}" width="${cw}" height="${Math.max(0, ha - 1.5)}" fill="${g.c}"/>`);
-          if (hb) cols.push(`<rect x="${xR}" y="${yb}" width="${cw}" height="${Math.max(0, hb - 1.5)}" fill="${g.c}"/>`);
-          if (g.id){
-            if (ha >= 12) labs.push(`<text x="${xL - 8}" y="${ya + ha / 2}" text-anchor="end"><tspan class="n">${esc(g.n)}</tspan> ${pc(g.a)}%</text>`);
-            if (hb >= 12) labs.push(`<text x="${xR + cw + 8}" y="${yb + hb / 2}"><tspan class="n">${esc(g.n)}</tspan> ${pc(g.b)}%</text>`);
-          }
-        }
-        ya += ha; yb += hb;
-      }
+        : mine.length ? `내 피드엔<br>${names(mine)}${josa(lastName(mine), '이', '가')} 더 많아요`
+        : '내 피드와 한국 인기 영상은<br>카테고리 비율이 같아요';
+      const row = r => `<div class="r"><span class="nm"><i style="background:${CAT_COLOR[r.id]}"></i>${esc(nameOf(r.id))}</span>
+        <div class="tr"><i class="bar" style="${r.d > 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(r.d) / mx * 50}%;background:${CAT_COLOR[r.id]}"></i></div>
+        <span class="v"><b>${r.d > 0 ? '+' : '−'}${Math.abs(r.d)}%p</b><small>${r.a}% · ${r.b}%</small></span></div>`;
       out.push({name: '남들과 다른 점', sec: 's-report', html: `
         <span class="k">남들과 다른 점</span>
         <h2 class="t">${title}</h2>
-        <p class="sub">한국 인기 영상 ${tn}개와 카테고리 몫을 나란히 놓았어요. 띠가 넓어지면 그쪽에 더 많은 거예요.</p>
-        <div class="rc-two">
-          <svg viewBox="0 -28 ${W} ${H + 30}" role="img" aria-label="내 피드와 한국 인기 영상의 카테고리 비율 비교">${bands.join('')}${cols.join('')}${labs.join('')}<text class="h" x="${xL + cw / 2}" y="-14" text-anchor="middle">내 피드</text><text class="h" x="${xR + cw / 2}" y="-14" text-anchor="middle">인기 영상</text></svg>
+        <p class="sub">한국 인기 영상 ${tn}개와 카테고리 비율을 비교했어요. 막대가 길수록 차이가 커요.</p>
+        <div class="rc-diff">
+          <div class="r ax"><span class="nm"></span><div class="tr"><em style="left:0">${mx}</em><em style="left:25%">${mx / 2}</em><em style="left:50%">0</em><em style="left:75%">${mx / 2}</em><em style="left:100%">${mx}</em></div><span class="v"><b>차이(%p)</b><small>내 피드 · 인기</small></span></div>
+          <div class="r dir"><span class="nm"></span><div class="tr"><span>← 인기 영상에<br>더 많음</span><span>내 피드에<br>더 많음 →</span></div><span class="v"></span></div>
+          <div class="rows">${rows.map(row).join('')}</div>
+          ${all.length > rows.length ? `<p class="nt">차이가 큰 ${rows.length}개만 보여요. 나머지 ${all.length - rows.length}개는 차이가 ${Math.max(...all.filter(r => !rows.includes(r)).map(r => Math.abs(r.d)))}%p 이하예요.</p>` : ''}
         </div>`});
     }
 
@@ -224,7 +211,7 @@ const Recap = (() => {
       <h2 class="t rc-en">What’s<br>in my<br><em>algorithm?</em></h2>
       <p class="sub">알고리즘은 그동안 나한테 뭘 보여 줬을까요?<br>홈 피드 ${n}개를 카드 ${cards.length}장에 담았어요.</p>
       <ul class="rc-how">
-        <li><svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 12h3M4.5 10.5 3 12l1.5 1.5"/></svg><div><b>옆으로 넘기면 시작해요</b><span>카드를 잡아 던지거나 누르면 돼요<span class="kbd-only">. ← → 키도 돼요</span></span></div></li>
+        <li><svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 12h3M4.5 10.5 3 12l1.5 1.5"/></svg><div><b>옆으로 넘기면 시작해요</b><span>카드를 잡아 던지거나 누르면 돼요<em class="kbd-only"> · ← → 키도 돼요</em></span></div></li>
         <li><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg><div><b>더 알고 싶으면</b><span>카드 아래 버튼이나 스크롤로 자세한 장까지</span></div></li>
       </ul>
       <button class="rc-start" type="button">리캡 시작하기</button>`;
