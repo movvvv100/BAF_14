@@ -405,22 +405,25 @@ const Explore = (() => {
       const box = el => { const r = el.getBoundingClientRect(); return r.width ? r : null; };
       const hit = (a, b, pad = 3) => a.left < b.right + pad && b.left < a.right + pad && a.top < b.bottom + pad && b.top < a.bottom + pad;
       const shown = el => parseFloat(el.style.opacity || 1) > .05 && getComputedStyle(el).display !== 'none';
-      // 1) 행성 이름이 다른 행성에 얹히면 반대쪽·아래·위 중 빈 자리로
-      const a0 = (this.angle || 0) * Math.PI/180, place = this._place;
+      // 1) 행성 이름이 다른 행성에 얹히거나 화면 밖이면 반대쪽·아래·위 중 빈 자리로. 지금 자리가 괜찮으면 그대로 둔다(왔다 갔다 깜빡임 방지)
+      const place = this._place, frame = ($('uniBox') || svg).getBoundingClientRect();
       const bodies = [...svg.querySelectorAll('g.planet')].map(g => ({g, r: g.querySelector('.lit circle, image.pimg')?.getBoundingClientRect()}));
       if (place) this.g.selectAll('g.planet').select('text.plabel').each(function(p){
         if (!shown(this)) return;
-        const own = this.closest('g.planet'), left = Math.cos(p.a + a0) < -0.05;
-        const clear = () => { const r = box(this); return !r || !bodies.some(b => b.g !== own && b.r && b.r.width && hit(r, b.r, 2)); };
-        for (const alt of [0, 1, 2, 3]){ place(this, p, left, alt); if (clear()){ this._alt = alt; return; } }
-        place(this, p, left, this._alt || 0);
+        const own = this.closest('g.planet');
+        const clear = () => { const r = box(this); return !r || (r.left >= frame.left + 2 && r.right <= frame.right - 2 && !bodies.some(b => b.g !== own && b.r && b.r.width && hit(r, b.r, 2))); };
+        const cur = this._alt || 0;
+        if (clear()) return;
+        for (const alt of [0, 1, 2, 3]){ if (alt === cur) continue; place(this, p, alt); if (clear()){ this._alt = alt; return; } }
+        place(this, p, cur);
       });
       const keep = [];
       svg.querySelectorAll('g.planet image.pimg, g.planet text.plabel, g.planet text.llabel').forEach(el => { if (shown(el)) { const r = box(el); if (r) keep.push(r); } });
       const tiers = [svg.querySelectorAll('.slabel text'), svg.querySelectorAll('.reflab text')];
       tiers.forEach(list => list.forEach(el => {
         const r = box(el); if (!r) return;
-        const clash = keep.some(k => hit(r, k));
+        // 숨긴 글자는 여유(10px)가 생겨야 다시 보인다 (경계에서 켜졌다 꺼졌다 반복 방지)
+        const clash = keep.some(k => hit(r, k, el.style.opacity === '0' ? 10 : 3));
         el.style.transition = 'opacity .25s'; el.style.opacity = clash ? '0' : '';
         if (!clash) keep.push(r);
       }));
@@ -428,27 +431,25 @@ const Explore = (() => {
     // 화면 왼쪽에 있는 행성은 이름표를 왼쪽에 (가운데 '나'를 가리지 않게)
     // alt: 0 기본 쪽, 1 반대쪽, 2 아래, 3 위 (다른 행성에 겹치면 declutter가 바꿔 줌)
     labelSide(){
-      const place = (el, p, left, alt) => {
-        const gap = p.size*1.08 + 6, s = d3.select(el);
-        if (alt >= 2) s.attr('text-anchor', 'middle').attr('x', 0).attr('y', alt === 2 ? p.size*1.1 + 14 : -p.size*1.1 - 6);
-        else { const L = alt ? !left : left; s.attr('text-anchor', L ? 'end' : 'start').attr('x', (L ? -1 : 1) * gap).attr('y', 4); }
-      };
-      this._place = place;
-      const a0 = (this.angle || 0) * Math.PI/180;
-      const W = this.W || 900;
-      this.g.selectAll('g.planet').select('text.plabel').each(function(p){
-        const left = Math.cos(p.a + a0) < -0.05, gap = p.size*1.08 + 6;
-        // 좁은 화면(폰): 옆에 두면 화면 밖으로 잘리는 이름표는 행성 아래 가운데로 (12/18 모바일 점검)
-        if (W < 560){
-          if (this._t !== this.textContent){ this._t = this.textContent; this._w = this.getComputedTextLength(); }
-          const px = W/2 + p.r*Math.cos(p.a + a0), w = this._w || 80;
+      const a0 = (this.angle || 0) * Math.PI/180, W = this.W || 900;
+      // alt 0: 기본 (화면 왼쪽 행성은 이름을 왼쪽에. 폰에서 옆에 두면 화면 밖이면 아래 가운데로)
+      // alt 1: 반대쪽, 2: 아래, 3: 위 — 다른 행성에 얹힐 때만 declutter가 바꾼다
+      const place = (el, p, alt) => {
+        const left = Math.cos(p.a + a0) < -0.05, gap = p.size*1.08 + 6, s = d3.select(el);
+        if (alt === 0 && W < 560){
+          if (el._t !== el.textContent){ el._t = el.textContent; el._w = el.getComputedTextLength(); }
+          const px = W/2 + p.r*Math.cos(p.a + a0), w = el._w || 80;
           if (left ? px - gap - w < 4 : px + gap + w > W - 4){
             const dx = Math.max(w/2 + 4 - px, Math.min(0, W - 4 - w/2 - px));
-            d3.select(this).attr('text-anchor', 'middle').attr('x', dx).attr('y', p.size*1.1 + 14); return;
+            s.attr('text-anchor', 'middle').attr('x', dx).attr('y', p.size*1.1 + 14); return;
           }
         }
-        place(this, p, left, this._alt || 0);
-      });
+        if (alt >= 2){ s.attr('text-anchor', 'middle').attr('x', 0).attr('y', alt === 2 ? p.size*1.1 + 14 : -p.size*1.1 - 6); return; }
+        const L = alt ? !left : left;
+        s.attr('text-anchor', L ? 'end' : 'start').attr('x', (L ? -1 : 1) * gap).attr('y', 4);
+      };
+      this._place = place;
+      this.g.selectAll('g.planet').select('text.plabel').each(function(p){ place(this, p, this._alt || 0); });
     },
     // 스크롤 진행도 p: 0 = 비중 순서로 한 줄, 1 = 우주에 배치 끝
     onScroll(force){
