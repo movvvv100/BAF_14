@@ -111,7 +111,7 @@ const Viewer = (() => {
     const ids = new Set((me.sets || []).flat().map(v => v.id)), shared = (S.sets || []).flat().filter(v => v.id && ids.has(v.id)).length;
     const order = CAT_IDS.map((_, i) => i).sort((i, j) => Math.max(a[j], b[j]) - Math.max(a[i], b[i])), m = Math.max(...a, ...b, .01);
     $('cmpBody').innerHTML = `
-      <div class="score"><span class="big">${ov}<small>%</small></span><span class="verdict">카테고리 비중이 이만큼 겹칩니다. ${ov >= 60 ? '꽤 비슷한 알고리즘이에요.' : ov >= 35 ? '절반쯤 다른 세계를 보고 있어요.' : '거의 다른 유튜브를 보고 있어요.'}</span></div>
+      <div class="score"><span class="big">${ov}<small>%</small></span><span class="verdict">카테고리 비중이 이만큼 겹쳐요. ${ov >= 60 ? '꽤 비슷한 알고리즘이에요.' : ov >= 35 ? '절반쯤 다른 세계를 보고 있어요.' : '거의 다른 유튜브를 보고 있어요.'}</span></div>
       <div class="tiles cmp-tiles">
         <div class="tile"><div class="v">${bias(S.A)}<small> vs ${bias(me.A)}</small></div><div class="l">편향 지수</div><div class="d">${esc(who)} vs 나</div></div>
         <div class="tile"><div class="v">${more.length ? esc(more[0][0]) : '–'}</div><div class="l">이 사람이 더 보는 것</div><div class="d">${more.map(x => `${esc(x[0])} +${Math.round(x[1] * 100)}%p`).join(' · ') || '거의 없음'}</div></div>

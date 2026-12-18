@@ -63,12 +63,15 @@ const People = (() => {
     api.catch(e => { console.warn(e); status = 'err'; error = msg(e); api = null; emit(); });
     return api;
   }
+  // 화면에는 사용자용 문장만. 원인(관리자가 고칠 것)은 콘솔에 남긴다
   function msg(e){
     const c = String(e?.code || e?.message || e);
-    if (/unauthorized-domain/.test(c)) return '이 주소가 Firebase 승인된 도메인에 없어요.';
-    if (/operation-not-allowed|admin-restricted/.test(c)) return 'Firebase 익명 로그인이 꺼져 있어요.';
-    if (/PERMISSION_DENIED|permission/i.test(c)) return 'Firebase 규칙에 people 항목이 아직 없어요.';
-    return '모두의 피드에 연결하지 못했어요.';
+    const admin = /unauthorized-domain/.test(c) ? '이 주소가 Firebase 승인된 도메인에 없음'
+      : /operation-not-allowed|admin-restricted/.test(c) ? 'Firebase 익명 로그인이 꺼져 있음'
+      : /PERMISSION_DENIED|permission/i.test(c) ? '배포된 Firebase 규칙에 people/reports 항목이 없음 (intro/classroom/database.rules.json 배포 필요)'
+      : '';
+    if (admin) console.warn('[모두의 피드]', admin, c);
+    return '지금은 모두의 피드를 불러올 수 없어요. 잠시 뒤에 다시 열어 주세요.';
   }
 
   return {

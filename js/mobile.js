@@ -95,23 +95,25 @@
   }
 
   /* ── 아래 떠 있는 메뉴 ── */
+  // 아래 메뉴 = 사이드 패널의 탭과 같은 것 (유튜브 앱처럼 아이콘 + 이름)
   const TABS = [
-    ['feed', '반대 피드', '<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>'],
-    ['report', '리포트', '<path d="M5 20V10M12 20V4M19 20v-7"/>'],
-    ['cards', '카드팩', '<rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v13"/>'],
-    ['people', '모두의 피드', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/>']
+    ['feed', '피드', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],
+    ['explore', '체험', '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/><circle cx="20" cy="6" r="1"/>'],
+    ['recap', '리캡', '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6"/>'],
+    ['cards', '카드팩', '<rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v13"/>']
   ];
   function buildNav() {
     if ($('mNav')) return;
     const nav = document.createElement('nav');
     nav.id = 'mNav'; nav.setAttribute('aria-label', '아래 메뉴');
-    nav.innerHTML = TABS.map(([k, label, d]) => `<button type="button" data-k="${k}" aria-label="${label}">${svg(d)}</button>`).join('');
+    nav.innerHTML = TABS.map(([k, label, d]) => `<button type="button" data-k="${k}">${svg(d)}<span>${label}</span></button>`).join('');
     nav.addEventListener('click', e => {
-      const k = e.target.closest('button')?.dataset.k;
-      if (k === 'feed') window.scrollTo({ top: 0, behavior: 'smooth' });
-      else if (k === 'report') $('s-report')?.scrollIntoView({ behavior: 'smooth' });
-      else if (k === 'people') $('s-others')?.scrollIntoView({ behavior: 'smooth' });
-      else if (k === 'cards') document.querySelector('.cp-promo-btn')?.click();
+      const k = e.target.closest('button')?.dataset.k; if (!k) return;
+      if (k === 'cards') return document.querySelector('.cp-promo-btn')?.click();
+      const T = typeof Tabs !== 'undefined' ? Tabs : null;
+      if (T && T.current() === k) window.scrollTo({ top: 0, behavior: 'smooth' });   // 같은 탭을 또 누르면 맨 위로
+      else if (T) T.show(k);
+      syncNav();
     });
     document.body.append(nav);
   }
@@ -125,11 +127,7 @@
   function syncNav() {
     syncImm();
     const nav = $('mNav'); if (!nav) return;
-    const line = innerHeight * .4, top = id => $(id) ? $(id).getBoundingClientRect().top : Infinity;
-    let k = 'feed';
-    if (top('s-others') < line) k = 'people';
-    else if (top('s-report') < line) k = 'report';
-    else if (top('article') < line) k = '';
+    let k = (typeof Tabs !== 'undefined' && Tabs.current()) || 'feed';
     nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.k === k));
   }
 
@@ -182,6 +180,7 @@
     for (const id of ['viewResult', 'stage', 'ask', 'vwCard']) $(id) && watch.observe($(id), { attributes: true, attributeFilter: ['class'] });
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onScroll);
+    addEventListener('ebutuoy:tab', () => syncNav());
     addEventListener('ebutuoy:render', () => setTimeout(() => { buildStory(); syncNav(); }, 300));
     $('viewResult') && new MutationObserver(() => setTimeout(buildStory, 300)).observe($('viewResult'), { attributes: true, attributeFilter: ['class'] });
     mq.addEventListener('change', () => { placeGauge(); onScroll(); });

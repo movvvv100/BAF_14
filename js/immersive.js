@@ -13,6 +13,12 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+
+// 잘못된 픽셀(NaN·무한대)을 블룸 전에 지운다. 그대로 두면 블룸이 번지게 해서 검은 네모가 깜빡인다
+const SafePass = {uniforms: {tDiffuse: {value: null}},
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); bool bad = any(isnan(c)) || any(isinf(c)); gl_FragColor = bad ? vec4(0.) : clamp(c, 0., 64.); }'};
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -21,7 +27,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
 const easeIn = t => t*t*t, easeOut = t => 1 - Math.pow(1 - t, 3);
-const pct = v => (v * 100).toFixed(1).replace(/\.0$/, '');
+const pct = v => Math.round(v * 100);   // 다른 장과 같은 반올림 (정수 %)
 function lcg(seed){ let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function webglOK(){ try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch { return false; } }
 
@@ -72,7 +78,7 @@ const LOOK = {
   28: {t:1, c:['#15183f','#4a55c2','#c7cdff']},
   29: {t:4, c:['#2b1d14','#8a6a50','#dccab4'], cl:.25}
 };
-const NEON = {1:'#ff4d5e',2:'#c3cfe2',10:'#ff3d9a',15:'#ffa94d',17:'#3dffa8',19:'#3de0ff',20:'#a66bff',22:'#ffe36e',23:'#ff6f4d',24:'#ff7af0',25:'#4d8dff',26:'#ffb3e6',27:'#b5ff4d',28:'#6b7bff',29:'#ffcf8a'};
+const NEON = CAT_NEON;   // 카테고리 색은 js/data.js 한 곳에서
 
 /* ── 작은 캔버스 텍스처들 ── */
 function canvasTex(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); return t; }
@@ -207,6 +213,7 @@ function ringMat(color, R){
   });
 }
 
+const TOUCH = matchMedia('(hover: none)').matches;   // 폰: 키보드가 없으니 Enter·Esc 대신 버튼 안내
 const V = {
   ok: webglOK(), ready: false, visible: false, mode: 'space', p: 0, t0: performance.now(), last: performance.now(),
   yawOff: 0, pitchOff: 0, shake: 0, tweens: [],
@@ -220,6 +227,7 @@ const V = {
     this.cam = new THREE.PerspectiveCamera(55, 1, .1, 20000);
     this.composer = new EffectComposer(R);
     this.rp = new RenderPass(new THREE.Scene(), this.cam); this.composer.addPass(this.rp);
+    this.composer.addPass(new ShaderPass(SafePass));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .55, .72); this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.buildSpace(); this.buildSea();
@@ -227,7 +235,8 @@ const V = {
     new ResizeObserver(() => { this.bleed(); this.resize(); }).observe(stage); this.bleed(); this.resize(); addEventListener('resize', () => this.bleed());
     new IntersectionObserver(es => { this.visible = es[0].isIntersecting; if (this.visible){ this.loop(); this.loadBerg(); } }, {threshold: .01}).observe(stage);
     addEventListener('keydown', e => {
-      if (!this.visible && this.mode === 'space') return;
+      // 우주 모드에선 02 무대가 화면 가운데를 차지할 때만 Enter를 받는다 (03장으로 내려간 뒤 Enter를 누르면 행성 진입이 다시 시작되던 문제)
+      if (this.mode === 'space'){ const r = this.stage.getBoundingClientRect(); if (!this.visible || !(r.top < innerHeight*.5 && r.bottom > innerHeight*.5)) return; }
       if (e.key === 'Enter' && !e.isComposing && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')){ e.preventDefault(); this.next(); }
       else if (e.key === 'Escape' && this.mode !== 'space') this.exit();
     });
@@ -235,16 +244,18 @@ const V = {
   },
   resize(){
     const W = this.stage.clientWidth, H = this.stage.clientHeight; if (!W || !H) return;
-    this.W = W; this.H = H; this.renderer.setSize(W, H); this.composer.setSize(W, H);
+    if (W === this.W && H === this.H) return; const first = !this.W;   // 크기가 그대로면 캔버스를 지우지 않는다 (지우면 한 프레임 검게 깜빡임)
+    this.W = W; this.H = H; this.renderer.setSize(W, H, false); this.composer.setSize(W, H);
     this.bloom.resolution.set(W/2, H/2); this.cam.aspect = W/H; this.cam.updateProjectionMatrix();
     this.narrow = W < 700; this.zf = clamp(.95 / this.cam.aspect, 1, 2);   // 세로 화면에서는 빙산을 더 멀리서 본다
+    if (!first) this.frame();   // 크기를 바꾼 그 자리에서 바로 다시 그려 빈 캔버스가 보이지 않게
   },
   bleed(){ const box = $('voyage'); if (!box || this.stage.classList.contains('cinema')) return; const sec = box.parentElement.getBoundingClientRect(); box.style.setProperty('--vgx', -sec.left + 'px'); },
   ui(){
     this.stage.insertAdjacentHTML('beforeend', `
       <div class="vg-frame"></div><div class="vg-bars"></div><div class="vg-labels" id="vgLabels"></div>
-      <div class="vg-top"><span class="vg-eye" id="vgEye">VIEW FROM 나 · 알고리즘 궤도 관측</span>
-        <span class="vg-btns"><button type="button" id="vgSound" aria-label="소리 켜고 끄기">♪ 소리 켬</button><button type="button" id="vgExit" class="hide">Esc 우주로</button></span></div>
+      <div class="vg-top"><span class="vg-eye" id="vgEye">'나'에서 본 알고리즘 궤도</span>
+        <span class="vg-btns"><button type="button" id="vgSound" aria-label="소리 켜고 끄기">♪ 소리 켬</button><button type="button" id="vgExit" class="hide">${TOUCH ? '우주로 돌아가기' : 'Esc 우주로'}</button></span></div>
       <div class="vg-card" id="vgCard"></div>
       <div class="vg-cap" id="vgCap"><small></small><b></b></div>
       <button type="button" class="vg-go" id="vgGo"><kbd>Enter</kbd><span></span></button>
@@ -316,13 +327,13 @@ const V = {
     this.orbitGrp = new THREE.Group(); sc.add(this.orbitGrp);   // 궤도의 중심 = 나(카메라 자리)
     this.planets = [];
   },
-  // 카테고리 데이터 → 행성 배치 (크기 = 비중, 거리 = 보통 사람 대비 배수)
+  // 카테고리 데이터 → 행성 배치 (크기 = 비중, 거리 = 평균(인기 영상) 대비 배수)
   data(){
     const S = EX()?.state?.(); if (!S?.A) return null;
     const A = S.A, n = A.n || 1, ids = typeof CAT_IDS !== 'undefined' ? CAT_IDS : Object.keys(LOOK).map(Number);
-    const tr = A.trend, tn = tr ? Object.values(tr).reduce((a,b) => a+b, 0) : 0, K = ids.length, base = id => tr ? ((tr[id]||0) + 1)/(tn + K) : 1/K;
+    const tr = A.trend, tn = tr ? Object.values(tr).reduce((a,b) => a+b, 0) : 0, K = ids.length, base = id => tn ? (tr[id] > 0 ? tr[id]/tn : 1/(tn + K)) : 1/K;   // explore.js baseOf와 같은 식: 인기 영상에 있는 카테고리는 보정 없이
     const done = new Set((S.explored || []).map(x => x.cat));
-    return ids.map(id => { const s = (A.catCount[id] || 0)/n; return {id, s, k: s/base(id), opened: !s && done.has(id), name: typeof CATS !== 'undefined' ? CATS[id] : String(id)}; });
+    return ids.map(id => { const s = (A.catCount[id] || 0)/n; return {id, s, k: s/base(id), zero: !!tn && !tr[id], opened: !s && done.has(id), name: typeof CATS !== 'undefined' ? CATS[id] : String(id)}; });
   },
   build(){
     const D = this.data(); if (!D || !this.ready) return;
@@ -332,8 +343,8 @@ const V = {
     const order = [...D].sort((a, b) => b.s - a.s);
     order.forEach((d, i) => {
       const mine = d.s > 0, look = LOOK[d.id] || LOOK[2];
-      const R = mine ? 5 + 30*Math.sqrt(d.s/mx) : 3.2;
-      const r = mine ? rOf(d.k) : 600 + rnd()*120;
+      const R = mine ? Math.max(3, 35*Math.sqrt(d.s/mx)) : 3.2;   // 단면 넓이 = 비중 (0에서 시작)
+      const r = mine ? rOf(d.zero ? 4 : d.k) : 600 + rnd()*120;   // 인기 영상에 0개인 카테고리는 4배 이상과 같은 맨 안쪽
       const grp = new THREE.Group();
       const m = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), planetMat(look, 1.3 + i*2.7));
       const atm = new THREE.Mesh(new THREE.SphereGeometry(R*1.06, 64, 32), atmoMat(look.t === 0 ? look.c[2] : NEON[d.id], look.t === 4 ? .5 : .9));
@@ -356,12 +367,12 @@ const V = {
       pl.orb = orb; pl.tilt = tilt;
       this.planets.push(pl);
     });
-    $('vgLabels').innerHTML = this.planets.map((p, i) => `<div class="vgl${p.mine ? '' : ' off'}" data-i="${i}" style="--c:${NEON[p.d.id]}"><b>${esc(p.d.name)}</b><span>${p.mine ? `${pct(p.d.s)}% · 평균의 ${p.d.k >= 1 ? p.d.k.toFixed(1) + '배' : '1/' + (1/p.d.k).toFixed(1)}` : p.d.opened ? '탐험으로 개척' : '사각지대'}</span></div>`).join('');
+    $('vgLabels').innerHTML = this.planets.map((p, i) => `<div class="vgl${p.mine ? '' : ' off'}" data-i="${i}" style="--c:${NEON[p.d.id]}"><b>${esc(p.d.name)}</b><span>${p.mine ? `${pct(p.d.s)}% · ${p.d.zero ? '인기 영상엔 없는 카테고리' : '인기 영상의 ' + (p.d.k >= 1 ? p.d.k.toFixed(1) + '배' : '1/' + (1/p.d.k).toFixed(1) + '배')}` : p.d.opened ? '체험으로 열림' : '한 번도 안 나옴'}</span></div>`).join('');
     this.labels = [...$('vgLabels').children];
     this.top = order[0]; this.blind = D.filter(d => !d.s).length; this.D = D;
   },
   explore(){ const D = this.data(); if (!D || !this.planets.length) return;
-    this.planets.forEach(p => { const d = D.find(x => x.id === p.d.id); if (!p.mine && d.opened && !p.d.opened){ p.d.opened = true; p.m.material.uniforms.uSat.value = 1; p.m.material.uniforms.uDim.value = 1; p.atm.visible = true; this.labels[this.planets.indexOf(p)].querySelector('span').textContent = '탐험으로 개척'; } }); },
+    this.planets.forEach(p => { const d = D.find(x => x.id === p.d.id); if (!p.mine && d.opened && !p.d.opened){ p.d.opened = true; p.m.material.uniforms.uSat.value = 1; p.m.material.uniforms.uDim.value = 1; p.atm.visible = true; this.labels[this.planets.indexOf(p)].querySelector('span').textContent = '체험으로 열림'; } }); },
 
   /* ───────── 2·3. 행성 안의 바다와 빙산 ───────── */
   buildSea(){
@@ -440,11 +451,15 @@ const V = {
     new GLTFLoader().load('assets/iceberg.glb', g => {
       let mesh; g.scene.traverse(o => { if (o.isMesh) mesh = o; });
       mesh.geometry.computeVertexNormals();
+      // 넓이 0인 삼각형에서 나온 길이 0 법선 → 셰이더에서 NaN → 검은 깜빡임. 위쪽 법선으로 바꿔 둔다
+      { const n = mesh.geometry.attributes.normal; for (let i = 0; i < n.count; i++){ const x = n.getX(i), y = n.getY(i), z = n.getZ(i), L = Math.hypot(x, y, z); if (!(L > 1e-6)) n.setXYZ(i, 0, 1, 0); } n.needsUpdate = true; }
       const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .32, metalness: 0, envMapIntensity: .9});
       mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { float fr = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.2); totalEmissiveRadiance += vColor.rgb * vec3(.32,.72,.85) * (fr*.45 + .06); }`); };
       mesh.material = mat; mesh.scale.setScalar(3); mesh.position.set(0, 0, 0);
       this.bergGrp.add(mesh); this.berg = mesh;
+      // 바다 장면 셰이더를 미리 컴파일: 처음 들어갈 때 화면이 멈추거나 검게 비는 것 방지
+      try { this.renderer.compile(this.sea, this.cam); } catch (e) {}
     });
   },
 
@@ -455,13 +470,13 @@ const V = {
     this.rp.scene = sea ? this.sea : this.space;
     this.renderer.toneMappingExposure = sea ? (m === 'under' || m === 'deep' ? .95 : .4) : 1;
     this.bloom.strength = sea ? (m === 'under' || m === 'deep' ? .45 : .18) : .75; this.bloom.threshold = sea ? .88 : .7;
-    $('vgEye').textContent = {space: 'VIEW FROM 나 · 알고리즘 궤도 관측', warp: 'ATMOSPHERIC ENTRY · 나 행성 대기권 돌입', surface: 'INSIDE 나 · 내 피드라는 바다', plunge: 'INSIDE 나 · 입수', under: 'UNDERWATER · 알고리즘 아래의 대부분', deep: 'UNDERWATER · 알고리즘 아래의 대부분'}[m];
+    $('vgEye').textContent = {space: "'나'에서 본 알고리즘 궤도", warp: "'나' 행성 대기권 돌입", surface: "'나' 행성 안 · 내 피드라는 바다", plunge: "'나' 행성 안 · 입수", under: '물 아래 · 알고리즘 아래의 대부분', deep: '물 아래 · 알고리즘 아래의 대부분'}[m];
     $('vgExit').classList.toggle('hide', m === 'space');
     $('vgLabels').style.display = m === 'space' ? '' : 'none'; $('vgCard').classList.toggle('hide', m !== 'space');
   },
   cinema(on){
     this.stage.classList.toggle('cinema', on); document.documentElement.classList.toggle('vg-lock', on);
-    requestAnimationFrame(() => this.resize());
+    this.resize();   // 다음 프레임까지 미루면 커진 화면에 옛 크기 캔버스가 남아 검은 띠가 번쩍인다
   },
   async next(){
     if (this.busy) return;
@@ -494,7 +509,7 @@ const V = {
     const zf = this.zf, from = new THREE.Vector3(60, 320, 760*zf), to = new THREE.Vector3(0, 14, 285*zf);
     await this.tween(4.2, t => { const e = easeOut(t); this.cam.position.lerpVectors(from, to, e); this.cam.lookAt(0, lerp(-40, 40, e), 0); });
     this.hover0 = performance.now(); this.busy = false;
-    this.cap(`'나' 행성 안 · 내 피드라는 바다`, `수면 위로 솟은 건 알고리즘이 매일 띄워 주는 <em>${esc(this.top?.name || '')} ${pct(this.top?.s || 0)}%</em> 같은 익숙한 세계뿐입니다.<br>빙산의 대부분은 물 아래에 잠겨 있어요.`);
+    this.cap(`'나' 행성 안 · 내 피드라는 바다`, `수면 위로 솟은 건 알고리즘이 매일 띄워 주는 <em>${esc(this.top?.name || '')} ${pct(this.top?.s || 0)}%</em> 같은 익숙한 세계뿐이에요.<br>빙산의 대부분은 물 아래에 잠겨 있어요.`);
     this.go('물속으로 뛰어들기');
   },
   async plunge(){
@@ -544,8 +559,9 @@ const V = {
     if (this.mode !== 'space') return;
     const box = $('voyage'), r = box.getBoundingClientRect(), run = box.offsetHeight - this.stage.offsetHeight;
     const top = parseFloat(getComputedStyle(this.stage).top) || 0;
-    this.p = clamp((top - r.top) / Math.max(run, 1));
-    if (force) this.render1();
+    // 목표값만 정하고, 실제 진행도(this.p)는 매 프레임 따라가게 해서 휠이 끊겨도 카메라가 부드럽게 움직인다
+    this.tp = clamp((top - r.top) / Math.max(run, 1));
+    if (force || this.p == null){ this.p = this.tp; this.render1(); }
   },
   spaceCam(time){
     const p = this.p, a = ease(clamp(p / .3));
@@ -559,15 +575,16 @@ const V = {
     const tgt = new THREE.Vector3().lerpVectors(this.ME_C, eye.clone().add(fwd.multiplyScalar(100)), clamp(a*1.2));
     this.cam.up.set(0, 1, 0); this.cam.lookAt(tgt);
     // 자막과 버튼
-    if (p < .08) this.cap('CHAPTER 02 · 나의 시점', '위에서 내려다보던 작은 태양계로 들어갑니다');
+    if (p < .08) this.cap('02장 · 나의 시점', '위에서 내려다보던 작은 태양계로 들어가요');
     else if (p < .3) this.cap('', '');
-    else if (p > .9){ this.cap(matchMedia('(hover: none)').matches ? '아래 버튼을 누르면' : `<kbd>Enter</kbd> 를 누르면`, `'나' 행성의 대기권을 뚫고 안으로 들어갑니다`); }
+    else if (p > .9){ this.cap(TOUCH ? '아래 버튼을 누르면' : 'Enter를 누르면', `'나' 행성의 대기권을 뚫고 안으로 들어가요`); }
     else this.cap('', '');
     this.go(p > .55 ? `'나' 행성 안으로 들어가기` : null);
   },
   frame(){
     const now = performance.now(), dt = Math.min(.05, (now - this.last)/1000), time = (now - this.t0)/1000; this.last = now;
     for (const tw of [...this.tweens]){ const t = clamp((now - tw.t0)/tw.dur); tw.fn(t); if (t >= 1){ this.tweens.splice(this.tweens.indexOf(tw), 1); tw.res(); } }
+    if (this.tp != null && this.p != null) this.p += (this.tp - this.p) * (1 - Math.exp(-dt * 6));
     const m = this.mode;
     if (m === 'space' || m === 'warp'){
       this.starU.uTime.value = time;
@@ -621,9 +638,9 @@ const V = {
     const card = $('vgCard');
     if (best && this.p > .3 && this.p < .97){
       if (card.dataset.id !== String(best.d.id)){ card.dataset.id = best.d.id; const d = best.d;
-        card.innerHTML = `<small style="color:${NEON[d.id]}">ORBIT · ${Math.round(best.r)} AU</small><b>${esc(d.name)}</b>
-          <p>내 피드의 <em>${pct(d.s)}%</em>. 보통 사람(지금 한국 인기 영상)보다 <em>${d.k >= 1 ? d.k.toFixed(1) + '배 더' : (1/d.k).toFixed(1) + '배 덜'}</em> 봐요.
-          ${d.k >= 2 ? '그래서 나에게 바짝 붙어 돕니다.' : d.k >= 1 ? '평균보다 조금 가까이 돕니다.' : '평균보다 멀리 돕니다.'}</p>`; }
+        card.innerHTML = `<small style="color:${NEON[d.id]}">내 궤도</small><b>${esc(d.name)}</b>
+          <p>내 피드의 <em>${pct(d.s)}%</em>. ${d.zero ? `한국 인기 영상에는 <em>한 개도 없는</em> 카테고리예요.` : `한국 인기 영상보다 <em>${d.k >= 1 ? d.k.toFixed(1) + '배 많이' : (1/d.k).toFixed(1) + '배 적게'}</em> 나와요.`}
+          ${d.zero || d.k >= 2 ? '그래서 나에게 바짝 붙어 돌아요.' : d.k >= 1 ? '그래서 기준 거리보다 조금 가까이 돌아요.' : '그래서 기준 거리보다 멀리 돌아요.'}</p>`; }
       card.classList.add('on');
     } else { card.classList.remove('on'); card.dataset.id = ''; }
   },
