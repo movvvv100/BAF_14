@@ -1,8 +1,8 @@
 /* ebuTuoY · 나의 시점 (Three.js 몰입 체험)
    1) 우주: 스크롤을 내리면 위에서 보던 작은 태양계에서 '나' 행성 위로 내려와, 내 주위를 공전하는 알고리즘 행성들을 올려다본다
       크기 = 내 피드 비중, 거리 = 보통 사람보다 몇 배 더 보나(가까울수록 더 많이 봄), 사각지대 카테고리는 멀고 흐린 회색 행성
-   2) Enter → '나' 행성 대기권 돌입 → 행성 안의 바다와 빙산 (물 위 10%)
-   3) Enter → 물에 빠진다 (흔들림·물보라·거품·소리·진동) → 물 아래 90%를 따라 가라앉는다
+   2) Enter → '나' 행성 대기권 돌입 → 행성 안의 바다와 빙산 (물 위 일부)
+   3) Enter → 물에 빠진다 (흔들림·물보라·거품·소리·진동) → 물 아래 대부분을 따라 가라앉는다
    4) Enter → 체험을 마치고 아래 '알고리즘 빙산' 음파 탐사로 이어진다 / Esc → 우주로 돌아가기 */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -259,7 +259,7 @@ const V = {
     el.addEventListener('pointermove', e => { if (!drag) return; this.yawOff = drag.yaw + (e.clientX - drag.x) * .0045; this.pitchOff = clamp(drag.pitch + (e.clientY - drag.y) * .003, -.5, .6); });
   },
   cap(small, big){ const c = $('vgCap'); if (c.dataset.k === small + big) return; c.dataset.k = small + big; c.classList.remove('on'); clearTimeout(this.capT);
-    this.capT = setTimeout(() => { c.querySelector('small').textContent = small; c.querySelector('b').innerHTML = big; c.classList.toggle('on', !!(small || big)); }, 260); },
+    this.capT = setTimeout(() => { c.querySelector('small').innerHTML = small; c.querySelector('b').innerHTML = big; c.classList.toggle('on', !!(small || big)); }, 260); },
   go(label){ const g = $('vgGo'); if (!label){ g.classList.remove('on'); return; } g.querySelector('span').textContent = label; g.classList.add('on'); },
   flash(color, inT, hold, outT){ const f = $('vgFlash'); f.style.background = color; f.style.transition = `opacity ${inT}s ease-in`; f.style.opacity = 1;
     return new Promise(r => setTimeout(() => { f.style.transition = `opacity ${outT}s ease-out`; f.style.opacity = 0; r(); }, (inT + hold) * 1000)); },
@@ -455,7 +455,7 @@ const V = {
     this.rp.scene = sea ? this.sea : this.space;
     this.renderer.toneMappingExposure = sea ? (m === 'under' || m === 'deep' ? .95 : .4) : 1;
     this.bloom.strength = sea ? (m === 'under' || m === 'deep' ? .45 : .18) : .75; this.bloom.threshold = sea ? .88 : .7;
-    $('vgEye').textContent = {space: 'VIEW FROM 나 · 알고리즘 궤도 관측', warp: 'ATMOSPHERIC ENTRY · 나 행성 대기권 돌입', surface: 'INSIDE 나 · 내 피드라는 바다', plunge: 'INSIDE 나 · 입수', under: 'UNDERWATER · 알고리즘 아래의 90%', deep: 'UNDERWATER · 알고리즘 아래의 90%'}[m];
+    $('vgEye').textContent = {space: 'VIEW FROM 나 · 알고리즘 궤도 관측', warp: 'ATMOSPHERIC ENTRY · 나 행성 대기권 돌입', surface: 'INSIDE 나 · 내 피드라는 바다', plunge: 'INSIDE 나 · 입수', under: 'UNDERWATER · 알고리즘 아래의 대부분', deep: 'UNDERWATER · 알고리즘 아래의 대부분'}[m];
     $('vgExit').classList.toggle('hide', m === 'space');
     $('vgLabels').style.display = m === 'space' ? '' : 'none'; $('vgCard').classList.toggle('hide', m !== 'space');
   },
@@ -494,7 +494,7 @@ const V = {
     const zf = this.zf, from = new THREE.Vector3(60, 320, 760*zf), to = new THREE.Vector3(0, 14, 285*zf);
     await this.tween(4.2, t => { const e = easeOut(t); this.cam.position.lerpVectors(from, to, e); this.cam.lookAt(0, lerp(-40, 40, e), 0); });
     this.hover0 = performance.now(); this.busy = false;
-    this.cap(`'나' 행성 안 · 내 피드라는 바다`, `수면 위로 솟은 건 알고리즘이 매일 띄워 주는 <em>${esc(this.top?.name || '')} ${pct(this.top?.s || 0)}%</em> 같은 익숙한 세계뿐입니다.<br>빙산의 90%는 물 아래에 잠겨 있어요.`);
+    this.cap(`'나' 행성 안 · 내 피드라는 바다`, `수면 위로 솟은 건 알고리즘이 매일 띄워 주는 <em>${esc(this.top?.name || '')} ${pct(this.top?.s || 0)}%</em> 같은 익숙한 세계뿐입니다.<br>빙산의 대부분은 물 아래에 잠겨 있어요.`);
     this.go('물속으로 뛰어들기');
   },
   async plunge(){
@@ -513,7 +513,7 @@ const V = {
     await this.tween(2.4, t => { const e = easeOut(t); this.cam.position.set(0, lerp(-22, -34, e), lerp(232, 226, e)*this.zf); this.cam.lookAt(0, lerp(-60, -70, e), 0); this.cam.fov = 62 - 8*e; this.cam.updateProjectionMatrix(); this.shake = 2.2*(1 - e); });
     this.shake = 0; this.setMode('deep'); this.deep0 = performance.now(); this.busy = false;
     const blind = this.blind || 0;
-    this.cap('물 아래 · 알고리즘이 데려가지 않는 90%', `여기엔 내 피드에 한 번도 나오지 않은 카테고리 <em>${blind}개</em>, 다른 나라 사람들이 보는 영상, 아직 아무도 발견하지 못한 영상이 잠겨 있어요.`);
+    this.cap('물 아래 · 알고리즘이 데려가지 않는 대부분', `여기엔 내 피드에 한 번도 나오지 않은 카테고리 <em>${blind}개</em>, 다른 나라 사람들이 보는 영상, 아직 아무도 발견하지 못한 영상이 잠겨 있어요.`);
     setTimeout(() => { if (this.mode === 'deep') this.go('음파 탐사로 더 깊이'); }, 3500);
   },
   splash(){
@@ -561,7 +561,7 @@ const V = {
     // 자막과 버튼
     if (p < .08) this.cap('CHAPTER 02 · 나의 시점', '위에서 내려다보던 작은 태양계로 들어갑니다');
     else if (p < .3) this.cap('', '');
-    else if (p > .9){ this.cap(`<kbd>Enter</kbd> 를 누르면`, `'나' 행성의 대기권을 뚫고 안으로 들어갑니다`); }
+    else if (p > .9){ this.cap(matchMedia('(hover: none)').matches ? '아래 버튼을 누르면' : `<kbd>Enter</kbd> 를 누르면`, `'나' 행성의 대기권을 뚫고 안으로 들어갑니다`); }
     else this.cap('', '');
     this.go(p > .55 ? `'나' 행성 안으로 들어가기` : null);
   },

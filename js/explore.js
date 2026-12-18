@@ -485,7 +485,7 @@ const Explore = (() => {
         <div class="dive-steps">
           <section class="dstep intro"><div class="dcard">
             <div class="dk">SONAR CROSS-SECTION · 0m · 수면</div>
-            <h3>물 위에 보이는 건 10%뿐</h3>
+            <h3>물 위에 보이는 건 일부분일 뿐</h3>
             <p>빙산은 대부분이 물 아래에 잠겨 있습니다. 유튜브도 마찬가지예요. 알고리즘은 내가 이미 좋아하는 것만 골라 수면 위로 띄워 줍니다. 지금 내 피드 영상 ${A.n}개는 이 카테고리들로 채워져 있어요.</p>
             <div class="bs-tip">${top.map(([id,c])=>`<b style="--c:${NEON[id]}">${esc(CATS[id])} ${pct(c/A.n)}%</b>`).join('')}</div>
             <p class="hint">↓ 스크롤을 내리면 잠수를 시작합니다. 층마다 알고리즘이 데려가지 않던 영상이 기다리고 있어요.</p>
