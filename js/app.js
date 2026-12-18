@@ -471,7 +471,26 @@ function show(state){
 function save(){ if (STATE?.viewing) return; try { store.set('result', JSON.stringify(STATE)); } catch {} }   // 다른 사람 보고서를 보는 중에는 내 결과를 덮어쓰지 않음
 
 /* ───────── 전체 흐름 ───────── */
-function profileFromInputs(){ return {}; }   // MBTI·나이·성별은 5단계 화면에서만 고른다
+// 분석 시작 전에 나이대·성별·MBTI와 익명 공유 동의를 묻는다
+let ASK = {profile:{}, share:false};
+function profileFromInputs(){ return ASK.profile || {}; }
+function openAsk(){
+  if (!$('askAge').options.length || $('askAge').options.length < 2){
+    $('askAge').insertAdjacentHTML('beforeend', ['10대','20대','30대','40대','50대 이상'].map(a => `<option>${a}</option>`).join(''));
+    $('askGender').innerHTML = GENDERS.map(g => `<option>${g}</option>`).join('');
+    $('askMbti').insertAdjacentHTML('beforeend', MBTI_TYPES.map(m => `<option>${m}</option>`).join(''));
+    $('askGender').value = '선택 안 함';
+  }
+  $('askErr').classList.add('hidden');
+  $('ask').classList.remove('hidden'); $('askAge').focus();
+}
+function closeAsk(){ $('ask').classList.add('hidden'); $('btnRun').focus(); }
+function answer(share){
+  const age = $('askAge').value, gender = $('askGender').value, mbti = $('askMbti').value;
+  if (share && !age){ $('askErr').textContent = '익명으로 올리려면 나이대를 골라 주세요.'; $('askErr').classList.remove('hidden'); $('askAge').focus(); return; }
+  ASK = {profile: {age: age || '', gender, mbti}, share};
+  closeAsk(); run();
+}
 async function run(){
   $('error').classList.add('hidden');
   $('btnRun').disabled = true; $('btnSample').disabled = true;
@@ -507,6 +526,12 @@ async function run(){
     LOG('알고리즘을 뒤집습니다.', 'big');
     delete A.titles;
     show({A, sets, live, at:Date.now()}); save();
+    if (ASK.share && typeof Viz !== 'undefined'){
+      LOG('동의한 대로 익명으로 모두의 지도에 올립니다', 'h');
+      Viz.share(A.profile.age, A.profile.gender, A.profile.mbti)
+        .then(ok => LOG(ok ? '익명으로 올렸습니다 (이름·구독·캡처 제외)' : '이미 올린 결과라 다시 올리지 않습니다', 'k'))
+        .catch(e => { LOG('익명 공유 실패: ' + (e.message || e) + ' · 07장에서 다시 올릴 수 있어요', 'err'); });
+    }
     console.info('YouTube 호출 수', ytUnits);
     await Stage.flipThrough(shots, A.feed, th.shot);
     await Stage.flicker();
@@ -568,7 +593,12 @@ drop.ondragleave = () => drop.classList.remove('over');
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); };
 document.addEventListener('paste', e => { const fs=[...(e.clipboardData?.files||[])]; if (fs.length && !$('viewUpload').classList.contains('hidden')) addFiles(fs); });
 $('thumbs').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ images.splice(+i,1); refreshThumbs(); } };
-$('btnRun').onclick = run;
+$('btnRun').onclick = openAsk;
+$('askYes').onclick = () => answer(true);
+$('askNo').onclick = () => answer(false);
+$('askX').onclick = closeAsk;
+$('ask').onclick = e => { if (e.target === $('ask')) closeAsk(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ask').classList.contains('hidden')) closeAsk(); });
 $('btnSample').onclick = runSample;
 $('btnSampleSide').onclick = runSample;
 $('searchForm').onsubmit = e => { e.preventDefault(); const q = $('q').value.trim(); if (q) window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q), '_blank', 'noopener'); };

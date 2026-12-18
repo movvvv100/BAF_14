@@ -173,16 +173,22 @@ const Viz = (() => {
       else if (done) $('pplMsg').textContent = '이 피드는 이미 모두의 지도에 올렸어요. 고마워요!';
       $('pplOk').onchange = () => this.shareUI();
       $('btnShare').onclick = async () => {
-        const age = $('sAge').value, gender = $('sGender').value, mbti = $('sMbti').value;
         $('btnShare').disabled = true; $('pplMsg').textContent = '올리는 중…';
-        try {
-          const src = /[?&]karrot\b/.test(location.search) ? 'karrot' : 'site';   // 모집 참여자 캡처를 대신 분석해 올릴 때는 주소 끝에 ?karrot
-          const report = typeof Viewer !== 'undefined' ? Viewer.pack(S, {age, gender, mbti}) : null;
-          const id = await People.share({d: shares(S.A), age, gender, mbti, src, kind: 'home', report});
-          store.set(key, String(Date.now())); if (id && typeof Viewer !== 'undefined') Viewer.rememberShared(id);
-          $('pplMsg').textContent = `올렸어요. 이제 ${age}${gender !== '선택 안 함' ? ' ' + gender : ''} 평균과 지도에 반영돼요.`;
-        } catch(e){ $('pplMsg').textContent = '올리지 못했어요: ' + (e.message || e); $('btnShare').disabled = false; }
+        try { await this.share($('sAge').value, $('sGender').value, $('sMbti').value); }
+        catch(e){ $('pplMsg').textContent = '올리지 못했어요: ' + (e.message || e); $('btnShare').disabled = false; }
       };
+    },
+    // 익명으로 올리기 (07장 버튼, 그리고 분석 시작 전에 '네'를 고른 경우 분석이 끝나자마자 자동으로)
+    async share(age, gender, mbti){
+      const key = 'shared.' + shares(S.A).map(x => x.toFixed(3)).join(',');
+      if (store.get(key) || S.A.sample || S.viewing) return false;
+      const src = /[?&]karrot\b/.test(location.search) ? 'karrot' : 'site';   // 모집 참여자 캡처를 대신 분석해 올릴 때는 주소 끝에 ?karrot
+      const report = typeof Viewer !== 'undefined' ? Viewer.pack(S, {age, gender, mbti}) : null;
+      const id = await People.share({d: shares(S.A), age, gender, mbti, src, kind: 'home', report});
+      store.set(key, String(Date.now())); if (id && typeof Viewer !== 'undefined') Viewer.rememberShared(id);
+      if ($('pplMsg')) $('pplMsg').textContent = `익명으로 올렸어요. ${age}${gender !== '선택 안 함' ? ' ' + gender : ''} 평균과 모두의 지도에 반영돼요.`;
+      this.shareUI();
+      return true;
     },
     map(){
       const box = $('mapBox'); if (!box.clientWidth) return;
@@ -404,6 +410,7 @@ JSON만 출력:
       renderReport();
       Others.render();
       Restore.render();
-    }
+    },
+    share: (age, gender, mbti) => Others.share(age, gender, mbti)
   };
 })();

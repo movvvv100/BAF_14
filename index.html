@@ -87,6 +87,29 @@
     <div class="error hidden" id="error" role="alert"></div>
   </section>
 
+  <!-- 분석 시작 전에: 나이대·성별·MBTI, 익명 공유 동의 -->
+  <div class="ask hidden" id="ask" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <div class="ask-box">
+      <h2 id="askTitle">분석 전에 세 가지만 알려 주세요</h2>
+      <p class="ask-lead">다른 사람들과 비교하는 데만 씁니다. 이름이나 연락처는 묻지 않아요.</p>
+      <div class="ask-row">
+        <label>나이대<select class="input" id="askAge"><option value="">고르기</option></select></label>
+        <label>성별<select class="input" id="askGender"></select></label>
+        <label>MBTI<select class="input" id="askMbti"><option value="">모름</option></select></label>
+      </div>
+      <div class="ask-share">
+        <b>분석 결과를 익명으로 모두의 지도에 올려 주시겠어요?</b>
+        <p>다른 사람들이 "20대 · 남 · INFP의 보고서"처럼 이름 없이 넘겨 볼 수 있고, 나이대·성별 통계에 들어갑니다. 보고서에는 피드 영상 제목, 자주 나온 채널 이름, 관심 키워드, 반대 피드가 함께 올라가요. 이름, 구독 목록, 캡처 이미지는 올라가지 않아요. 한 번 올린 결과는 지울 수 없으니 원하지 않으면 '아니요'를 눌러 주세요.</p>
+      </div>
+      <p class="ask-err hidden" id="askErr" role="alert"></p>
+      <div class="ask-btns">
+        <button class="btn" id="askNo">아니요, 분석만 할게요</button>
+        <button class="btn primary" id="askYes">네, 올리고 분석하기</button>
+      </div>
+      <button class="ask-x" id="askX" aria-label="닫기">×</button>
+    </div>
+  </div>
+
   <section class="hidden" id="viewResult">
     <!-- 3. 반대 피드 -->
     <div class="anchor" id="s-feed" data-hint="아래로 내리면 내 알고리즘 탐사 기록이 이어져요">
@@ -233,10 +256,10 @@
           </div>
           <p class="small" id="codeMsg">결과 코드에는 카테고리 비중과 직접 고른 MBTI·나이·성별만 들어갑니다. 영상 제목이나 채널은 들어가지 않습니다.</p>
           <div class="share ppl-share">
-            <label class="ppl-ok"><input type="checkbox" id="pplOk"> 카테고리 비중과 위에서 고른 나이대·성별·MBTI만 익명으로 저장하는 데 동의합니다</label>
+            <label class="ppl-ok"><input type="checkbox" id="pplOk"> 위에서 고른 나이대·성별·MBTI와 보고서(피드 영상 제목, 자주 나온 채널 이름, 키워드, 반대 피드 포함)를 익명으로 올리는 데 동의합니다</label>
             <button class="btn primary" id="btnShare" disabled>익명으로 모두의 지도에 올리기</button>
           </div>
-          <p class="small" id="pplMsg">이름, 영상 제목, 채널, 캡처는 저장하지 않습니다. 올린 피드는 이 사이트를 보는 모든 사람의 지도에 익명 점으로 나옵니다.</p>
+          <p class="small" id="pplMsg">이름, 구독 목록, 캡처 이미지는 올라가지 않습니다. 올린 보고서는 이 사이트를 보는 모든 사람이 이름 없이 넘겨 볼 수 있습니다.</p>
         </div>
         <div class="panel wide" id="pplPanel">
           <h3>실제 사람들의 피드</h3>
