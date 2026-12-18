@@ -75,7 +75,7 @@
   #s-feed .card { background: var(--surface); border-radius: 22px; overflow: hidden; }
   :root:not([data-theme="light"]) #s-feed .card { background: #1c1c1c; }
   #s-feed .thumb, #s-feed .card:hover .thumb { border-radius: 0; }
-  #s-feed .thumb .ph { font-family: var(--serif, "Noto Serif KR", serif); font-size: 30px; font-weight: 800; letter-spacing: -.5px; padding: 0 28px; }
+  #s-feed .thumb .ph { font-family: var(--font); font-size: 30px; font-weight: 800; letter-spacing: -.5px; padding: 0 28px; }
   #s-feed .details { display: grid; grid-template-columns: 44px minmax(0, 1fr) 32px; column-gap: 12px; row-gap: 0; align-items: center; padding: 14px 16px 16px; }
   #s-feed .meta { display: contents; }
   #s-feed .title { grid-column: 1 / -1; grid-row: 1; font-size: 17px; line-height: 1.45; margin: 0 0 12px; }
@@ -122,7 +122,7 @@
   #mStory .segs button i { display: block; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 25%, transparent); }
   #mStory .segs button.done i { background: var(--ink); }
   #mStory .segs button.now i { background: var(--accent); }
-  #mStory .lab { display: block; margin-top: 2px; font: 600 11px/1.4 var(--mono, ui-monospace, monospace); letter-spacing: 1.5px; color: color-mix(in srgb, var(--ink) 70%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mStory .lab { display: block; margin-top: 2px; font: 600 12px/1.4 var(--font); letter-spacing: 0; color: color-mix(in srgb, var(--ink) 70%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .article .sec { scroll-margin-top: 104px; }
   .article .sec > h2 { font-size: 26px; }
   .article .sec > .lead { font-size: 15.5px; line-height: 1.75; }

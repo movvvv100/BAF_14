@@ -380,7 +380,7 @@ export function createStage({ onWatch, onClose } = {}) {
         <div class="cp-head">
           <p class="cp-kicker">내가 보지 못하는 유튜브 · 카드팩</p>
           <h2 class="cp-title">어느 팩을 까 볼까요?</h2>
-          <p class="cp-lead">내 반대 영상 <b>${total}장</b>을 5장씩 <b>${packs.length}팩</b>에 나눠 담았어요.<br>내 알고리즘에서 <b>멀수록 · 깊을수록</b> 희귀합니다.</p>
+          <p class="cp-lead">내 반대 영상 <b>${total}장</b>을 5장씩 <b>${packs.length}팩</b>에 나눠 담았어요.<br>내 알고리즘에서 <b>멀수록 · 깊을수록</b> 희귀해요.</p>
         </div>
         <div class="cp-packs">
           <div class="cp-slot" data-type="algo">
@@ -605,7 +605,7 @@ export function createStage({ onWatch, onClose } = {}) {
       n.addEventListener('click', act);
       n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
     });
-    say(`카드 ${nodes.length}장이 나왔어요. 가장 깊은 카드는 ${D.RARITY[pack.best].name}입니다.`);
+    say(`카드 ${nodes.length}장이 나왔어요. 가장 깊은 카드는 ${D.RARITY[pack.best].name}이에요.`);
     nodes[0].focus({ preventScroll: true });
   }
   const nap = ms => new Promise(r => setTimeout(r, ms));
@@ -751,7 +751,7 @@ export function createStage({ onWatch, onClose } = {}) {
     layer.addEventListener('pointerdown', e => { if (!e.target.closest('.cp-detail,.cp-skip') && /^(lift|descent)$/.test(layer.dataset.phase)) C.skip(); });
     skipBtn.focus({ preventScroll: true });
     ambientLevel(0.2);
-    say(`${R.name} 카드! 수심 ${D.fmtDepth(target)}까지 내려갑니다.`);
+    say(`${R.name} 카드! 수심 ${D.fmtDepth(target)}까지 내려가요.`);
 
     // 1) 줄에서 가운데로 들어 올리기
     const from = n.getBoundingClientRect(), to = big.getBoundingClientRect();
@@ -1070,7 +1070,7 @@ export function createStage({ onWatch, onClose } = {}) {
     const words = D.stampWords(list);
     const hint = sceneEl.querySelector('.cp-hint');
     hint.classList.remove('cp-gone');
-    hint.innerHTML = '오늘의 맞춤 추천을 확인합니다…';
+    hint.innerHTML = '오늘의 맞춤 추천을 확인하는 중…';
     await C.wait(320);
     for (let i = 0; i < nodes.length; i++) {
       if (C.killed) return;
@@ -1100,16 +1100,16 @@ export function createStage({ onWatch, onClose } = {}) {
     sceneEl.querySelector('.cp-after').innerHTML = `
       <div class="cp-verdict">
         <p class="cp-kicker">내 알고리즘 팩 결과 · 새 카드 0장</p>
-        <h3>알고리즘은 <em>중복 카드</em>만 줍니다</h3>
+        <h3>알고리즘은 <em>중복 카드</em>만 줘요</h3>
         <p>${st.n ? `내 피드 ${st.n}개 중 <b>${st.topSum}개(${pct}%)</b>가 ${D.esc(st.topNames.join('·'))}였어요.` : '내 피드는 늘 보던 것으로 채워져 있었어요.'} 몇 번을 까도 같은 카드예요.</p>
         <div class="cp-btns">
-          <button class="cp-btn cp-btn--pri cp-btn--glow" type="button" data-act="ebu">ebuTuoY 팩 까기 →</button>
+          <button class="cp-btn cp-btn--pri cp-btn--glow" type="button" data-act="ebu">ebuTuoY 팩 까기</button>
           <button class="cp-btn cp-btn--ghost" type="button" data-act="algo">알고리즘 팩 또 까기 <small>(또 중복)</small></button>
         </div>
       </div>`;
     const v = sceneEl.querySelector('.cp-verdict');
     if (!reduce()) v.animate([{ opacity: 0, transform: 'translateY(20px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: EASE.out });
-    say('알고리즘은 중복 카드만 줍니다. 새 카드 0장.');
+    say('알고리즘은 중복 카드만 줘요. 새 카드 0장.');
     setTimeout(() => v.querySelector('.cp-btn--pri')?.focus({ preventScroll: true }), 60);
   }
   function stampOn(n, word, k, last, C) {

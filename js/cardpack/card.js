@@ -31,7 +31,7 @@ function frontHTML(c, total) {
     : `<i style="background:${catColor(c.cat)}">${esc((c.channel || '?').trim().charAt(0))}</i>`;
   const meta = [catName(c.cat), c.views ? fmtViews(c.views) : '', c.dur].filter(Boolean);
   return `<div class="cp-frame">
-      <div class="cp-chead"><b class="cp-rn">${R.name}</b><span class="cp-en">${R.en}</span><span class="cp-dp">${fmtDepth(R.depth)}</span></div>
+      <div class="cp-chead"><b class="cp-rn">${R.name}</b><span class="cp-dp">${fmtDepth(R.depth)}</span></div>
       <div class="cp-art">${art}<span class="cp-kind">${esc(c.kindLabel)}</span>${c.country ? flagHTML(c.country) : ''}</div>
       <div class="cp-name">${esc(c.title)}</div>
       <div class="cp-type"><i style="background:${catColor(c.cat)}"></i>${meta.map(m => `<span>${esc(m)}</span>`).join('')}</div>
@@ -50,7 +50,7 @@ function algoFrontHTML(c) {
       <div class="cp-art cp-art--planet" style="--cc:${catColor(c.cat)}">${img ? `<img src="${img}" alt="" draggable="false">` : ''}<span class="cp-kind">늘 보던 ${esc(catName(c.cat) || '영상')}</span></div>
       <div class="cp-name">${esc(c.title)}</div>
       <div class="cp-type"><i style="background:${catColor(c.cat)}"></i><span>${esc(catName(c.cat) || '내 피드')}</span><span>내 피드</span></div>
-      <p class="cp-flavor">어제 본 것과 같은 주제예요. 알고리즘이 오늘도 골라 줬어요.</p>
+      <p class="cp-flavor">어제 본 것과 같은 관심사예요. 알고리즘이 오늘도 골라 줬어요.</p>
       <div class="cp-foot"><span class="cp-ch"><span>${esc(c.channel)}</span></span><span class="cp-no">No.???</span></div>
     </div>
     <i class="cp-glare"></i>

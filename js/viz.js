@@ -45,31 +45,31 @@ const Viz = (() => {
     // 상위 3개 채널 비중: 값이 없으면 채널 횟수로 계산, 채널 정보도 없으면 이 칸은 뺀다
     const chs = (A.topChannels||[]).filter(c => +c.count > 0), top3 = A.top3Share ?? (chs.length ? chs.slice(0,3).reduce((a,c)=>a + +c.count,0) / (A.n||1) : null);
     $('rTiles').innerHTML = [
-      [A.n,'개','분석한 영상','캡처에서 읽어낸 추천 영상 수'],
+      [A.n,'개','분석한 영상','캡처에서 읽어 낸 홈 피드 영상 수'],
       // (예전 '다양성 점수'는 편향 지수와 같은 식의 반대값이라 빼고, 가장 많은 분야를 보여 준다)
-      [pct(share(topId)),'%',`가장 많은 카테고리`,`${esc(CATS[topId])} · ${A.catCount[topId]||0}개`],
-      Number.isFinite(top3) ? [pct(Math.min(1, top3)),'%','상위 3개 채널 비중','피드에서 세 채널이 차지한 몫'] : null,
-      [zero,'/15','사각지대','한 번도 안 나온 카테고리 수']
+      [pct(share(topId)),'%',`가장 많은 카테고리`,`<span class="rc-cat" style="--c:${CAT_COLOR[topId]};--cn:${CAT_NEON[topId]}">${esc(CATS[topId])}</span> · ${A.n}개 중 ${A.catCount[topId]||0}개`],
+      Number.isFinite(top3) ? [pct(Math.min(1, top3)),'%','상위 3개 채널 비중','내 피드에서 세 채널이 차지한 비중'] : null,
+      [zero,'개','한 번도 안 나온 카테고리','유튜브 15개 카테고리 중']
     ].filter(Boolean).map(t=>`<div class="tile"><div class="v">${t[0]}<small>${t[1]}</small></div><div class="l">${t[2]}</div><div class="d">${t[3]}</div></div>`).join('');
 
     const mx = Math.max(...ids.map(share), 0.01);
     $('rBlind').innerHTML = ids.slice().sort((a,b)=>share(b)-share(a)).map(id => {
-      const s = share(id); if(!s) return `<div class="cell zero" data-tip="${esc(CATS[id])}: 피드에 0개"><span class="n">${esc(CATS[id])}</span><span class="p">사각지대</span></div>`;
+      const s = share(id); if(!s) return `<div class="cell zero" data-tip="${esc(CATS[id])}: 피드에 0개"><span class="n">${esc(CATS[id])}</span><span class="p">0%</span></div>`;
       const step = Math.min(4, 1+Math.floor(s/mx*3.999));
       return `<div class="cell" style="background:var(--seq-${step});color:${step>=4?'var(--seq-ink-4)':'var(--text)'}" data-tip="${esc(CATS[id])}: ${A.catCount[id]}개 (${pct(s)}%)"><span class="n">${esc(CATS[id])}</span><span class="p">${pct(s)}%</span></div>`;
     }).join('');
 
     if (A.trend && Object.values(A.trend).some(v => +v > 0)){
       const tn = Object.values(A.trend).reduce((a,b)=>a+b,0)||1, ts = id => (A.trend[id]||0)/tn;
-      $('rCompareDesc').textContent = `${COUNTRY[A.mainCountry]||A.mainCountry} 인기 영상 ${tn}개와 비교 · 위쪽은 내가 더 많이, 아래쪽은 남들만 보는 카테고리`;
-      pairBars('rBars', 'rTable', ids.map(share), ids.map(ts), ['내 피드','인기 영상'], [C.mine, C.pred]);
+      $('rCompareDesc').textContent = `${COUNTRY[A.mainCountry]||A.mainCountry} 인기 영상 ${tn}개와 비교 · 가로축 = 카테고리 비중(%) · 위쪽은 내 피드에 더 많은 카테고리, 아래쪽은 인기 영상에 더 많은 카테고리`;
+      pairBars('rBars', 'rTable', ids.map(share), ids.map(ts), ['내 피드','한국 인기 영상'], [C.mine, C.pred]);
       $('pCompare').classList.remove('hidden');
     } else $('pCompare').classList.add('hidden');
 
     // 채널·모르는 세계가 비어 있으면 제목만 남지 않게 칸을 숨긴다
     $('rChannels').closest('.panel').classList.toggle('hidden', !(A.topChannels||[]).length);
     $('rWorlds').closest('.panel').classList.toggle('hidden', !(A.plan?.unknownWorlds||[]).length);
-    $('rChannels').innerHTML = (A.topChannels||[]).map(c=>`<li><span class="cn">${esc(c.name)}</span><span class="cc">${+c.count > 0 ? c.count+'회 등장' : ''}</span>${c.tendency?`<span class="ct">${esc(c.tendency)}</span>`:''}</li>`).join('');
+    $('rChannels').innerHTML = (A.topChannels||[]).map(c=>`<li><span class="cn">${esc(c.name)}</span><span class="cc">${+c.count > 0 ? c.count+'번' : ''}</span>${c.tendency?`<span class="ct">${esc(c.tendency)}</span>`:''}</li>`).join('');
     $('rWorlds').innerHTML = (A.plan?.unknownWorlds||[]).map(w=>`<div class="world"><b>${esc(w.title)}</b><span>${esc(w.desc)}</span></div>`).join('');
     $('rClosing').textContent = (A.politics?.detected && A.politics.note ? A.politics.note+' ' : '') + (A.plan?.closing||'');
     requestAnimationFrame(drawCloud);
@@ -117,7 +117,7 @@ const Viz = (() => {
     const scale = Math.min(1, W/560);
     for (const k of words){
       const n = Math.max(1, Math.min(10, +k.n||1)), el = document.createElement('span');
-      el.textContent = k.w; el.style.fontSize = Math.round((13+n*3.6)*scale)+'px';
+      el.textContent = k.w; el.style.fontSize = Math.max(12, Math.round(n*5*scale))+'px';   // 글자 크기 = 중요도에 정비례(0에서 시작), 읽을 수 있게 최소 12px
       el.style.color = n>=8 ? 'var(--text)' : n>=5 ? 'var(--text-2)' : 'var(--text-3)';
       el.dataset.tip = `${k.w} · 중요도 ${n}/10`;
       box.appendChild(el);
@@ -161,10 +161,13 @@ const Viz = (() => {
       $('simNum').innerHTML = `${s}<small>%</small>`;
       // 리캡 카드(recap.js)와 같은 기준·같은 말투
       const who = [m, a, g !== '선택 안 함' ? g : ''].filter(Boolean).join(' · ');
-      $('simText').innerHTML = `<b>${s>=65 ? '예상과 거의 똑같은 피드예요.' : s>=50 ? '대체로 예상대로 흘러가고 있어요.' : s>=35 ? '절반쯤 맞았어요.' : '예상을 벗어난 피드예요.'}</b><span>${esc(who)} 고정관념으로 예측한 피드와 내 피드가 ${s}% 겹쳐요.</span>`;
-      pairBars('sBars', 'sTable', real, pred, ['실제 내 피드','고정관념 예측'], [C.mine, C.pred]);
+      $('simText').innerHTML = `<b>${s>=65 ? '예상과 거의 똑같은 피드예요.' : s>=50 ? '대체로 예상대로 흘러가고 있어요.' : s>=35 ? '절반쯤 맞았어요.' : '예상을 벗어난 피드예요.'}</b><span>${esc(who)} 기준으로 예상한 피드와 내 피드가 ${s}% 겹쳐요. 카테고리마다 두 비중 중 작은 쪽을 더한 값이에요.</span>`;
+      const pn = this.predName();
+      document.querySelectorAll('.pred-name').forEach(e => e.textContent = pn);
+      pairBars('sBars', 'sTable', real, pred, ['내 피드', pn], [C.mine, C.pred]);
       this.map(); this.ppl(); this.shareUI();
     },
+    predName(){ return ($('sMbti').value ? 'MBTI·' : '') + '나이·성별로 예상한 피드'; },
     // 실제 사람들(익명 공유)의 나이대·성별 평균 vs 고정관념
     ppl(){
       if (!S || !$('pplPanel')) return;
@@ -181,8 +184,8 @@ const Viz = (() => {
         } else {
           const hit = Math.round(overlap(grp.avg, pred)*100), mine = Math.round(overlap(shares(S.A), grp.avg)*100);
           $('pplNum').innerHTML = `${hit}<small>%</small>`;
-          $('pplText').textContent = `고정관념이 실제 ${label} ${grp.n}명의 평균 피드를 ${hit}% 맞혀요. 내 피드는 이 사람들과 ${mine}% 겹쳐요.${grp.n < 3 ? ' (아직 인원이 적어요)' : ''}`;
-          pairBars('pBars', 'pTable', grp.avg, pred, [`실제 ${label} 평균`, '고정관념 예측'], [C.other, C.pred]);
+          $('pplText').textContent = `${this.predName()}가 실제 ${label} ${grp.n}명의 평균 피드와 ${hit}% 겹쳐요. 내 피드는 이 사람들의 평균과 ${mine}% 겹쳐요.${grp.n < 3 ? ' (아직 인원이 적어요)' : ''}`;
+          pairBars('pBars', 'pTable', grp.avg, pred, [`실제 ${label} 평균`, this.predName()], [C.other, C.pred]);
         }
       }
       // 나이대 × 성별 인원표
@@ -227,8 +230,8 @@ const Viz = (() => {
       const pts = MBTI_TYPES.map(t => ({kind:'persona', name:t, v:stereo(t, a, g), hi: t===me}));
       this.friends.forEach(f => pts.push({kind:'friend', name:f.name + (f.m?` (${f.m})`:''), v:f.d}));
       (this.people || []).forEach(r => pts.push({kind:'people', name:[r.age, r.gender, r.mbti].filter(Boolean).join(' · ') + (r.src==='karrot' ? ' (모집 참여자)' : ''), v:r.d}));
-      const tr = trendShares(A); if (tr) pts.push({kind:'trend', name:'지금 인기 영상', v:tr});
-      pts.push({kind:'me', name: S.viewing ? S.viewing.label : '나', v:shares(A)});
+      const tr = trendShares(A); if (tr) pts.push({kind:'trend', name:'한국 인기 영상', v:tr});
+      pts.push({kind:'me', name: S.viewing ? S.viewing.label : '내 피드', v:shares(A)});
       const X = pts.map(p => p.v.map(Math.sqrt));      // 제곱근: 작은 비중 차이도 보이게
       // 축은 고정관념 페르소나와 친구들로만 정하고, 나와 인기 영상은 그 위에 놓는다
       const fit = pts.map((p,i)=>i).filter(i => pts[i].kind==='persona' || pts[i].kind==='friend' || pts[i].kind==='people');
@@ -239,8 +242,10 @@ const Viz = (() => {
       const ext = k => { const e = d3.extent(inView, i=>proj[i][k]), m = (e[1]-e[0])*0.12 || 1; return [e[0]-m, e[1]+m]; };
       const dx = ext(0), dy = ext(1);
       proj.forEach((q,i) => { const f = q[0]<dx[0]||q[0]>dx[1]||q[1]<dy[0]||q[1]>dy[1]; pts[i].far = f; q[0] = Math.max(dx[0], Math.min(dx[1], q[0])); q[1] = Math.max(dy[0], Math.min(dy[1], q[1])); });
-      const xs = d3.scaleLinear().domain(dx).range([pad, W-pad]);
-      const ys = d3.scaleLinear().domain(dy).range([H-pad, pad]);
+      // 가로·세로 눈금을 같은 크기로(1단위 = 같은 픽셀): 눈금이 다르면 '가까울수록 비슷하다'는 거리가 한쪽으로 늘어나 보인다
+      const kpx = Math.min((W - 2*pad) / (dx[1] - dx[0]), (H - 2*pad) / (dy[1] - dy[0]));
+      const mxc = (dx[0] + dx[1]) / 2, myc = (dy[0] + dy[1]) / 2;
+      const xs = v => W/2 + (v - mxc) * kpx, ys = v => H/2 - (v - myc) * kpx;
       const svg = d3.select('#mapSvg'); svg.selectAll('*').remove();
       const ax = (i, sign) => axes[i].map((w,k)=>[w*sign,k]).sort((p,q)=>q[0]-p[0]).slice(0,2).map(x=>CATS[CAT_IDS[x[1]]]).join('·');
       svg.append('line').attr('x1',pad).attr('x2',W-pad).attr('y1',H/2).attr('y2',H/2).attr('stroke','var(--line)');
@@ -256,7 +261,7 @@ const Viz = (() => {
       const order = d => ({persona:0, people:1, trend:2, friend:3, me:4})[d.kind];
       const G = svg.append('g').selectAll('g').data(pts.map((p,i)=>({...p, x:xs(proj[i][0]), y:ys(proj[i][1])})).sort((p,q)=>order(p)-order(q))).join('g')
         .attr('transform', d=>`translate(${d.x},${d.y})`)
-        .attr('data-tip', d => d.kind==='persona' ? `${d.name} 고정관념 피드 · 상위: ${top3(d.v)}` : d.kind==='people' ? `실제 피드 · ${d.name} · 상위: ${top3(d.v)}` : `${d.name} · 상위: ${top3(d.v)}`);
+        .attr('data-tip', d => d.kind==='persona' ? `${d.name}·나이·성별로 예상한 피드 · 상위: ${top3(d.v)}` : d.kind==='people' ? `실제 피드 · ${d.name} · 상위: ${top3(d.v)}` : `${d.name} · 상위: ${top3(d.v)}`);
       G.append('circle').attr('r', 12).attr('fill','transparent');   // 마우스 영역을 넓게
       G.append('circle').attr('r', d => ({persona:5, people:4.5, trend:7, friend:6, me:9})[d.kind] + (d.hi?2:0))
         .attr('fill', d => ({persona:'var(--text-3)', people:'var(--series-1)', trend:'var(--series-2)', friend:'var(--series-1)', me:ME_COLOR})[d.kind])
@@ -398,7 +403,8 @@ JSON만 출력:
             <h3>'${esc(asp)}'의 피드로 가는 7일</h3>
             <p class="desc">${esc(R.summary)}</p>
             <div class="daybar"><input type="range" id="dayR" min="0" max="7" step="1" value="0" aria-label="루틴 진행 일수"><output id="dayO">0일차</output></div>
-            <div class="legend"><span><i style="background:var(--accent)"></i>루틴을 따른 내 피드 (예상)</span><span><i style="border:1.5px solid var(--text-2)"></i>목표 피드</span></div>
+            <div class="legend"><span><i style="background:var(--accent)"></i>루틴을 따른 내 피드 (AI 예상)</span><span><i style="border:1.5px solid var(--text-2)"></i>목표 피드</span></div>
+            <p class="desc">막대 길이 = 카테고리 비중(%). 0일차는 지금 내 피드, 7일차는 목표 피드와 같아지도록 날마다 같은 폭으로 바뀐다고 가정한 값이에요.</p>
             <div class="bars" id="restBars"></div>
             <ol class="routine" id="routine" style="margin-top:20px">${R.routine.map(d=>`<li data-d="${d.day}"><b>${d.day}일차 · ${esc(d.title)}</b>${esc(d.todo)}</li>`).join('')}</ol>
           </div>
@@ -418,13 +424,16 @@ JSON만 출력:
           ${R.videos.length?`<div class="panel wide"><h3>오늘 첫 영상으로</h3><div class="grid" style="margin-top:12px">${R.videos.map(v=>cardHTML(v,{noKind:true})).join('')}</div></div>`:''}
         </div>`;
       const order = CAT_IDS.map((_,i)=>i).sort((i,j)=>(R.target[j]-R.target[i])||(cur[j]-cur[i]));
-      const m = Math.max(...R.target, ...cur, 0.01);
-      $('restBars').innerHTML = order.map(i => `<div class="row"><span class="name">${esc(CATS[CAT_IDS[i]])}</span><div class="pair" style="position:relative">
+      const m = Math.max(.1, Math.ceil(Math.max(...R.target, ...cur, 0.01) * 10) / 10);   // 축 끝: 10% 단위로 올림
+      const rticks = d3.range(0, m + 1e-9, m > .5 ? .2 : .1);
+      $('restBars').classList.add('rest');
+      $('restBars').innerHTML = `<div class="row rest-axis"><span class="name"></span><div class="pair">${rticks.map(t => `<em style="left:${t/m*100}%">${Math.round(t*100)}%</em>`).join('')}</div><span class="rv">지금 → 목표</span></div>` + order.map(i => `<div class="row"><span class="name">${esc(CATS[CAT_IDS[i]])}</span><div class="pair" style="position:relative">
         <div class="bar now" data-i="${i}" style="height:10px;background:var(--accent);transition:width .5s"></div>
-        <div class="bar" style="position:absolute;left:0;top:1px;height:10px;width:${R.target[i]/m*100}%;background:transparent;border:1.5px solid var(--text-2);box-sizing:border-box" data-tip="${esc(CATS[CAT_IDS[i]])} · 지금 ${pct(cur[i])}% → 목표 ${pct(R.target[i])}%"></div></div></div>`).join('');
+        <div class="bar" style="position:absolute;left:0;top:1px;height:10px;width:${R.target[i]/m*100}%;background:transparent;border:1.5px solid var(--text-2);box-sizing:border-box" data-tip="${esc(CATS[CAT_IDS[i]])} · 지금 ${pct(cur[i])}% → 목표 ${pct(R.target[i])}%"></div></div><span class="rv"><b data-i="${i}">${pct(cur[i])}%</b> → ${pct(R.target[i])}%</span></div>`).join('');
       const set = d => {
         const t = d/7;
         document.querySelectorAll('#restBars .bar.now').forEach(b => { const i = +b.dataset.i; b.style.width = ((cur[i]*(1-t) + R.target[i]*t)/m*100) + '%'; });
+        document.querySelectorAll('#restBars .rv b').forEach(b => { const i = +b.dataset.i; b.textContent = pct(cur[i]*(1-t) + R.target[i]*t) + '%'; });
         document.querySelectorAll('#routine li').forEach(li => li.classList.toggle('on', +li.dataset.d <= d));
         $('dayO').textContent = d ? `${d}일차` : '오늘';
       };

@@ -23,7 +23,7 @@
   if (done && !qs.has('intro')) {
     const n = rec.picks.length, sum = $('introSum');
     const m = Math.round(+rec.minutes || 0), t = m >= 60 ? `${Math.floor(m/60)}시간 ${m%60}분` : `${m}분`;
-    sum.innerHTML = `도입부 체험에서 다음 영상 ${n-1}번 중 <b>${+rec.same || 0}번</b> 같은 주제를 골랐습니다 · 주제 ${+rec.topics || 0}개${m ? ' · ' + t : ''}`
+    sum.innerHTML = `도입부 체험에서 다음 영상 ${n-1}번 중 <b>${+rec.same || 0}번</b> 같은 주제를 골랐어요 · 주제 ${+rec.topics || 0}개${m ? ' · ' + t : ''}`
       + ` <a href="intro/">다시 하기</a>`;
     sum.classList.remove('hidden'); box.querySelector('.ie-ask').classList.add('hidden'); box.classList.add('slim');
     box.classList.remove('hidden');

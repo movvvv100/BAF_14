@@ -43,25 +43,31 @@ const Recap = (() => {
 
     // 2. 콘텐츠 지도 (지도를 한 번 열어야 계산됨)
     const atl = window.ebAtlas;
-    let dots = ''; for (let i = 0; i < 360; i++){ const x = (i * 73.13) % 100, y = 30 + ((i * 41.7) % 62), inside = Math.hypot(x - 70, (y - 52) * 1.6) < 17; dots += `<i style="left:${x}%;top:${y}%;${inside ? 'width:5px;height:5px;background:var(--rc-hi);opacity:1' : ''}"></i>`; }
+    // 점 360개 중 강조한 점의 수 = 내 버블 비율 (가운데에서 가까운 순으로 고른다). 지도를 아직 안 열었으면 강조 없음
+    const DOTS = 360, dpos = Array.from({length: DOTS}, (_, i) => ({i, x: (i * 73.13) % 100, y: 30 + ((i * 41.7) % 62)}));
+    const nHi = atl ? Math.round(DOTS * atl.inside / atl.n) : 0;
+    const hiSet = new Set([...dpos].sort((a, b) => Math.hypot(a.x - 70, (a.y - 52) * 1.6) - Math.hypot(b.x - 70, (b.y - 52) * 1.6)).slice(0, nHi).map(d => d.i));
+    const dots = dpos.map(d => `<i ${hiSet.has(d.i) ? 'class="hi" ' : ''}style="left:${d.x}%;top:${d.y}%"></i>`).join('');
     out.push({name: '내 버블 크기', sec: 's-atlas', html: `
-      <div class="art rc-dots">${dots}<b class="rc-ring"></b></div>
+      <div class="art rc-dots">${dots}</div>
       <span class="k">내 버블 크기</span>
       <h2 class="t">10개국 인기 영상 중<br>내 피드와 닮은 건</h2>
       ${atl ? `<div class="huge hi">${(atl.inside / atl.n * 100).toFixed(1)}<small>%</small></div>
-      <p class="sub">${atl.n.toLocaleString()}개 중 ${atl.inside.toLocaleString()}개뿐이에요. 나머지는 내 피드에 거의 안 나와요.</p>`
+      <p class="sub">${atl.n.toLocaleString()}개 중 ${atl.inside.toLocaleString()}개뿐이에요. 위 그림은 점 ${DOTS}개 중 ${nHi}개를 같은 비율로 칠한 거예요.</p>`
       : `<div class="huge hi">?</div><p class="sub">지도를 열면 바로 계산돼요.</p>`}
       <button class="rc-chip" data-go="s-atlas">지도 열어 보기</button>`});
 
     // 3. 가장 많은 분야 vs 인기 영상
     const tTop = ts(top), tc = CAT_COLOR[top];
-    out.push({name: '제일 많이 나온 카테고리', pad: tTop != null, onfill: share(top) >= .36, sec: 's-report', html: `
-      <div class="art"><i style="position:absolute;inset:auto 0 0 0;height:${Math.max(8, pc(share(top)))}%;background:${tc}"></i>
+    // 밝은 카테고리 색(모래색·노랑·연두 등) 위에서는 흰 글자가 안 읽혀서 어두운 글자로
+    const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+    out.push({name: '제일 많이 나온 카테고리', pad: tTop != null, onfill: share(top) >= .36, inkdark: lum(tc) > .27, sec: 's-report', html: `
+      <div class="art"><i style="position:absolute;inset:auto 0 0 0;height:${pc(share(top))}%;background:${tc}"></i>
         ${tTop != null ? `<i class="rc-band" style="background:${shade(tc, .55)}">한국 인기 영상에선 ${pc(tTop)}%</i>` : ''}</div>
       <span class="k">제일 많이 나온 카테고리</span>
       <h2 class="t">내 피드의 주인공은<br>${catTag(top)}</h2>
       <div class="huge">${pc(share(top))}<small>%</small></div>
-      <p class="sub">${tTop != null ? (tTop > 0 ? `한국 인기 영상보다 ${(share(top) / (((A.trend[top] || 0) + 1) / (tn + CAT_IDS.length))).toFixed(1)}배 많이 나와요.` : '한국 인기 영상에는 하나도 없는 카테고리예요.') : `피드 ${n}개 중 ${A.catCount[top]}개예요.`}</p>`});
+      <p class="sub">${tTop != null ? (tTop > 0 ? `한국 인기 영상보다 ${(share(top) / tTop).toFixed(1)}배 많이 나와요.` : '한국 인기 영상에는 하나도 없는 카테고리예요.') : `피드 ${n}개 중 ${A.catCount[top]}개예요.`}</p>`});
 
     // 4. 나와 남들 (인기 영상 비교가 있을 때)
     if (tn){
@@ -76,14 +82,14 @@ const Recap = (() => {
       const title = them.length && mine.length ? `인기 영상엔 ${names(them)},<br>내 피드엔 ${names(mine)}`
         : them.length ? `인기 영상엔<br>${names(them)}${josa(lastName(them), '이', '가')} 더 많아요`
         : mine.length ? `내 피드엔<br>${names(mine)}${josa(lastName(mine), '이', '가')} 더 많아요`
-        : '내 피드와 한국 인기 영상은<br>카테고리 비율이 같아요';
+        : '내 피드와 한국 인기 영상은<br>카테고리 비중이 같아요';
       const row = r => `<div class="r"><span class="nm"><i style="background:${CAT_COLOR[r.id]}"></i>${esc(nameOf(r.id))}</span>
         <div class="tr"><i class="bar" style="${r.d > 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(r.d) / mx * 50}%;background:${CAT_COLOR[r.id]}"></i></div>
         <span class="v"><b>${r.d > 0 ? '+' : '−'}${Math.abs(r.d)}%p</b><small>${r.a}% · ${r.b}%</small></span></div>`;
       out.push({name: '남들과 다른 점', sec: 's-report', html: `
         <span class="k">남들과 다른 점</span>
         <h2 class="t">${title}</h2>
-        <p class="sub">한국 인기 영상 ${tn}개와 카테고리 비율을 비교했어요. 막대가 길수록 차이가 커요.</p>
+        <p class="sub">한국 인기 영상 ${tn}개와 카테고리 비중을 비교했어요. 막대 길이가 비중 차이(%p)예요.</p>
         <div class="rc-diff">
           <div class="r ax"><span class="nm"></span><div class="tr"><em style="left:0">${mx}</em><em style="left:25%">${mx / 2}</em><em style="left:50%">0</em><em style="left:75%">${mx / 2}</em><em style="left:100%">${mx}</em></div><span class="v"><b>차이(%p)</b><small>내 피드 · 인기</small></span></div>
           <div class="r dir"><span class="nm"></span><div class="tr"><span>← 인기 영상에<br>더 많음</span><span>내 피드에<br>더 많음 →</span></div><span class="v"></span></div>
@@ -117,10 +123,10 @@ const Recap = (() => {
       out.push({name: '관심사 키워드', sec: 's-report', html: `
         <span class="k">관심사 키워드</span>
         <h2 class="t">알고리즘이 읽어 낸<br>내 관심사</h2>
-        <div class="rc-words">${cloud.map(i => { const k = kw[i], r = kmax > kmin ? ((k.n || 1) - kmin) / (kmax - kmin) : .5;   // 중요도가 모두 같으면 중간 크기로
-          return `<span class="${kc[i] != null ? 'rc-cat' : 'rc-nocat'}" data-c="${kc[i] ?? ''}" title="${esc(k.w)}" style="font-size:${Math.round(20 + 30 * r)}px;font-weight:${r > .5 ? 900 : 700};${kc[i] != null ? `--c:${CAT_COLOR[kc[i]]};--cn:${CAT_NEON[kc[i]]}` : ''}">${esc(k.w)}</span>`; }).join('')}</div>
+        <div class="rc-words">${cloud.map(i => { const k = kw[i];   // 글자 크기 = 중요도에 정비례 (0에서 시작. 가장 중요한 낱말이 46px)
+          return `<span class="${kc[i] != null ? 'rc-cat' : 'rc-nocat'}" data-c="${kc[i] ?? ''}" title="${esc(k.w)}" style="font-size:${Math.max(14, Math.round(46 * (k.n || 1) / kmax))}px;${kc[i] != null ? `--c:${CAT_COLOR[kc[i]]};--cn:${CAT_NEON[kc[i]]}` : ''}">${esc(k.w)}</span>`; }).join('')}</div>
         <div class="rc-lg rc-kwlg">${used.slice(0, 6).map(id => `<span data-c="${id}"><i class="rc-cat" style="--c:${CAT_COLOR[id]};--cn:${CAT_NEON[id]}"></i>${esc(nameOf(id))}</span>`).join('')}</div>
-        <p class="foot">글자가 클수록 중요한 관심사, 색은 카테고리예요.${kc.some(c => c == null) ? ' 회색은 카테고리를 정하기 어려운 단어예요.' : ''}</p>`});
+        <p class="foot">글자 크기는 AI가 매긴 중요도(1~10)에 비례하고, 색은 카테고리예요.${kc.some(c => c == null) ? ' 회색은 카테고리를 정하기 어려운 단어예요.' : ''}</p>`});
     }
 
     // 7. 스펙트럼: 색 몇 가지
@@ -128,7 +134,7 @@ const Recap = (() => {
       <div class="art rc-stripes">${order.map(id => `<i style="flex:${A.catCount[id]};background:${CAT_COLOR[id]}"></i>`).join('')}</div>
       <span class="k">한 번도 안 나온 카테고리</span>
       <h2 class="t">${order.length < ids.length ? `유튜브 ${ids.length}개 카테고리 중<br>내 피드엔 ${order.length}개만 있어요` : `유튜브 ${ids.length}개 카테고리가<br>내 피드에 다 나왔어요`}</h2>
-      <p class="sub">${order.length < ids.length ? `${ids.length - order.length}개 카테고리는 한 번도 안 나왔어요. 반대 영상을 보면 아래 띠에 새 색이 섞여요.` : '그래도 몇 카테고리에 몰려 있는지는 아래 띠 굵기로 보여요.'}</p>
+      <p class="sub">${order.length < ids.length ? `${ids.length - order.length}개 카테고리는 한 번도 안 나왔어요. 띠 너비는 카테고리별 영상 수예요.` : '그래도 몇 카테고리에 몰려 있는지는 아래 띠 너비로 보여요.'}</p>
       <button class="rc-chip" data-go="s-spectrum">빠진 카테고리 채우러 가기</button>`});
 
     // 8. 다른 사람들 (고정관념 예측과 겹치는 정도: 07장 숫자를 그대로)
@@ -195,6 +201,7 @@ const Recap = (() => {
       el.className = 'rc-card'; el.innerHTML = c.html;
       if (c.pad) el.classList.add('pad');
       if (c.onfill) el.classList.add('onfill');
+      if (c.onfill && c.inkdark) el.classList.add('inkdark');
       el.setAttribute('aria-label', `${i + 1} / ${cards.length} ${c.name}`);
       el.querySelectorAll('.rc-tlg span').forEach((x, j) => x.style.setProperty('--i', j));
       el.querySelectorAll('.rc-tiles i, .rc-rank div, .rc-words span, .rc-db .r, .rc-stripes i, .rc-days div, .rc-how li, .rc-act').forEach((x, j) => x.style.setProperty('--i', j));

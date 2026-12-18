@@ -33,11 +33,11 @@ async function gemini(parts){
       try {
         r = await fetch(`/api/gemini?model=${encodeURIComponent(m)}`, {method:'POST', headers:{'Content-Type':'application/json'}, body});
         j = await r.json().catch(()=>({}));
-      } catch(e){ last = new Error('Gemini에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'); await sleep(1500); continue; }
+      } catch(e){ last = new Error('Gemini에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); await sleep(1500); continue; }
       if (r.ok){
         const text = (j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
         try { return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g,'')); }
-        catch { last = new Error('Gemini 응답을 해석하지 못했습니다. 다시 시도해 주세요.'); continue; }
+        catch { last = new Error('Gemini 응답을 해석하지 못했어요. 다시 시도해 주세요.'); continue; }
       }
       last = new Error(`Gemini 오류 (${m}, ${r.status}): ${j.error?.message||'알 수 없는 오류'}`);
       if (r.status===400 || r.status===401 || r.status===403) throw last;
@@ -86,7 +86,7 @@ function fileToJpeg(file){
       const data = c.toDataURL('image/jpeg', 0.82);
       res({b64: data.split(',')[1], url: data, w: img.width, h: img.height, lum: L/(px.length/4)});
     };
-    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽지 못했습니다: '+file.name)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽지 못했어요: '+file.name)); };
     img.src = url;
   });
 }
@@ -108,7 +108,7 @@ JSON만 출력:
 keywords는 30~40개.`;
   const parts = [{text: prompt}, ...images.map(i => ({inline_data:{mime_type:'image/jpeg', data:i.b64}}))];
   const r = await gemini(parts);
-  if(!Array.isArray(r.videos) || !r.videos.length) throw new Error('캡처에서 영상을 찾지 못했습니다. 유튜브 홈 화면 캡처가 맞는지 확인해 주세요.');
+  if(!Array.isArray(r.videos) || !r.videos.length) throw new Error('캡처에서 영상을 찾지 못했어요. 유튜브 홈 화면 캡처가 맞는지 확인해 주세요.');
   return r;
 }
 function summarize(raw){
@@ -142,7 +142,7 @@ async function deepChannels(A){
   for (const ch of A.topChannels){
     const s = await ytTry('search', {part:'snippet', type:'channel', q:ch.name, maxResults:1});
     const id = s.items?.[0]?.id?.channelId; if (id) found.push({ch, id});
-    LOG(`채널 검색 '${ch.name}' (${ch.count}회 등장) → ${id ? '찾음' : '못 찾음'}`);
+    LOG(`채널 검색 '${ch.name}' (${ch.count}번) → ${id ? '찾음' : '못 찾음'}`);
   }
   if (!found.length) return;
   const info = await ytTry('channels', {part:'snippet,statistics,contentDetails', id:found.map(f=>f.id).join(',')});
@@ -202,7 +202,7 @@ JSON만 출력:
   A.plan = {
     sameDifferent: (p.sameDifferent||[]).filter(x=>x&&x.q).slice(0,4),
     otherPerspective: (p.otherPerspective||[]).filter(x=>x&&x.q).slice(0,2),
-    rookie: p.rookie?.q ? p.rookie : {q:'첫 브이로그', reason:'알고리즘이 거의 보여주지 않는 갓 시작한 채널입니다.'},
+    rookie: p.rookie?.q ? p.rookie : {q:'첫 브이로그', reason:'알고리즘이 거의 보여주지 않는 갓 시작한 채널이에요.'},
     unknownWorlds: (p.unknownWorlds||[]).slice(0,3), closing: p.closing||''
   };
 }
@@ -254,19 +254,19 @@ async function buildFeed(A){
   for (const c of missingCats(A)){
     const cnt = A.catCount[c]||0;
     // 이유 문구는 영상을 어디서 가져왔는지에 맞춘다: 인기 차트면 '지금 인기', 차트가 없어 검색으로 채웠으면 인기라고 하지 않는다
-    const head = cnt ? `피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${cnt}개뿐입니다.` : `피드 ${A.n}개 중 '${CATS[c]}' 영상은 하나도 없었습니다.`;
+    const head = cnt ? `피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${cnt}개뿐이에요.` : `피드 ${A.n}개 중 '${CATS[c]}' 영상은 하나도 없었어요.`;
     const why = {chart: `${head} 지금 ${COUNTRY[region]||region}에서 이 카테고리 인기 영상이에요.`, search: `${head} 내 알고리즘이 데려가지 않은 카테고리의 영상이에요.`};
     let src = 'chart';
     jobs.push(yt('videos', {part:'id', chart:'mostPopular', regionCode:region, videoCategoryId:c, maxResults:30})
       .catch(() => (src = 'search', fallback++ < CONFIG.CAT_SEARCH_FALLBACK)
         ? ytTry('search', {part:'snippet', type:'video', videoCategoryId:c, regionCode:region, maxResults:25, videoDuration:'medium', order:'viewCount', publishedAfter:new Date(Date.now()-90*864e5).toISOString(), ...(lang?{relevanceLanguage:lang, q:CAT_Q[c]||CATS[c]}:{})})
         : {items:[]})
-      .then(r => { const l = ids(r); LOG(`사각지대 '${CATS[c]}' ${src === 'chart' ? '인기 영상' : '검색 영상'} → ${l.length}개`); if (l.length) pools.cat.push({ids:l, reason: why[src], tag:CATS[c]}); }));
+      .then(r => { const l = ids(r); LOG(`안 나온 카테고리 '${CATS[c]}' ${src === 'chart' ? '인기 영상' : '검색 영상'} → ${l.length}개`); if (l.length) pools.cat.push({ids:l, reason: why[src], tag:CATS[c]}); }));
   }
   for (const rc of shuffle(CONFIG.FOREIGN.filter(r=>r!==region)).slice(0, CONFIG.SETS)){
     jobs.push(ytTry('videos', {part:'id', chart:'mostPopular', regionCode:rc, maxResults:20}).then(r => {
       const l = ids(r); LOG(`${COUNTRY[rc]} 실시간 인기 → ${l.length}개`); if (l.length) pools.foreign.push({ids:l, tag:COUNTRY[rc],
-        reason:`피드의 ${pct(A.mainCountryShare)}%가 ${COUNTRY[region]||region} 영상입니다. 이건 지금 ${COUNTRY[rc]}에서 가장 많이 보는 영상이에요.`});
+        reason:`피드의 ${pct(A.mainCountryShare)}%가 ${COUNTRY[region]||region} 영상이에요. 이건 지금 ${COUNTRY[rc]}에서 가장 많이 보는 영상이에요.`});
     }));
   }
   await Promise.all(jobs);
@@ -282,12 +282,12 @@ async function buildFeed(A){
   for (const k of ['same','other']) for (const p of pools[k]) for (const v of p.items) if (v.views<=CONFIG.ROOKIE_MAX_VIEWS && !lowIds.has(v.id)){ lowIds.add(v.id); low.push(v); }
   if (low.length){
     for (const k of ['same','other']) for (const p of pools[k]) p.items = p.items.filter(v=>!lowIds.has(v.id));
-    pools.rookie.push({items:low.sort((a,b)=>a.views-b.views), tag:'신인', reason:'알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상입니다.'});
+    pools.rookie.push({items:low.sort((a,b)=>a.views-b.views), tag:'신인', reason:'알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상이에요.'});
   }
   const sets = assemble(pools);
   // 도중에 한도가 끝나 칸이 많이 비었으면 예비 풀로 다시 채운다
   if (ytOut && sets.flat().length < CONFIG.SETS * CONFIG.LAYOUT.length * .6) return poolFeed(A);
-  if (!sets.length) throw new Error('반대 영상을 가져오지 못했습니다. YouTube API 한도를 확인해 주세요.');
+  if (!sets.length) throw new Error('반대 영상을 가져오지 못했어요. YouTube API 한도를 확인해 주세요.');
   return sets;
 }
 // 칸 종류별 영상 묶음(pools)을 반대 피드 묶음 SETS개 × LAYOUT 12칸으로 조립
@@ -385,7 +385,7 @@ async function poolFeed(A){
     if (ok.every(Boolean) || k === 2){
       const out = sets.map(set => set.filter(v => !DEAD.has(v.id))).filter(set => set.length);
       out.pool = true;
-      LOG(`YouTube 한도가 끝나 예비 영상 풀(${POOL.length.toLocaleString()}개, ${String(POOL.made||'').slice(0, 10)} 수집)에서 채웠습니다`, 'k');
+      LOG(`YouTube 한도가 끝나 예비 영상 풀(${POOL.length.toLocaleString()}개, ${String(POOL.made||'').slice(0, 10)} 수집)에서 채웠어요`, 'k');
       return out;
     }
   }
@@ -411,20 +411,20 @@ async function poolFeedOnce(A){
   // 빠진 카테고리: 그 카테고리의 최근 영상
   for (const c of missingCats(A)){
     const cnt = A.catCount[c]||0, items = shuffle(home.filter(v => v.cat === c)).concat(shuffle(abroad.filter(v => v.cat === c))).slice(0, 25);
-    const head = cnt ? `피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${cnt}개뿐입니다.` : `피드 ${A.n}개 중 '${CATS[c]}' 영상은 하나도 없었습니다.`;
+    const head = cnt ? `피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${cnt}개뿐이에요.` : `피드 ${A.n}개 중 '${CATS[c]}' 영상은 하나도 없었어요.`;
     if (items.length) pools.cat.push({items, reason:`${head} 내 알고리즘이 데려가지 않은 카테고리의 영상이에요.`, tag:CATS[c]});
   }
   // 신인: 조회수 2,000 이하 한국 영상, 검색어와 겹치는 것부터
   const low = home.filter(v => v.views <= CONFIG.ROOKIE_MAX_VIEWS);
   const rk = [...new Set([...byWords(low, A.plan?.rookie?.q), ...shuffle(low)])].slice(0, 40).sort((a, b) => a.views - b.views);
-  if (rk.length) pools.rookie.push({items: rk, reason: A.plan?.rookie?.reason || '알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상입니다.', tag: A.plan?.rookie?.q || '신인'});
+  if (rk.length) pools.rookie.push({items: rk, reason: A.plan?.rookie?.reason || '알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상이에요.', tag: A.plan?.rookie?.q || '신인'});
   // 해외: 나라별 인기 차트 대신 해외 채널 영상 (카테고리 하나씩)
   for (const c of shuffle([...new Set(abroad.map(v => v.cat))]).slice(0, CONFIG.SETS)){
     pools.foreign.push({items: shuffle(abroad.filter(v => v.cat === c)).slice(0, 20), tag:'해외 ' + CATS[c],
-      reason:`피드의 ${pct(A.mainCountryShare||1)}%가 ${COUNTRY[region]||region} 영상입니다. 이건 해외 채널이 올린 '${CATS[c]}' 영상이에요.`});
+      reason:`피드의 ${pct(A.mainCountryShare||1)}%가 ${COUNTRY[region]||region} 영상이에요. 이건 해외 채널이 올린 '${CATS[c]}' 영상이에요.`});
   }
   const sets = assemble(pools);
-  if (!sets.length) throw new Error('예비 영상 풀에서도 영상을 고르지 못했습니다.');
+  if (!sets.length) throw new Error('예비 영상 풀에서도 영상을 고르지 못했어요.');
   return sets;
 }
 function placeholderFeed(A){
@@ -438,8 +438,8 @@ function placeholderFeed(A){
       if (kind==='same'){ const s=P.sameDifferent[(k+i)%P.sameDifferent.length]; if(s) set.push(mk(kind,s.q,s.reason,s.q)); }
       else if (kind==='other'){ const s=P.otherPerspective[(k+i)%P.otherPerspective.length]; if(s) set.push(mk(kind,s.q,s.reason,s.q)); }
       else if (kind==='rookie') set.push(mk(kind,P.rookie.q,P.rookie.reason,P.rookie.q));
-      else if (kind==='cat'){ const c=cats[(k+i)%cats.length]; set.push(mk(kind,CATS[c],`피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${A.catCount[c]||0}개였습니다.`,CATS[c])); }
-      else { const rc=f[k%f.length]; set.push(mk(kind,COUNTRY[rc]+' 인기 영상',`피드의 ${pct(A.mainCountryShare)}%가 ${COUNTRY[A.mainCountry]||A.mainCountry} 영상입니다.`,COUNTRY[rc])); }
+      else if (kind==='cat'){ const c=cats[(k+i)%cats.length]; set.push(mk(kind,CATS[c],`피드 ${A.n}개 중 '${CATS[c]}' 영상은 ${A.catCount[c]||0}개였어요.`,CATS[c])); }
+      else { const rc=f[k%f.length]; set.push(mk(kind,COUNTRY[rc]+' 인기 영상',`피드의 ${pct(A.mainCountryShare)}%가 ${COUNTRY[A.mainCountry]||A.mainCountry} 영상이에요.`,COUNTRY[rc])); }
     }
     sets.push(set);
   }
@@ -503,7 +503,7 @@ const Stage = {
   // 색반전: 처음엔 천천히 깜빡이다 갑자기 미친 듯이 빨라진다
   async flicker(){
     const sl = $('slides'), fl = $('flash');
-    this.step('반전'); $('stPhase').textContent = 'ALGORITHM REVERSED';
+    this.step('반전'); $('stPhase').textContent = '알고리즘 반전';
     for (const ms of [700, 560, 460, 380, 320]){ sl.classList.toggle('inv'); await this.wait(ms); }
     for (let i=0;i<34 && !this.skip;i++){ sl.classList.toggle('inv'); await sleep(i < 10 ? 45 : 28); }
     sl.classList.add('inv');
@@ -523,9 +523,8 @@ const Stage = {
 };
 $('btnSkip').onclick = () => { Stage.skip = true; };
 // 테마는 기기 설정(다크/라이트)을 따른다. 캡처 테마(t)는 더 이상 화면 색을 정하지 않음
-const prefersLight = matchMedia('(prefers-color-scheme: light)');
-function setTheme(){ if (prefersLight.matches) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; }
-setTheme(); prefersLight.addEventListener('change', setTheme);
+// 원래 연출 그대로: 캡처가 흰 화면이면 사이트는 검게, 다크 모드면 사이트는 하얗게 '뒤집힌다' (기기 설정은 따르지 않음)
+function setTheme(t){ if (t === 'light') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme; }
 // 캡처 밝기 → 캡처가 흰 화면이면 사이트는 검게, 다크모드면 사이트는 하얗게
 function themesFor(imgs){
   if (!imgs.length) return {shot:'light', site:'dark'};
@@ -541,7 +540,7 @@ function logAnalysis(A, raw){
     LOG(`${CATS[id].padEnd(8,'　')} ${'█'.repeat(Math.round(p*40)) || '·'} ${pct(p)}%`, p ? '' : 'dim'));
   LOG('관심사 키워드: ' + (A.keywords||[]).slice(0,24).map(k=>k.w).join(' · '), 'k');
   const top = CAT_IDS.map(id => [id, A.catCount[id]||0]).sort((a,b)=>b[1]-a[1])[0];
-  LOG(`당신의 피드 ${pct(top[1]/A.n)}%는 ${CATS[top[0]]}입니다`, 'big');
+  LOG(`내 피드의 ${pct(top[1]/A.n)}%는 ${CATS[top[0]]}예요`, 'big');
   if (A.summary) LOG(A.summary, 'k');
 }
 function logPlan(A){
@@ -562,7 +561,7 @@ const avaColor = t => `hsl(${[...String(t||'?')].reduce((h,c)=>(h*31+c.charCodeA
 // 유튜브 홈과 같은 영상 카드 (반대 피드와 복원에서 같이 씀)
 function cardHTML(v, opt={}){
   const href = v.ph ? 'https://www.youtube.com/results?search_query='+encodeURIComponent(v.q) : 'https://www.youtube.com/watch?v='+encodeURIComponent(v.id);
-  const what = v.ph ? '눌러서 유튜브에서 직접 찾아보세요.' : (v.desc || `${v.channel} 채널의 ${CATS[v.cat]||''} 영상입니다.`);
+  const what = v.ph ? '눌러서 유튜브에서 직접 찾아보세요.' : (v.desc || `${v.channel} 채널의 ${CATS[v.cat]||''} 영상이에요.`);
   const ava = v.avatar ? `<img loading="lazy" src="${esc(v.avatar)}" alt="">` : esc(String(v.channel||'?').trim().charAt(0));
   const why = v.reason ? `<div class="why"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div></div>` : '';
   const kind = v.kind && !opt.noKind ? `<span class="badge">${esc(KIND[v.kind])}${v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):''}</span>` : '';
@@ -581,7 +580,7 @@ function cardHTML(v, opt={}){
 function renderFeed(){
   const sets = STATE.sets;
   $('chips').innerHTML = sets.map((_,i)=>`<button class="chip" aria-pressed="${i===current}" data-i="${i}">추천 ${i+1}</button>`).join('')
-    + `<span class="note">${STATE.viewing?`<b>${esc(STATE.viewing.label)}</b>의 반대 피드 · `:''}${STATE.A.sample?'샘플 데이터 · ':''}누를 때마다 다른 반대 영상 12개${!STATE.live ? ' · 지금은 YouTube 한도 초과로 검색 링크만 표시됩니다' : STATE.pool ? ' · YouTube 한도가 끝나 미리 모아 둔 영상으로 채웠어요' : ''}</span>`;
+    + `<span class="note">${STATE.viewing?`<b>${esc(STATE.viewing.label)}</b>의 반대 피드 · `:''}${STATE.A.sample?'샘플 데이터 · ':''}누를 때마다 다른 반대 영상 12개${!STATE.live ? ' · 지금은 YouTube 한도 초과로 검색 링크만 표시돼요' : STATE.pool ? ' · YouTube 한도가 끝나 미리 모아 둔 영상으로 채웠어요' : ''}</span>`;
   $('grid').innerHTML = sets[current].map(v => cardHTML(v)).join('');
 }
 // 사이드바 '구독' 자리에 내 알고리즘을 채운 채널
@@ -650,7 +649,7 @@ async function run(){
     const region = COUNTRY[A.mainCountry] ? A.mainCountry : 'KR';
     LOG(`${COUNTRY[region]} 실시간 인기 영상 50개의 카테고리 분포 수집`);
     A.trend = await trendDist(region);
-    if (A.trend){ const t = Object.entries(A.trend).sort((a,b)=>b[1]-a[1]).slice(0,4); LOG('지금 사람들이 많이 보는 것: ' + t.map(([id,c]) => `${CATS[id]} ${c}개`).join(' · '), 'k'); }
+    if (A.trend){ const t = Object.entries(A.trend).sort((a,b)=>b[1]-a[1]).slice(0,4); LOG('한국 인기 영상에 많은 카테고리: ' + t.map(([id,c]) => `${CATS[id]} ${c}개`).join(' · '), 'k'); }
 
     Stage.step('3/4 반대 기준 만들기'); LOG('Gemini에 채널 정보 전송, 반대 기준 생성', 'h');
     Stage.heartbeat(['채널 소개글 읽는 중','최근 영상 제목으로 성향 추정 중','같은 관심사 안의 반대 찾는 중','다른 관점의 검색어 고르는 중','당신이 모르는 세계 정리 중']);
@@ -660,16 +659,16 @@ async function run(){
     Stage.step('4/4 반대 영상 모으기'); LOG('반대 영상 수집', 'h');
     let sets, live = true;
     try { sets = await buildFeed(A); } catch(e){ console.warn(e);
-      try { sets = await poolFeed(A); } catch(e2){ console.warn(e2); LOG('YouTube 한도 초과: 검색 링크로 대신합니다', 'err'); sets = placeholderFeed(A); live = false; } }
+      try { sets = await poolFeed(A); } catch(e2){ console.warn(e2); LOG('YouTube 한도 초과: 검색 링크로 대신해요', 'err'); sets = placeholderFeed(A); live = false; } }
     const pool = !!sets.pool;
     LOG(`반대 피드 ${sets.length}묶음 × 12칸 완성`, 'h');
-    LOG('알고리즘을 뒤집습니다.', 'big');
+    LOG('알고리즘을 뒤집어요.', 'big');
     delete A.titles;
     show({A, sets, live, pool, at:Date.now()}); save();
     if (ASK.share && typeof Viz !== 'undefined'){
-      LOG('동의한 대로 익명으로 모두의 지도에 올립니다', 'h');
+      LOG('동의한 대로 익명으로 모두의 지도에 올려요', 'h');
       Viz.share(A.profile.age, A.profile.gender, A.profile.mbti)
-        .then(ok => LOG(ok ? '익명으로 올렸습니다 (이름·구독·캡처 제외)' : '이미 올린 결과라 다시 올리지 않습니다', 'k'))
+        .then(ok => LOG(ok ? '익명으로 올렸어요 (이름·구독·캡처 제외)' : '이미 올린 결과라 다시 올리지 않아요', 'k'))
         .catch(e => { LOG('익명 공유 실패: ' + (e.message || e) + ' · 07장에서 다시 올릴 수 있어요', 'err'); });
     }
     console.info('YouTube 호출 수', ytUnits);
@@ -679,7 +678,7 @@ async function run(){
   } catch(e){
     console.error(e); Stage.stopBeat();
     LOG('오류: ' + (e.message || String(e)), 'err');
-    LOG('건너뛰기를 누르면 처음 화면으로 돌아갑니다.', 'dim');
+    LOG('건너뛰기를 누르면 처음 화면으로 돌아가요.', 'dim');
     $('btnSkip').onclick = () => { $('stage').classList.add('hidden'); document.body.style.overflow = ''; Stage.on = false; $('btnSkip').onclick = () => { Stage.skip = true; }; };
   } finally { $('btnRun').disabled = !images.length; $('btnSample').disabled = false; }
 }
@@ -695,7 +694,7 @@ async function runSample(){
   await Promise.all([buildFeed(A).catch(e => (console.warn(e), poolFeed(A))).then(s => { sets = s; live = true; }).catch(e => console.warn(e)), sleep(2500)]);
   if (!sets) sets = placeholderFeed(A);
   const pool = !!sets.pool;
-  LOG(`반대 피드 ${sets.length}묶음 × 12칸 완성`, 'h'); LOG('알고리즘을 뒤집습니다.', 'big');
+  LOG(`반대 피드 ${sets.length}묶음 × 12칸 완성`, 'h'); LOG('알고리즘을 뒤집어요.', 'big');
   show({A, sets, live, pool}); save();
   await Stage.flipThrough([], A.feed, 'light');
   await Stage.flicker();
@@ -716,7 +715,7 @@ async function replay(){
 /* ───────── 이벤트 ───────── */
 function refreshThumbs(){
   $('thumbs').innerHTML = images.map((im,i)=>`<div><img src="${im.url}" alt="캡처 ${i+1}"><button data-i="${i}" aria-label="캡처 ${i+1} 삭제">×</button></div>`).join('');
-  $('count').textContent = images.length ? `${images.length}장 선택됨` + (images.length<10 ? ' · 10장 이상이면 분석이 더 정확합니다' : '') : '';
+  $('count').textContent = images.length ? `${images.length}장 선택됨` + (images.length<10 ? ' · 10장 이상이면 분석이 더 정확해요' : '') : '';
   $('btnRun').disabled = !images.length;
 }
 async function addFiles(files){

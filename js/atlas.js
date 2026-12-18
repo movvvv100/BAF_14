@@ -196,7 +196,7 @@ const A = {
     const avg = opp.length && fp.length ? opp.reduce((a, o) => a + near(o), 0) / opp.length : 0;
     window.ebAtlas = {inside, n: d.n}; dispatchEvent(new Event('ebutuoy:atlas'));   // 리캡 카드가 씀
     $('atlasHud').innerHTML = `<div class="ah-eye">콘텐츠 지도 · ${d.regions.length}개국 인기 영상 ${d.n.toLocaleString()}개</div>
-      <div class="ah-big"><b>${(inside / d.n * 100).toFixed(1)}%</b><span>내 피드 버블 안에 드는 영상 (${inside.toLocaleString()} / ${d.n.toLocaleString()}개)</span></div>
+      <div class="ah-big"><b>${(inside / d.n * 100).toFixed(1)}%</b><span>내 피드 버블 안에 드는 영상 (${d.n.toLocaleString()}개 중 ${inside.toLocaleString()}개)</span></div>
       <div class="ah-sub">반대 피드 영상은 내 버블에서 평균 <b>버블 크기의 ${avg.toFixed(1)}배</b>만큼 떨어져 있어요</div>`;
   },
   applyFilter(){
@@ -260,7 +260,7 @@ const A = {
       box.classList.remove('loading');
     } catch (e){
       console.warn(e); box.classList.add('empty');
-      $('atlasHud').innerHTML = '<div class="ah-eye">콘텐츠 지도</div><div class="ah-sub">지도 데이터를 아직 만들지 않았습니다.</div>';
+      $('atlasHud').innerHTML = '<div class="ah-eye">콘텐츠 지도</div><div class="ah-sub">지도 데이터를 아직 만들지 않았어요.</div>';
     }
   }
 };
