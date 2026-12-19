@@ -22,7 +22,7 @@
 
   /* 1. 업로드: 유튜브 앱의 빈 홈 화면처럼 */
   .upload { margin: 0 auto 24px; }
-  .upload > h1, .upload > p, .upload > .drop, .upload > .intro-entry, #btnSample { display: none !important; }
+  .upload > h1, .upload > p, .upload > .drop, .upload > .intro-entry, #btnSample, #btnTabCap, #capNote { display: none !important; }
   .m-up { display: block; }
   .m-tabs { display: flex; gap: 26px; height: 50px; margin: 0 -12px; padding: 0 16px; border-bottom: 1px solid var(--line); }
   .m-tabs > * { display: flex; align-items: center; font-size: 16px; color: var(--text-2); border-bottom: 3px solid transparent; }

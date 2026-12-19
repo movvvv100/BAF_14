@@ -96,6 +96,9 @@ body.collapsed main{margin:0 auto}
 .btn:hover{background:var(--line)}
 .btn.primary{background:var(--text);color:var(--bg)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.rec{display:inline-flex;align-items:center;gap:8px}
+.btn.rec::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff4d4f;flex:none}
+.cap-note{margin:12px auto 0;max-width:600px;font-size:13px;color:var(--text-2);text-wrap:pretty}
 .steps{list-style:none;padding:0;margin:28px auto 0;max-width:460px;text-align:left}
 .steps li{display:flex;gap:10px;align-items:center;padding:7px 0;color:var(--text-3)}
 .steps li i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}

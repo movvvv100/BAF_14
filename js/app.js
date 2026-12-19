@@ -831,6 +831,91 @@ async function addFiles(files){
 }
 const fillSelect = (el, list, first) => { el.innerHTML = (first!==undefined?`<option value="">${first}</option>`:'') + list.map(v=>`<option>${esc(v)}</option>`).join(''); };
 
+/* ───────── 유튜브 탭 자동 캡처 (getDisplayMedia) ───────── */
+const TabCap = {
+  stream: null, video: null, timer: null, first: null, prev: null, baseTitle: document.title, doneTitle: false,
+  diffC: null, diffCtx: null,
+  get on(){ return !!this.stream; },
+  changed(v){
+    if (!this.diffC){ this.diffC = document.createElement('canvas'); this.diffC.width = 32; this.diffC.height = 18; this.diffCtx = this.diffC.getContext('2d', {willReadFrequently: true}); }
+    this.diffCtx.drawImage(v, 0, 0, 32, 18);
+    const cur = this.diffCtx.getImageData(0, 0, 32, 18).data;
+    if (!this.prev){ this.prev = new Uint8ClampedArray(cur); return true; }
+    let sum = 0;
+    for (let i = 0; i < cur.length; i += 4) sum += Math.abs(cur[i]-this.prev[i]) + Math.abs(cur[i+1]-this.prev[i+1]) + Math.abs(cur[i+2]-this.prev[i+2]);
+    const mad = sum / (cur.length / 4 * 3);
+    if (mad < 8) return false;
+    this.prev.set(cur);
+    return true;
+  },
+  syncUI(note){
+    const btn = $('btnTabCap'), el = $('capNote');
+    if (btn){
+      btn.classList.toggle('rec', this.on);
+      btn.textContent = this.on ? `캡처 중지 (${images.length}/${CONFIG.MAX_IMAGES})` : '유튜브 탭 자동 캡처';
+    }
+    if (el){
+      if (note){ el.textContent = note; el.classList.remove('hidden'); }
+      else el.classList.add('hidden');
+    }
+    if (this.on) document.title = `캡처 중 (${images.length}/${CONFIG.MAX_IMAGES}) · ebuTuoY`;
+  },
+  grab(){
+    const v = this.video;
+    if (!this.on || !v || v.readyState < 2 || !v.videoWidth) return;
+    if (images.length >= CONFIG.MAX_IMAGES) return this.stop(true);
+    if (!this.changed(v)) return;
+    try { images.push(sourceToShot(v, v.videoWidth, v.videoHeight)); } catch { return; }
+    refreshThumbs();
+    if (images.length >= CONFIG.MAX_IMAGES) return this.stop(true);
+    this.syncUI('유튜브 탭을 스크롤하거나 새로고침해 보세요 · 화면이 바뀔 때마다 자동으로 저장돼요 (끝나면 상단 ‘공유 중지’)');
+  },
+  async start(){
+    if (this.on) return this.stop(false);
+    $('error').classList.add('hidden');
+    if (images.length >= CONFIG.MAX_IMAGES){
+      $('error').textContent = `이미 최대 ${CONFIG.MAX_IMAGES}장이 채워져 있어요. 일부를 지운 뒤 다시 시도해 주세요.`;
+      $('error').classList.remove('hidden'); return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: {displaySurface: 'browser', frameRate: {ideal: 2, max: 5}},
+        audio: false, preferCurrentTab: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include'
+      });
+    } catch(e){
+      if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') return;
+      $('error').textContent = '탭 공유를 시작하지 못했어요: ' + (e?.message || e);
+      $('error').classList.remove('hidden'); return;
+    }
+    this.stream = stream; this.prev = null; this.doneTitle = false;
+    stream.getVideoTracks()[0]?.addEventListener('ended', () => this.stop(false));
+    const v = document.createElement('video');
+    v.srcObject = stream; v.muted = true; v.playsInline = true;
+    v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1';
+    document.body.appendChild(v); this.video = v;
+    await v.play().catch(() => {});
+    if (!this.on) return;
+    this.syncUI('유튜브 탭을 스크롤하거나 새로고침해 보세요 · 화면이 바뀔 때마다 자동으로 저장돼요 (끝나면 상단 ‘공유 중지’)');
+    this.first = setTimeout(() => this.grab(), 700);
+    this.timer = setInterval(() => this.grab(), 1500);
+  },
+  stop(full = false){
+    if (!this.stream && !this.timer && !this.first) return;
+    clearTimeout(this.first); this.first = null;
+    clearInterval(this.timer); this.timer = null;
+    this.stream?.getTracks().forEach(t => { try { t.stop(); } catch {} });
+    this.stream = null;
+    this.video?.remove(); this.video = null;
+    this.prev = null;
+    if (full && document.hidden){ document.title = '캡처 완료 · ebuTuoY'; this.doneTitle = true; }
+    else document.title = this.baseTitle;
+    this.syncUI(full ? `${CONFIG.MAX_IMAGES}장 캡처 완료! 필요 없는 장을 지우고 ‘분석 시작’을 눌러 주세요.` : '');
+  }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && TabCap.doneTitle){ document.title = TabCap.baseTitle; TabCap.doneTitle = false; } });
+addEventListener('beforeunload', () => TabCap.stop(false));
+
 const drop = $('drop');
 drop.onclick = () => $('file').click();
 drop.onkeydown = e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); $('file').click(); } };
@@ -839,15 +924,19 @@ drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); };
 document.addEventListener('paste', e => { const fs=[...(e.clipboardData?.files||[])]; if (fs.length && !$('viewUpload').classList.contains('hidden')) addFiles(fs); });
-$('thumbs').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ images.splice(+i,1); refreshThumbs(); } };
-$('btnRun').onclick = openAsk;
+$('thumbs').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ images.splice(+i,1); refreshThumbs(); if (TabCap.on) TabCap.syncUI($('capNote').textContent); } };
+$('btnRun').onclick = () => { TabCap.stop(false); openAsk(); };
+if (navigator.mediaDevices?.getDisplayMedia){
+  const bt = $('btnTabCap');
+  if (bt){ bt.classList.remove('hidden'); bt.onclick = () => TabCap.start(); }
+}
 $('askYes').onclick = () => answer(true);
 $('askNo').onclick = () => answer(false);
 $('askX').onclick = closeAsk;
 $('ask').onclick = e => { if (e.target === $('ask')) closeAsk(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ask').classList.contains('hidden')) closeAsk(); });
-$('btnSample').onclick = runSample;
-$('btnSampleSide').onclick = runSample;
+$('btnSample').onclick = () => { TabCap.stop(false); runSample(); };
+$('btnSampleSide').onclick = () => { TabCap.stop(false); runSample(); };
 $('searchForm').onsubmit = e => { e.preventDefault(); const q = $('q').value.trim(); if (q) window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q), '_blank', 'noopener'); };
 $('btnMic').onclick = () => {
   const P = STATE?.A?.plan, qs = P ? [...P.sameDifferent, ...P.otherPerspective, P.rookie].map(x=>x.q).filter(Boolean) : SAMPLE.plan.sameDifferent.map(x=>x.q);
