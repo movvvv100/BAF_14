@@ -39,8 +39,12 @@ async function gemini(parts){
         try { return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g,'')); }
         catch { last = new Error('Gemini 응답을 해석하지 못했어요. 다시 시도해 주세요.'); continue; }
       }
-      last = new Error(`Gemini 오류 (${m}, ${r.status}): ${j.error?.message||'알 수 없는 오류'}`);
-      if (r.status===400 || r.status===401 || r.status===403) throw last;
+      last = r.status===413
+        ? new Error('캡처 용량이 너무 커요. 장수를 줄이거나 다시 시도해 주세요.')
+        : (r.status===404 || r.status===501)
+          ? new Error('백엔드(/api/gemini)가 연결되지 않았어요. Vercel 배포 주소나 백엔드 서버에서 실행해 주세요.')
+          : new Error(`Gemini 오류 (${m}, ${r.status}): ${j.error?.message||'알 수 없는 오류'}`);
+      if (j.error?.code==='MISSING_KEY' || r.status===400 || r.status===401 || r.status===403 || r.status===404 || r.status===413 || r.status===501) throw last;
       if (r.status===500 || r.status===503){ await sleep(2000*(attempt+1)); continue; }
       break;
     }
@@ -70,30 +74,32 @@ const ytTry = (path, params) => yt(path, params).catch(e => { console.warn(e.mes
 
 /* ───────── 1단계: 캡처 읽기 + 성향 분석 ───────── */
 const images = []; // {b64, url} — 이번 접속 중에만 메모리에 둠
+function sourceToShot(src, w, h){
+  const s = Math.min(1, 1280/Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w*s); c.height = Math.round(h*s);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  // 평균 밝기(0~1): 흰 화면이면 높고 다크모드면 낮다
+  const t = document.createElement('canvas'); t.width = 64; t.height = 36;
+  const tc = t.getContext('2d'); tc.drawImage(c, 0, 0, 64, 36);
+  const px = tc.getImageData(0, 0, 64, 36).data; let L = 0;
+  for (let i=0;i<px.length;i+=4) L += (0.2126*px[i] + 0.7152*px[i+1] + 0.0722*px[i+2]) / 255;
+  const data = c.toDataURL('image/jpeg', 0.75);
+  return {b64: data.split(',')[1], url: data, w, h, lum: L/(px.length/4)};
+}
 function fileToJpeg(file){
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => {
-      const s = Math.min(1, 1600/Math.max(img.width, img.height));
-      const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      // 평균 밝기(0~1): 흰 화면이면 높고 다크모드면 낮다
-      const t = document.createElement('canvas'); t.width = 64; t.height = 36;
-      const tc = t.getContext('2d'); tc.drawImage(c, 0, 0, 64, 36);
-      const px = tc.getImageData(0, 0, 64, 36).data; let L = 0;
-      for (let i=0;i<px.length;i+=4) L += (0.2126*px[i] + 0.7152*px[i+1] + 0.0722*px[i+2]) / 255;
-      const data = c.toDataURL('image/jpeg', 0.82);
-      res({b64: data.split(',')[1], url: data, w: img.width, h: img.height, lum: L/(px.length/4)});
-    };
+    img.onload = () => { const shot = sourceToShot(img, img.width, img.height); URL.revokeObjectURL(url); res(shot); };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽지 못했어요: '+file.name)); };
     img.src = url;
   });
 }
 async function readScreens(){
-  const prompt = `다음 이미지들은 한 사용자의 PC 유튜브 홈 화면(추천 피드) 캡처다. 구독 목록 캡처가 섞여 있을 수 있다.
+  const catSpec = Object.entries(CATS).map(([k,v])=>k+'='+v).join(', ');
+  if (images.length <= 4){
+    const prompt = `다음 이미지들은 한 사용자의 PC 유튜브 홈 화면(추천 피드) 캡처다. 구독 목록 캡처가 섞여 있을 수 있다.
 1) 추천 피드에 보이는 모든 영상의 제목과 채널명을 빠짐없이 읽어라. 같은 영상은 한 번만. 광고는 제외. 글자가 잘려 있으면 보이는 만큼만 적는다. 없는 영상을 지어내지 마라.
-2) 각 영상에 유튜브 카테고리 ID 하나를 붙여라. 가능한 ID: ${Object.entries(CATS).map(([k,v])=>k+'='+v).join(', ')}
+2) 각 영상에 유튜브 카테고리 ID 하나를 붙여라. 가능한 ID: ${catSpec}
 3) 각 영상의 제작 국가를 ISO 2자리 코드로 추정하라(한국어 영상이면 KR).
 4) 구독 목록 캡처가 있으면 채널명을 subscriptions에 적어라(없으면 빈 배열).
 5) 전체를 보고 이 사용자의 관심사를 분석하라.
@@ -106,14 +112,63 @@ JSON만 출력:
  "mainCountry":"가장 많은 제작 국가 코드",
  "politics":{"detected":시사·정치 영상이 3개 이상이면 true,"note":"detected일 때만: 어떤 관점의 채널이 많은지 중립적으로 한 문장, '~로 추정'으로 끝낼 것"}}
 keywords는 30~40개.`;
-  const parts = [{text: prompt}, ...images.map(i => ({inline_data:{mime_type:'image/jpeg', data:i.b64}}))];
-  const r = await gemini(parts);
-  if(!Array.isArray(r.videos) || !r.videos.length) throw new Error('캡처에서 영상을 찾지 못했어요. 유튜브 홈 화면 캡처가 맞는지 확인해 주세요.');
-  return r;
+    const parts = [{text: prompt}, ...images.map(i => ({inline_data:{mime_type:'image/jpeg', data:i.b64}}))];
+    const r = await gemini(parts);
+    if(!Array.isArray(r.videos) || !r.videos.length) throw new Error('캡처에서 영상을 찾지 못했어요. 유튜브 홈 화면 캡처가 맞는지 확인해 주세요.');
+    return r;
+  }
+  // 5장 이상: Vercel 서버리스 요청 크기 한도(4.5MB)를 넘지 않게 4장씩 나눠 판독 후 텍스트로 종합
+  const batchPrompt = `다음 이미지들은 한 사용자의 PC 유튜브 홈 화면(추천 피드) 캡처다. 구독 목록 캡처가 섞여 있을 수 있다.
+1) 추천 피드에 보이는 모든 영상의 제목과 채널명을 빠짐없이 읽어라. 같은 영상은 한 번만. 광고는 제외. 글자가 잘려 있으면 보이는 만큼만 적는다. 없는 영상을 지어내지 마라.
+2) 각 영상에 유튜브 카테고리 ID 하나를 붙여라. 가능한 ID: ${catSpec}
+3) 각 영상의 제작 국가를 ISO 2자리 코드로 추정하라(한국어 영상이면 KR).
+4) 구독 목록 캡처가 있으면 채널명을 subscriptions에 적어라(없으면 빈 배열).
+JSON만 출력:
+{"videos":[{"t":"제목","ch":"채널명","cat":20,"cc":"KR"}],"subscriptions":["채널명"]}`;
+  const seenV = new Map(), seenS = new Set(), subs = [];
+  for (let i = 0; i < images.length; i += 4){
+    const chunk = images.slice(i, i + 4);
+    LOG(`캡처 ${i+1}~${i+chunk.length}/${images.length}장 판독 중…`, 'dim');
+    const r = await gemini([{text: batchPrompt}, ...chunk.map(x => ({inline_data:{mime_type:'image/jpeg', data:x.b64}}))]);
+    for (const v of (r.videos || [])){
+      if (!v || !v.t) continue;
+      const k = norm(v.t); if (!k) continue;
+      const prev = seenV.get(k);
+      if (!prev || (!prev.ch && v.ch)) seenV.set(k, v);
+    }
+    for (const s of (r.subscriptions || [])){
+      const k = norm(s); if (k && !seenS.has(k)){ seenS.add(k); subs.push(s); }
+    }
+  }
+  const videos = [...seenV.values()];
+  if (!videos.length) throw new Error('캡처에서 영상을 찾지 못했어요. 유튜브 홈 화면 캡처가 맞는지 확인해 주세요.');
+  LOG(`전체 ${videos.length}개 영상 종합 분석 중…`, 'dim');
+  const lines = videos.slice(0, 180).map(v => `[${CATS[v.cat]||CATS[22]}|${(v.cc||'KR').toUpperCase()}] ${v.t}${v.ch ? ' — ' + v.ch : ''}`).join('\n');
+  const sumPrompt = `다음은 한 사용자의 유튜브 홈 화면 캡처에서 읽어 낸 영상 ${videos.length}개 목록이다.
+${lines}${subs.length ? `\n[구독 채널] ${subs.slice(0, 80).join(', ')}` : ''}
+
+가능한 카테고리 ID: ${catSpec}
+전체를 보고 이 사용자의 관심사를 분석하라.
+JSON만 출력:
+{"keywords":[{"w":"관심사 키워드(명사, 채널명 제외)","n":1에서 10 사이 중요도,"c":이 키워드가 가장 잘 맞는 유튜브 카테고리 ID(위 목록 중 하나)}],
+ "summary":"이 사용자의 알고리즘이 어떤 모습인지 2~3문장. '당신의 피드는'으로 시작.",
+ "traits":["짧은 특징 태그 4~6개 (예: 게임 실황 위주, 국내 영상 편중)"],
+ "mainCountry":"가장 많은 제작 국가 코드",
+ "politics":{"detected":시사·정치 영상이 3개 이상이면 true,"note":"detected일 때만: 어떤 관점의 채널이 많은지 중립적으로 한 문장, '~로 추정'으로 끝낼 것"}}
+keywords는 30~40개.`;
+  const meta = await gemini([{text: sumPrompt}]);
+  return {...meta, videos, subscriptions: subs};
 }
 function summarize(raw){
-  const vids = raw.videos.filter(v => v && v.t);
-  const n = vids.length, catCount = {}, chCount = {}, ccCount = {};
+  const seen = new Map();
+  for (const v of (raw.videos || [])){
+    if (!v || !v.t) continue;
+    const k = norm(v.t) || v.t;
+    const prev = seen.get(k);
+    if (!prev || (!prev.ch && v.ch)) seen.set(k, v);
+  }
+  const vids = [...seen.values()];
+  const n = vids.length || 1, catCount = {}, chCount = {}, ccCount = {};
   for (const v of vids){
     const c = CATS[v.cat] ? v.cat : 22; v.cat = c; catCount[c] = (catCount[c]||0)+1;
     if (v.ch) chCount[v.ch] = (chCount[v.ch]||0)+1;
@@ -451,6 +506,7 @@ const Stage = {
   on:false, skip:false, q:[], timer:null, beat:null,
   open(){
     this.on = true; this.skip = false; this.q = []; clearTimeout(this.timer); this.timer = null; this.stopBeat();
+    $('btnSkip').onclick = () => { Stage.skip = true; };
     const st = $('stage'); st.style.transition = ''; st.style.opacity = 1;
     $('log').innerHTML = ''; $('log').classList.remove('hidden');
     $('slides').classList.add('hidden'); $('slides').classList.remove('inv'); $('slides').innerHTML = '';
@@ -500,16 +556,20 @@ const Stage = {
     }
     await this.wait(900);
   },
-  // 색반전: 처음엔 천천히 깜빡이다 갑자기 미친 듯이 빨라진다
+  // 색반전: 광과민성 예방을 위해 초당 2회 이하의 부드러운 펄스로 전환 (모션 감소 설정 시 즉시 반전)
   async flicker(){
     const sl = $('slides'), fl = $('flash');
     this.step('반전'); $('stPhase').textContent = '알고리즘 반전';
-    for (const ms of [700, 560, 460, 380, 320]){ sl.classList.toggle('inv'); await this.wait(ms); }
-    for (let i=0;i<34 && !this.skip;i++){ sl.classList.toggle('inv'); await sleep(i < 10 ? 45 : 28); }
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced){
+      for (const ms of [520, 460, 420]){ sl.classList.toggle('inv'); await this.wait(ms); }
+    }
     sl.classList.add('inv');
-    fl.style.transition = 'none'; fl.style.opacity = .85; void fl.offsetWidth;
-    fl.style.transition = 'opacity .35s'; fl.style.opacity = 0;
-    await this.wait(260);
+    if (!reduced && !this.skip){
+      fl.style.transition = 'none'; fl.style.opacity = .4; void fl.offsetWidth;
+      fl.style.transition = 'opacity .4s'; fl.style.opacity = 0;
+    }
+    await this.wait(320);
   },
   async reveal(theme){
     setTheme(theme);
@@ -599,8 +659,13 @@ function show(state){
   $('viewUpload').classList.add('hidden'); $('viewResult').classList.remove('hidden');
   $('sideResult').classList.remove('hidden'); $('sideStart').classList.add('hidden');
   setTheme(STATE.A.siteTheme || 'dark');
-  renderFeed(); renderSideChannels(); window.scrollTo(0,0); setNav('s-feed');
-  $('avatar').textContent = '나';
+  if (!STATE.viewing){
+    document.body.classList.remove('viewing'); delete document.documentElement.dataset.viewing;
+    $('vwBar')?.classList.add('hidden');
+  }
+  renderFeed(); renderSideChannels(); window.scrollTo(0,0); setNav('top');
+  $('avatar').textContent = STATE.viewing ? '익' : '나';
+  $('avatar').title = STATE.viewing ? STATE.viewing.label : '나';
   try { Viz.render(STATE); } catch(e){ console.error('시각화 오류', e); }
   try { Explore.render(STATE); } catch(e){ console.error('탐험 시각화 오류', e); }
 }
@@ -705,7 +770,7 @@ async function replay(){
   Stage.open(); window.scrollTo(0,0);
   LOG('$ ebutuoy replay', 'h');
   logAnalysis(A, null);
-  await sleep(1200);
+  await Stage.wait(1200);
   await Stage.flipThrough(images.slice(), A.feed, A.shotTheme || 'light');
   await Stage.flicker();
   await Stage.reveal(A.siteTheme || 'dark');
@@ -749,9 +814,15 @@ $('btnCreate').onclick = () => { if (STATE) $('btnNew').click(); else { window.s
 $('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
 $('chips').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ current = +i; renderFeed(); animateCards(); } };
 $('btnNew').onclick = () => {
-  store.del('result'); STATE = null; setTheme('dark'); Explore.reset();
+  const wasViewing = !!STATE?.viewing;
+  if (!wasViewing) store.del('result');   // 다른 사람 보고서를 보는 중에는 내 저장 결과를 지우지 않음
+  STATE = null; setTheme('dark'); Explore.reset();
+  document.body.classList.remove('viewing', 'vg-on'); delete document.documentElement.dataset.viewing;
+  document.documentElement.classList.remove('vg-lock');
+  $('vwBar')?.classList.add('hidden'); $('s-compare')?.classList.add('hidden');
   $('viewResult').classList.add('hidden'); $('viewUpload').classList.remove('hidden');
-  $('sideResult').classList.add('hidden'); $('sideStart').classList.remove('hidden'); $('avatar').textContent = '나';
+  $('sideResult').classList.add('hidden'); $('sideStart').classList.remove('hidden');
+  $('avatar').textContent = '나'; $('avatar').title = '나';
   setNav('top'); window.scrollTo(0,0);
 };
 
@@ -764,12 +835,12 @@ $('side').addEventListener('click', e => {
   document.body.classList.remove('open');
   if (a.dataset.sec==='top'){ e.preventDefault(); window.scrollTo({top:0, behavior:'smooth'}); }
 });
-const SECS = ['s-feed','s-universe','s-iceberg','s-report','s-spectrum','s-others','s-restore'];
+const SECS = ['s-feed','s-universe','s-voyage','s-iceberg','s-atlas','s-report','s-spectrum','s-others','s-restore'];
 addEventListener('scroll', () => {
   if (!STATE) return;
-  let cur = 's-feed';
-  for (const id of SECS){ const el = $(id); if (el && el.getBoundingClientRect().top < 190) cur = id; }
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = 's-restore';
+  let cur = 'top';
+  for (const id of SECS){ const el = $(id); if (el && !el.classList.contains('tab-off') && el.getBoundingClientRect().top < 190) cur = id === 's-feed' ? 'top' : id; }
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && !$('s-restore')?.classList.contains('tab-off')) cur = 's-restore';
   setNav(cur);
 }, {passive:true});
 

@@ -235,9 +235,14 @@ const V = {
     new ResizeObserver(() => { this.bleed(); this.resize(); }).observe(stage); this.bleed(); this.resize(); addEventListener('resize', () => this.bleed());
     new IntersectionObserver(es => { this.visible = es[0].isIntersecting; if (this.visible){ this.loop(); this.loadBerg(); } }, {threshold: .01}).observe(stage);
     addEventListener('keydown', e => {
+      if (e.defaultPrevented || e.isComposing) return;
+      if (document.documentElement.classList.contains('cp-lock')) return;
+      const isOpen = id => { const el = $(id); return !!el && !el.classList.contains('hidden'); };
+      if (isOpen('ask') || isOpen('stage') || isOpen('vwCard')) return;
       // 우주 모드에선 02 무대가 화면 가운데를 차지할 때만 Enter를 받는다 (03장으로 내려간 뒤 Enter를 누르면 행성 진입이 다시 시작되던 문제)
       if (this.mode === 'space'){ const r = this.stage.getBoundingClientRect(); if (!this.visible || !(r.top < innerHeight*.5 && r.bottom > innerHeight*.5)) return; }
-      if (e.key === 'Enter' && !e.isComposing && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')){ e.preventDefault(); this.next(); }
+      const act = document.activeElement;
+      if (e.key === 'Enter' && !act?.closest?.('input,textarea,select,button,a,summary,[role="button"],[contenteditable]')){ e.preventDefault(); this.next(); }
       else if (e.key === 'Escape' && this.mode !== 'space') this.exit();
     });
     this.setMode('space');
@@ -654,7 +659,7 @@ const V = {
 
 window.Voyage = V;
 if (V.ok){
-  const start = () => { V.init(); V.build(); V.onScroll(true); };
+  const start = () => { V.init(); if (V.mode !== 'space') V.exit(true); V.build(); V.onScroll(true); };
   addEventListener('ebutuoy:render', start);
   addEventListener('ebutuoy:explore', () => V.explore());
   let tk = false; addEventListener('scroll', () => { if (tk) return; tk = true; requestAnimationFrame(() => { tk = false; V.onScroll(); }); }, {passive: true});

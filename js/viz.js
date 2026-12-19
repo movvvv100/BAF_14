@@ -171,11 +171,11 @@ const Viz = (() => {
     // 실제 사람들(익명 공유)의 나이대·성별 평균 vs 고정관념
     ppl(){
       if (!S || !$('pplPanel')) return;
-      const a = $('sAge').value, g = $('sGender').value, m = $('sMbti').value;
+      const a = $('sAge').value, g = $('sGender').value;
       const label = [a, g !== '선택 안 함' ? g : ''].filter(Boolean).join(' ');
       if (this.pplStatus === 'err'){ $('pplNum').innerHTML = '–'; $('pplText').textContent = this.pplErr || '모두의 피드에 연결하지 못했어요.'; $('pBars').innerHTML = ''; $('pTable').innerHTML = ''; }
       else {
-        const grp = People.group(a, g), pred = stereo(m, a, g);
+        const grp = People.group(a, g), pred = stereo('', a, g), pn = '나이·성별로 예상한 피드';
         $('pplName').textContent = `실제 ${label} 평균 (${grp.n}명)`;
         if (!grp.n){
           $('pplNum').innerHTML = '–';
@@ -184,8 +184,8 @@ const Viz = (() => {
         } else {
           const hit = Math.round(overlap(grp.avg, pred)*100), mine = Math.round(overlap(shares(S.A), grp.avg)*100);
           $('pplNum').innerHTML = `${hit}<small>%</small>`;
-          $('pplText').textContent = `${this.predName()}가 실제 ${label} ${grp.n}명의 평균 피드와 ${hit}% 겹쳐요. 내 피드는 이 사람들의 평균과 ${mine}% 겹쳐요.${grp.n < 3 ? ' (아직 인원이 적어요)' : ''}`;
-          pairBars('pBars', 'pTable', grp.avg, pred, [`실제 ${label} 평균`, this.predName()], [C.other, C.pred]);
+          $('pplText').textContent = `${pn}가 실제 ${label} ${grp.n}명의 평균 피드와 ${hit}% 겹쳐요. 내 피드는 이 사람들의 평균과 ${mine}% 겹쳐요.${grp.n < 3 ? ' (아직 인원이 적어요)' : ''}`;
+          pairBars('pBars', 'pTable', grp.avg, pred, [`실제 ${label} 평균`, pn], [C.other, C.pred]);
         }
       }
       // 나이대 × 성별 인원표
@@ -205,6 +205,7 @@ const Viz = (() => {
       if (viewing) $('pplMsg').textContent = '';
       else if (sample) $('pplMsg').textContent = '샘플 데이터는 공유할 수 없어요. 내 캡처로 분석하면 올릴 수 있어요.';
       else if (done) $('pplMsg').textContent = '이 피드는 이미 모두의 지도에 올렸어요. 고마워요!';
+      else $('pplMsg').textContent = '이름, 구독 목록, 캡처 이미지는 올라가지 않아요. 올린 보고서는 이 사이트를 보는 모든 사람이 이름 없이 넘겨 볼 수 있어요.';
       $('pplOk').onchange = () => this.shareUI();
       $('btnShare').onclick = async () => {
         $('btnShare').disabled = true; $('pplMsg').textContent = '올리는 중…';
@@ -349,8 +350,10 @@ const Viz = (() => {
 
   /* ───────── 6. 복원: 추구미 경로 ───────── */
   const Restore = {
-    pick: '',
+    pick: '', _timer: null, _io: null,
+    stopAnim(){ clearInterval(this._timer); this._timer = null; this._io?.disconnect(); this._io = null; },
     render(){
+      this.stopAnim();
       $('aspi').innerHTML = ASPIRATIONS.map(a => `<button aria-pressed="${a===this.pick}">${esc(a)}</button>`).join('');
       $('aspi').onclick = e => { const b = e.target.closest('button'); if (!b) return; this.pick = b.textContent; $('inAspi').value = ''; this.render(); };
       $('btnAspi').onclick = () => this.make(($('inAspi').value.trim() || this.pick));
@@ -396,6 +399,7 @@ JSON만 출력:
       finally { $('btnAspi').disabled = false; }
     },
     draw(asp, R){
+      this.stopAnim();
       const cur = shares(S.A);
       $('restoreOut').innerHTML = `
         <div class="panels">
@@ -437,11 +441,22 @@ JSON만 출력:
         document.querySelectorAll('#routine li').forEach(li => li.classList.toggle('on', +li.dataset.d <= d));
         $('dayO').textContent = d ? `${d}일차` : '오늘';
       };
-      $('dayR').oninput = e => set(+e.target.value);
+      $('dayR').oninput = e => { this.stopAnim(); set(+e.target.value); };
       set(0);
       // 스크롤해서 보이면 0→7일 자동 재생 한 번
-      const io = new IntersectionObserver(es => { if (es[0].isIntersecting){ io.disconnect(); let d = 0; const t = setInterval(() => { d++; $('dayR').value = d; set(d); if (d>=7) clearInterval(t); }, 450); } }, {threshold:.4});
-      io.observe($('restBars'));
+      this._io = new IntersectionObserver(es => {
+        if (es[0].isIntersecting){
+          this._io?.disconnect(); this._io = null;
+          let d = 0;
+          this._timer = setInterval(() => {
+            const el = $('dayR');
+            if (!el || !S || $('viewResult')?.classList.contains('hidden')){ this.stopAnim(); return; }
+            d++; el.value = d; set(d);
+            if (d>=7) this.stopAnim();
+          }, 450);
+        }
+      }, {threshold:.4});
+      this._io.observe($('restBars'));
     }
   };
 

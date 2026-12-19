@@ -62,12 +62,13 @@ const Explore = (() => {
       const big = rows.filter(r => r.s >= .05 && !r.zero).sort((a,b) => b.k - a.k)[0] || top;
       this.blind = rows.filter(r => !r.s).map(r => CATS[r.id]);
       const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+      const who = S.viewing ? `${esc(S.viewing.label)}의` : '당신의';
       const title = big.k >= 1.3 && !big.zero
-        ? `당신의 알고리즘은<br><span class="rc-cat" style="--c:${CAT_COLOR[big.id]};--cn:${CAT_NEON[big.id]}">${esc(CATS[big.id])}</span> 쪽으로 ${big.k.toFixed(1)}배 기울어 있어요`
-        : `내 피드의 ${pct(top.s)}%는<br><span class="rc-cat" style="--c:${CAT_COLOR[top.id]};--cn:${CAT_NEON[top.id]}">${esc(CATS[top.id])}</span>예요`;
+        ? `${who} 알고리즘은<br><span class="rc-cat" style="--c:${CAT_COLOR[big.id]};--cn:${CAT_NEON[big.id]}">${esc(CATS[big.id])}</span> 쪽으로 ${big.k.toFixed(1)}배 기울어 있어요`
+        : `${S.viewing ? who : '내'} 피드의 ${pct(top.s)}%는<br><span class="rc-cat" style="--c:${CAT_COLOR[top.id]};--cn:${CAT_NEON[top.id]}">${esc(CATS[top.id])}</span>예요`;
       this.big = big;
       $('artCover').innerHTML = `
-        <div class="kick">탐사 기록 · ${date} · 영상 ${A.n}개 분석</div>
+        <div class="kick">탐사 기록 · ${date} · 영상 ${A.n}개 분석${S.viewing ? ` · ${esc(S.viewing.label)}` : ''}</div>
         <h1>${title}</h1>
         <p class="dek">홈 피드 영상 ${A.n}개를 읽고 ${B.name}${B.n ? ` ${B.n}개` : ''}와 비교했어요.</p>
         <div class="art-stats">
@@ -77,7 +78,7 @@ const Explore = (() => {
           <div><small>한 번도 안 나온 카테고리</small><b>${this.blind.length}개</b><span>${this.blind.length ? esc(this.blind.slice(0,3).join(' · ')) + (this.blind.length > 3 ? ` 외 ${this.blind.length - 3}개` : '') : '모든 카테고리가 한 번은 나옴'}</span></div>
         </div>`;
       // 진행 막대: 기사 안 챕터들
-      const sub = {'s-universe':'내 피드의 태양계','s-voyage':'나 행성에서 올려다보기','s-iceberg':'알고리즘 아래로 잠수','s-atlas':'수천 개 영상 속 내 자리','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'목표 피드까지 7일'};
+      const sub = {'s-universe':'내 피드의 태양계','s-voyage':'나 행성에서 올려다보기','s-iceberg':'알고리즘 아래로 잠수','s-atlas':'수천 개 영상 속 내 자리','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'목표 피드까지 7일','s-compare':'이 사람과 내 알고리즘'};
       $('artRail').innerHTML = `<div class="rail-g"><small>편향 지수</small><b id="railBias"></b><em id="railDelta"></em><div class="bar"><i id="railBar"></i></div></div>
         <ol class="rail-ch">${secs.map((sec, i) => `<li><a href="#${sec.id}" data-id="${sec.id}"><i></i><span>${String(i+1).padStart(2,'0')} ${esc((sec.querySelector('.eyebrow')?.textContent || '').split('·').pop().trim())}<small>${sub[sec.id] || ''}</small></span></a></li>`).join('')}</ol>`;
       $('artEnd').innerHTML = `<div class="kick">탐사 끝</div><p>탐사를 마쳤어요. 지금 편향 지수 <b id="endBias"></b></p>
@@ -806,7 +807,7 @@ JSON만 출력:
       dispatchEvent(new Event('ebutuoy:render'));
     },
     state: () => S, videos: () => allVideos(), bias: (w = true) => S ? bias(w) : null,
-    add, reset(){ S = null; document.body.classList.remove('in-article','deep'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); },
+    add, reset(){ S = null; document.body.classList.remove('in-article','deep','vg-on'); document.documentElement.classList.remove('vg-lock'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); if (window.Voyage && window.Voyage.mode !== 'space') window.Voyage.exit(true); },
     resize(){ if (S){ Universe.render(); Iceberg.layout(); Iceberg.onScroll(); } }
   };
 })();

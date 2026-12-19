@@ -218,10 +218,10 @@ details td:first-child,details th:first-child{text-align:left}
 @keyframes lineIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .stage.sliding .top{background:none}
 .stage.sliding .top b,.stage.sliding .top span{display:none}
-.slides{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center}
+.slides{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;transition:filter .32s ease}
 .slides img{width:100%;height:100%;object-fit:contain;background:#000}
 .slides.inv{filter:invert(1) hue-rotate(180deg)}
-.slides .count{position:absolute;right:20px;bottom:16px;font:600 12px var(--font);color:#aaa;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px}
+.slides .count{position:absolute;right:20px;bottom:16px;font:600 12px var(--font);color:#aaa;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;transition:filter .32s ease}
 .slides.inv .count{filter:invert(1) hue-rotate(180deg)}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 /* 캡처가 없을 때(샘플·다시 보기) 쓰는 가상 유튜브 화면 */
