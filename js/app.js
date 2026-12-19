@@ -614,7 +614,12 @@ function logPlan(A){
 }
 
 /* ───────── 화면 그리기 ───────── */
-let STATE = null, current = 0;
+let STATE = null, current = 0, feedKind = 'all';
+const KIND_ORDER = ['same','cat','other','foreign','rookie'];
+const KIND_CHIP = {all:'전체', same:'같은 관심사', cat:'사각지대', other:'다른 관점', foreign:'해외 인기', rookie:'신인 영상'};
+const feedIdxKey = s => 'ebutuoy.feedIdx:' + (s?.viewing ? 'v:' + s.viewing.id : String(s?.at || (s?.A?.sample ? 'sample' : '0')));
+function readFeedIdx(s){ try { return Math.max(0, parseInt(sessionStorage.getItem(feedIdxKey(s)) || '0', 10) || 0); } catch { return 0; } }
+function saveFeedIdx(s, i){ try { sessionStorage.setItem(feedIdxKey(s), String(i)); } catch {} }
 const MORE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
 const avaColor = t => `hsl(${[...String(t||'?')].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7)} 45% 42%)`;
 // 유튜브 홈과 같은 영상 카드 (반대 피드와 복원에서 같이 씀)
@@ -636,11 +641,46 @@ function cardHTML(v, opt={}){
       <span class="more" aria-hidden="true">${MORE}</span>
     </div></a>`;
 }
+function feedItems(){
+  const sets = STATE.sets || [];
+  if (!sets.length) return [];
+  if (feedKind === 'all') return sets[current % sets.length] || [];
+  const seen = new Set(), pool = [];
+  for (const set of sets){
+    for (const v of (set || [])){
+      if (!v || v.kind !== feedKind) continue;
+      const k = v.ph ? `ph:${v.kind}:${v.q||v.tag||''}` : `v:${v.id}`;
+      if (seen.has(k)) continue;
+      seen.add(k); pool.push(v);
+    }
+  }
+  if (!pool.length) return [];
+  const shift = sets.length > 1 ? Math.floor((current % sets.length) * pool.length / sets.length) : 0;
+  return pool.slice(shift).concat(pool.slice(0, shift)).slice(0, 12);
+}
 function renderFeed(){
-  const sets = STATE.sets;
-  $('chips').innerHTML = sets.map((_,i)=>`<button class="chip" aria-pressed="${i===current}" data-i="${i}">추천 ${i+1}</button>`).join('')
-    + `<span class="note">${STATE.viewing?`<b>${esc(STATE.viewing.label)}</b>의 반대 피드 · `:''}${STATE.A.sample?'샘플 데이터 · ':''}누를 때마다 다른 반대 영상 12개${!STATE.live ? ' · 지금은 YouTube 한도 초과로 검색 링크만 표시돼요' : STATE.pool ? ' · YouTube 한도가 끝나 미리 모아 둔 영상으로 채웠어요' : ''}</span>`;
-  $('grid').innerHTML = sets[current].map(v => cardHTML(v)).join('');
+  const sets = STATE.sets || [], all = sets.flat();
+  const kinds = ['all', ...KIND_ORDER.filter(k => all.some(v => v && v.kind === k))];
+  if (!kinds.includes(feedKind)) feedKind = 'all';
+  const tags = [];
+  if (STATE.viewing) tags.push(`<b>${esc(STATE.viewing.label)}</b>의 반대 피드`);
+  if (STATE.A.sample) tags.push('샘플');
+  if (!STATE.live) tags.push('YouTube 한도 초과 · 검색 링크만 표시돼요');
+  else if (STATE.pool) tags.push('YouTube 한도가 끝나 미리 모아 둔 영상으로 채웠어요');
+  const fresh = sets.length > 1 ? `<button class="chip" type="button" data-fresh="1">새로운 무관 동영상</button>` : '';
+  const note = tags.length ? `<span class="note">${tags.join(' · ')}</span>` : '';
+  $('chips').innerHTML = kinds.map(k => `<button class="chip" type="button" aria-pressed="${k===feedKind}" data-kind="${k}">${KIND_CHIP[k]}</button>`).join('') + fresh + note;
+  $('grid').innerHTML = feedItems().map(v => cardHTML(v)).join('');
+}
+function refreshFeed(scrollTop = false){
+  if (!STATE || !STATE.sets?.length) return;
+  if (STATE.sets.length > 1){
+    current = (current + 1) % STATE.sets.length;
+    saveFeedIdx(STATE, current);
+  }
+  feedKind = 'all';
+  renderFeed(); animateCards();
+  if (scrollTop) window.scrollTo({top: 0, behavior: 'smooth'});
 }
 // 사이드바 '구독' 자리에 내 알고리즘을 채운 채널
 function renderSideChannels(){
@@ -654,8 +694,11 @@ function renderSideChannels(){
 function animateCards(){
   document.querySelectorAll('#grid .card').forEach((c,i) => { c.classList.remove('enter'); void c.offsetWidth; c.style.animationDelay = (i*70)+'ms'; c.classList.add('enter'); });
 }
-function show(state){
-  STATE = state; current = 0;
+function show(state, opt = {}){
+  const len = state.sets?.length || 1;
+  STATE = state; feedKind = 'all';
+  current = (opt.rotate && len > 1) ? (readFeedIdx(state) + 1) % len : 0;
+  saveFeedIdx(state, current);
   $('viewUpload').classList.add('hidden'); $('viewResult').classList.remove('hidden');
   $('sideResult').classList.remove('hidden'); $('sideStart').classList.add('hidden');
   setTheme(STATE.A.siteTheme || 'dark');
@@ -812,7 +855,14 @@ $('btnMic').onclick = () => {
 };
 $('btnCreate').onclick = () => { if (STATE) $('btnNew').click(); else { window.scrollTo({top:0, behavior:'smooth'}); $('drop').focus(); } };
 $('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
-$('chips').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ current = +i; renderFeed(); animateCards(); } };
+$('chips').onclick = e => {
+  if (e.target.closest?.('button.chip[data-fresh]')) return refreshFeed(false);
+  const b = e.target.closest?.('button.chip[data-kind]');
+  if (!b) return;
+  const k = b.dataset.kind;
+  if (k === feedKind){ if (k === 'all') refreshFeed(false); return; }
+  feedKind = k; renderFeed(); animateCards();
+};
 $('btnNew').onclick = () => {
   const wasViewing = !!STATE?.viewing;
   if (!wasViewing) store.del('result');   // 다른 사람 보고서를 보는 중에는 내 저장 결과를 지우지 않음
@@ -857,7 +907,7 @@ document.addEventListener('mouseleave', () => tip.classList.add('hidden'));
 
 // 이전 분석 결과가 있으면 바로 보여주기 (API 한도 절약)
 addEventListener('DOMContentLoaded', () => {
-  try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length) show(saved); } catch(e){ console.warn(e); }
+  try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length) show(saved, {rotate: true}); } catch(e){ console.warn(e); }
 });
 
 addEventListener('load', e => {

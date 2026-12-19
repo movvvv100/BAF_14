@@ -9,6 +9,7 @@
 .cp-entry-nav[hidden] { display: none; }
 .cp-entry-new { margin-left: auto; flex: none; padding: 3px 6px; border-radius: 99px; font: 700 12px/1 var(--font); letter-spacing: 0; color: #fff;
   background: linear-gradient(90deg, #c4169c, #6b3cf0, #1268b3); }   /* 흰 10px 글자가 읽히게(4.5:1 이상) */
+.cp-entry-cnt { margin-left: auto; flex: none; font: 500 12px/1 var(--font); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .cp-promo { margin: 0 0 18px; }
 .cp-promo[hidden] { display: none; }
 .cp-promo-btn { position: relative; display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 16px; border-radius: 14px; text-align: left; overflow: hidden;

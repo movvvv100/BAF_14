@@ -50,7 +50,8 @@ const Tabs = (() => {
   $('side').addEventListener('click', e => {
     const b = e.target.closest('.tab'); if (!b) return;
     document.body.classList.remove('open');
-    show(b.dataset.tab);
+    if (b.dataset.tab === 'feed' && cur === 'feed' && typeof refreshFeed === 'function') refreshFeed(true);
+    else show(b.dataset.tab);
   });
   // 다른 탭의 장으로 가는 링크
   document.addEventListener('click', e => {
@@ -64,10 +65,12 @@ const Tabs = (() => {
     requestAnimationFrame(() => $(id)?.scrollIntoView({behavior: 'smooth'}));
   }, true);
 
-  // 로고: 새로고침 없이 메인(피드 탭 맨 위)으로. 결과가 없으면 첫 화면 맨 위로
+  // 로고: 피드 탭에서 누르면 다음 12개로 갱신, 다른 탭에서는 피드 탭으로
   document.querySelector('.logo')?.addEventListener('click', e => {
     e.preventDefault(); document.body.classList.remove('open');
-    if (cur) show('feed'); else window.scrollTo({top: 0, behavior: 'smooth'});
+    if (!cur) return window.scrollTo({top: 0, behavior: 'smooth'});
+    if (cur === 'feed' && typeof refreshFeed === 'function') refreshFeed(true);
+    else show('feed');
   });
 
   // 결과가 그려지면 탭 모드 시작 (주소의 #탭 이름을 따른다)

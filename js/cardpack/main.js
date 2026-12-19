@@ -51,23 +51,15 @@ function counts(s) {
 }
 function refreshEntries() {
   const s = currentState();
-  const promo = document.querySelector('.cp-promo');
   const nav = document.getElementById('navCardpack');
-  if (!s) { if (promo) promo.hidden = true; if (nav) nav.hidden = true; return; }
+  if (!nav) return;
+  if (!s) { nav.hidden = true; return; }
   const { total, got } = counts(s);
-  if (!total) { if (promo) promo.hidden = true; if (nav) nav.hidden = true; return; }
-  if (nav) nav.hidden = false;
+  nav.hidden = !total;
+  if (!total) return;
   const others = viewingOthers();
-  if (nav) nav.querySelector('span').textContent = others ? '이 사람의 카드 도감' : '카드팩 열기';
-  if (promo) {
-    promo.hidden = false;
-    promo.querySelector('[data-n]').textContent = total;
-    promo.querySelector('[data-got]').textContent = got ? `도감 ${got}/${total}` : '';
-    promo.querySelector('.cp-promo-txt > span').innerHTML = others
-      ? (got ? `이 사람이 반대 영상 <span data-n>${total}</span>장 중 ${got}장을 카드팩으로 뽑아 두었어요` : `이 사람은 아직 카드팩을 까지 않았어요<span data-n hidden>${total}</span>`)
-      : `반대 영상 <span data-n>${total}</span>장을 카드팩으로 까 보세요 · 내 알고리즘에서 멀수록 희귀해요`;
-    promo.querySelector('.cp-promo-cta').textContent = others ? '도감 보기' : '카드팩 열기';
-  }
+  nav.querySelector('span').textContent = others ? '이 사람의 카드 도감' : '내 컬렉션';
+  nav.querySelector('[data-cnt]').textContent = `${got}/${total}`;
 }
 function mountEntries() {
   const side = document.getElementById('sideResult');
@@ -76,25 +68,11 @@ function mountEntries() {
     b.className = 'nav cp-entry-nav';
     b.id = 'navCardpack';
     b.type = 'button';
-    b.innerHTML = `${ICON}<span>카드팩 열기</span><span class="cp-entry-new">NEW</span>`;
-    b.addEventListener('click', e => { document.body.classList.remove('open'); openCardpack(undefined, { opener: b, kbd: e.detail === 0 }); });   // 좁은 화면의 사이드바 서랍은 닫고(다른 메뉴와 같게)
+    b.innerHTML = `${ICON}<span>내 컬렉션</span><span class="cp-entry-cnt" data-cnt></span>`;
+    b.addEventListener('click', e => { document.body.classList.remove('open'); openCardpack(viewingOthers() ? 'dex' : undefined, { opener: b, kbd: e.detail === 0 }); });   // 좁은 화면의 사이드바 서랍은 닫고(다른 메뉴와 같게)
     for (const ev of ['pointerenter', 'focus', 'touchstart']) b.addEventListener(ev, warm, { once: true, passive: true });
-    const sub = document.getElementById('subExplore');   // 사이드 패널 '체험' 탭 안, 빙산 다음
-    if (sub) sub.append(b); else side.prepend(b);
-  }
-  const chips = document.getElementById('chips');
-  if (chips && !document.querySelector('.cp-promo')) {
-    const p = document.createElement('div');
-    p.className = 'cp-promo';
-    p.innerHTML = `<button class="cp-promo-btn" type="button">
-        <span class="cp-promo-art" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="cp-promo-txt"><b>알고리즘 밖 카드팩 <em data-got></em></b><span>반대 영상 <span data-n>0</span>장을 카드팩으로 까 보세요 · 내 알고리즘에서 멀수록 희귀해요</span></span>
-        <span class="cp-promo-cta">카드팩 열기</span>
-      </button>`;
-    const pb = p.querySelector('button');
-    pb.addEventListener('click', e => openCardpack(viewingOthers() ? 'dex' : undefined, { opener: pb, kbd: e.detail === 0 }));
-    for (const ev of ['pointerenter', 'focus', 'touchstart']) pb.addEventListener(ev, warm, { once: true, passive: true });
-    chips.after(p);
+    const tabs = side.querySelector('.tabs');   // 피드·체험·리캡 탭과 나란히 항상 보이게
+    if (tabs) tabs.append(b); else side.prepend(b);
   }
   refreshEntries();
 }
@@ -111,4 +89,4 @@ addEventListener('hashchange', () => { if (location.hash === '#cardpack' && !sta
 if (currentState()) { mountEntries(); if (location.hash === '#cardpack') openCardpack(); }
 
 // 디버그·발표용: 콘솔에서 ebutuoyCardpack.open() / .open('dex')
-window.ebutuoyCardpack = { open: scene => openCardpack(scene), close: () => stage?.close() };
+window.ebutuoyCardpack = { open: scene => openCardpack(scene === undefined && viewingOthers() ? 'dex' : scene), close: () => stage?.close() };

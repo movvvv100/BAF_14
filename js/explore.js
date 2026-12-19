@@ -635,7 +635,7 @@ const Explore = (() => {
       this.pick = {};
       oc.onclick = e => {
         if (e.target.closest('#btnSurface')) return $('s-iceberg').scrollIntoView({behavior:'smooth'});
-        if (e.target.closest('#btnCards')) return document.querySelector('.cp-promo-btn')?.click();
+        if (e.target.closest('#btnCards')) return window.ebutuoyCardpack?.open();
         const step = e.target.closest('.nav2 button'), ping = e.target.closest('.ping');
         if (step || ping){
           e.preventDefault();
