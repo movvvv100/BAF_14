@@ -92,18 +92,22 @@ def chart(region, cat=None, pages=4):
 
 NS = {'a': 'http://www.w3.org/2005/Atom', 'yt': 'http://www.youtube.com/xml/schemas/2015'}
 def rss(ch):
-    """채널 RSS(최근 15개) → [(id, 게시일)]. 할당량을 쓰지 않음"""
+    """채널 RSS(최근 15개) → [(id, 게시일)]. 할당량을 쓰지 않음. 실패하면 None (한 번만 시도: 막혔을 때 오래 걸리지 않게)"""
     url = f'https://www.youtube.com/feeds/videos.xml?channel_id={ch}'
-    for k in range(2):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 ebuTuoY-collector'}), timeout=20) as r:
-                root = ET.fromstring(r.read())
-            return [(e.findtext('yt:videoId', '', NS), e.findtext('a:published', '', NS)[:10]) for e in root.findall('a:entry', NS)]
-        except urllib.error.HTTPError as e:
-            if e.code == 404: return []
-        except Exception: pass
-        time.sleep(1 + k)
-    return None
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 ebuTuoY-collector'}), timeout=10) as r:
+            root = ET.fromstring(r.read())
+        return [(e.findtext('yt:videoId', '', NS), e.findtext('a:published', '', NS)[:10]) for e in root.findall('a:entry', NS)]
+    except urllib.error.HTTPError as e:
+        return [] if e.code == 404 else None
+    except Exception: return None
+
+
+def uploads(ch):
+    """RSS가 막힌 채널: 업로드 목록(playlistItems)으로 최근 15개. 채널당 1단위"""
+    if not ch.startswith('UC'): return []
+    r = yt('playlistItems', part='contentDetails', playlistId='UU' + ch[2:], maxResults=15) or {}
+    return [(i['contentDetails'].get('videoId', ''), (i['contentDetails'].get('videoPublishedAt') or '')[:10]) for i in r.get('items', [])]
 
 
 def ok(v):
@@ -165,12 +169,29 @@ def main():
 
     # ── 3. 채널마다 RSS ──
     since = (datetime.datetime.now(KST) - datetime.timedelta(days=FRESH_DAYS)).strftime('%Y-%m-%d')
-    fresh, fail = [], 0
-    with ThreadPoolExecutor(16) as ex:
-        for got in ex.map(rss, list(chans)):
-            if got is None: fail += 1; continue
-            fresh += [i for i, at in got if i and at >= since]
-    log(f'RSS: 채널 {len(chans):,}개 중 {len(chans) - fail:,}개 성공 → 최근 {FRESH_DAYS}일 영상 {len(fresh):,}개')
+    # GitHub 서버에서는 RSS가 자주 막힌다: 처음 300개 중 절반 넘게 실패하면 RSS를 그만두고 업로드 목록(API)으로 받는다
+    fresh, failed, ids = [], [], list(chans)
+    if os.getenv('RSS_OFF'): failed = ids[:]
+    else:
+        with ThreadPoolExecutor(16) as ex:
+            for k in range(0, len(ids), 300):
+                chunk = ids[k:k + 300]
+                got = list(ex.map(rss, chunk))
+                for ch, g in zip(chunk, got):
+                    if g is None: failed.append(ch)
+                    else: fresh += [i for i, at in g if i and at >= since]
+                if sum(g is None for g in got) > len(chunk) / 2:
+                    failed += ids[k + 300:]; log(f'  RSS가 막힌 것 같아요 ({k + len(chunk):,}개 중 {len(failed) - len(ids[k + 300:]):,}개 실패) → 나머지는 업로드 목록으로'); break
+    log(f'RSS: 채널 {len(ids):,}개 중 {len(ids) - len(failed):,}개 성공')
+    if failed:
+        # 하루 최대 PL_CAP개 채널 (날마다 다른 채널부터 돌아가며)
+        cap = int(os.getenv('PL_CAP', '3000')); off = (datetime.date.today().toordinal() * 997) % max(1, len(failed))
+        todo = (failed[off:] + failed[:off])[:cap]
+        with ThreadPoolExecutor(8) as ex:
+            for g in ex.map(uploads, todo): fresh += [i for i, at in g if i and at >= since]
+        log(f'업로드 목록: 채널 {len(todo):,}개 ({len(todo)}단위)')
+    fail = len(failed)
+    log(f'최근 {FRESH_DAYS}일 영상 {len(fresh):,}개')
 
     # ── 4. 처음 보는 영상만 상세 정보 ──
     # 쇼츠·3분 이하처럼 한 번 걸러진 영상은 skip.json에 기억해 두고 다시 조회하지 않는다 (할당량 절약)
