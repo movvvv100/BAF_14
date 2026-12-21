@@ -8,6 +8,8 @@
 const Explore = (() => {
   let S = null;
   const W_EXPLORE = 3;                  // 탐험한 영상 1개 = 피드 영상 3개만큼의 무게
+                                        // 왜 3: 샘플 피드(21개, 지수 35)에 새 카테고리 영상 1개를 넣으면 1배 32, 2~5배 30, 10배 33.
+                                        //        1배는 변화가 안 보이고 10배는 그 카테고리로 다시 쏠림 → 결과가 같은 2~5배의 가운데
   const catOf = c => CATS[c] ? +c : 22;
   const allVideos = () => {             // 반대 피드 전체 (중복 제거)
     const seen = new Set(), out = [];
@@ -743,7 +745,7 @@ const Explore = (() => {
         <div class="mix"><i style="background:${mixColor(c)}"></i><div><b>지금 내 피드의 색</b><span>${hues}가지 색 · 편향 지수 ${bias()} · 체험 ${explored().length}개</span></div></div>`;
       const order = CAT_IDS.filter(id => c[id]).sort((a,b)=>c[b]-c[a]);
       $('specBar').innerHTML = order.map(id => `<i style="flex:${c[id]};background:${CAT_COLOR[id]}" data-tip="${esc(CATS[id])} ${pct(c[id]/tot)}%${c[id]>(c0[id]||0)?' (체험으로 늘어남)':''}"></i>`).join('');
-      $('specLegend').innerHTML = (explored().length ? `<p class="spec-note">띠 너비 = 지금 비중. 체험한 반대 영상 ${explored().length}개를 3배로 쳐서 다시 계산한 비중이라, 리포트의 처음 비중과 달라요.</p>` : `<p class="spec-note">띠 너비 = 내 피드 비중이에요.</p>`) + CAT_IDS.map(id => `<span class="${c[id]?'':'off'}"><i style="background:${CAT_COLOR[id]}"></i>${esc(CATS[id])}${c[id]?` ${pct(c[id]/tot)}%`:''}</span>`).join('');
+      $('specLegend').innerHTML = (explored().length ? `<p class="spec-note">띠 너비 = 지금 비중. 체험한 반대 영상 ${explored().length}개를 피드 영상 3개만큼씩 반영해 다시 계산한 비중이라, 리포트의 처음 비중과 달라요.</p>` : `<p class="spec-note">띠 너비 = 내 피드 비중이에요.</p>`) + CAT_IDS.map(id => `<span class="${c[id]?'':'off'}"><i style="background:${CAT_COLOR[id]}"></i>${esc(CATS[id])}${c[id]?` ${pct(c[id]/tot)}%`:''}</span>`).join('');
     }
   };
 
