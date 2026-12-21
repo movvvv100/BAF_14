@@ -635,6 +635,10 @@ html.no-voyage .vg-fallback{display:grid}html.no-voyage .voyage{height:auto}html
 body.vg-on .art-rail,body.vg-on #gauge{opacity:0;pointer-events:none}
 .art-rail,#gauge{transition:opacity .4s}
 html.vg-lock .art-rail,html.vg-lock #gauge,html.vg-lock .art-rail *{display:none}
+/* 12/21 나의 시점 영화 장면(Enter 뒤): 장면이 기사 안에 갇혀 있어 사이드바·머리말이 위에 남고, 왼쪽 자막이 사이드바에 가려졌다
+   → 장면 동안엔 둘을 숨겨 화면 전체를 쓰고, 자막은 한 줄로 길게 늘이지 않고 두 줄 안팎으로 */
+html.vg-lock .side,html.vg-lock body>header,html.vg-lock #mNav{visibility:hidden}
+.vg-stage.cinema .vg-cap{max-width:min(calc(100% - 40px),880px)}
 .vg-btns button,.vg-go{white-space:nowrap}
 @media (max-width:700px){.vg-eye{font-size:9.5px;letter-spacing:0;max-width:52%}.vg-btns button{padding:7px 10px;font-size:11.5px}.vg-go{font-size:13px;padding:11px 16px}}
 

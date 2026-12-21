@@ -603,6 +603,32 @@ function show(state){
   $('avatar').textContent = '나';
   try { Viz.render(STATE); } catch(e){ console.error('시각화 오류', e); }
   try { Explore.render(STATE); } catch(e){ console.error('탐험 시각화 오류', e); }
+  healDead(STATE);
+}
+// 12/21 저장해 둔 결과에도 지워진 영상(120×90 회색 썸네일)이 섞여 있을 수 있다 (지워진 영상 거르기가 생기기 전에 만든 결과 등).
+// 보여 줄 때 한 번 확인해서, 같은 칸 종류·같은 카테고리의 예비 영상으로 바꿔 끼우고 저장한다. 바꿀 게 없으면 그 칸만 뺀다.
+async function healDead(st){
+  const flat = st.sets.flat(), ok = await Promise.all(flat.map(v => thumbOk(v.id)));
+  if (ok.every(Boolean) || st !== STATE) return;
+  let pool = [];
+  try { pool = (await loadPool()).filter(v => !DEAD.has(v.id)); } catch {}
+  const used = new Set(flat.map(v => v.id)), mine = new Set((st.A.allChannels||[]).map(norm));
+  const pick = async v => {
+    const fit = pool.filter(c => !used.has(c.id) && !mine.has(norm(c.channel)) && c.cat === v.cat && c.global === !!v.global
+      && (v.kind !== 'rookie' || c.views <= CONFIG.ROOKIE_MAX_VIEWS));
+    for (const c of shuffle(fit).slice(0, 6)) if (await thumbOk(c.id)){ used.add(c.id); return c; }
+    return null;
+  };
+  let changed = 0;
+  for (const set of st.sets) for (let i = set.length - 1; i >= 0; i--){
+    const v = set[i]; if (!DEAD.has(v.id)) continue;
+    const c = await pick(v); changed++;
+    if (!c){ set.splice(i, 1); continue; }
+    const reason = /^조회수 [\d,]+회/.test(v.reason || '') ? v.reason.replace(/^조회수 [\d,]+회/, `조회수 ${c.views.toLocaleString()}회`) : v.reason;
+    set[i] = {...c, kind: v.kind, tag: v.tag, reason};
+  }
+  if (!changed || st !== STATE) return;
+  save(); renderFeed();
 }
 function save(){ if (STATE?.viewing) return; try { store.set('result', JSON.stringify(STATE)); } catch {} }   // 다른 사람 보고서를 보는 중에는 내 결과를 덮어쓰지 않음
 
