@@ -50,6 +50,7 @@ async function gemini(parts){
 let ytUnits = {search:0, other:0};
 // 주소에 ?pool 이 있으면 YouTube를 부르지 않고 한도가 끝난 것처럼 동작 (예비 풀 시험용, 한도를 쓰지 않음)
 const POOL_TEST = new URLSearchParams(location.search).has('pool');
+const V1 = new URLSearchParams(location.search).has('v1');   // ?v1 이면 예전 반대 피드 (12/21 이전) — 비교용
 let ytOut = POOL_TEST;   // YouTube 한도가 끝났는지
 async function yt(path, params){
   if (ytOut){   // 한도가 끝났으면 검색·영상 정보는 예비 풀에서 YouTube 응답 모양으로 돌려준다 (다리 놓기·7일 루틴도 그대로 동작)
@@ -140,9 +141,11 @@ function summarize(raw){
 async function deepChannels(A){
   const found = [];
   for (const ch of A.topChannels){
-    const s = await ytTry('search', {part:'snippet', type:'channel', q:ch.name, maxResults:1});
-    const id = s.items?.[0]?.id?.channelId; if (id) found.push({ch, id});
-    LOG(`채널 검색 '${ch.name}' (${ch.count}번) → ${id ? '찾음' : '못 찾음'}`);
+    // 아침 저장본의 한국 채널 목록에서 먼저 찾고, 없을 때만 검색 (v2)
+    const known = !V1 && typeof ANTI !== 'undefined' ? await ANTI.channelId(ch.name) : '';
+    const s = known ? null : await ytTry('search', {part:'snippet', type:'channel', q:ch.name, maxResults:1});
+    const id = known || s.items?.[0]?.id?.channelId; if (id) found.push({ch, id});
+    LOG(`채널 ${known ? '저장본' : '검색'} '${ch.name}' (${ch.count}번) → ${id ? '찾음' : '못 찾음'}`);
   }
   if (!found.length) return;
   const info = await ytTry('channels', {part:'snippet,statistics,contentDetails', id:found.map(f=>f.id).join(',')});
@@ -182,14 +185,24 @@ JSON만 출력:
 {"summary":"이 사용자의 알고리즘이 어떤 모습인지 2~3문장. '당신의 피드는'으로 시작.",
  "channels":[{"name":"위 채널명 그대로","tendency":"이 채널이 어떤 채널이고 어떤 성향·시청층인지 한 문장. 추정임을 드러낼 것"}],
  "sameDifferent":[{"q":"유튜브 검색어","reason":"왜 이 사용자의 알고리즘과 반대인지 한 문장"}],
- "otherPerspective":[{"q":"유튜브 검색어","reason":"한 문장"}],
+ "facets":[{"t":"피드 영상 제목 앞 20자","topic":"세부 주제 (예: 클라이밍, AI 산업, 아이돌 무대)","tech":"기술에 대한 태도 −1 비판 ~ 1 낙관, 관련 없으면 null","pol":"정치 성향 −1 진보 ~ 1 보수, 관련 없으면 null"}],
+ "persona":{"tech":"−1~1 숫자: 피드 전체의 기술 태도","pol":"−1~1 숫자 또는 null: 시사·정치 영상이 없으면 null","idol":"자주 나오는 아이돌·연예인 이름, 없으면 빈 문자열","traits":[{"t":"특징 (예: 기술 낙관)","why":"근거가 된 영상 제목"}],"blind":["이 사람이 모를 법한 세계"]},
+ "otherPerspective":[{"axis":"정치|기술|아이돌|생활","q":"유튜브 검색어","reason":"한 문장"}],
+ "bridge":{"from":"이 사람 피드의 대표 관심사 한 단어","to":"이 사람이 거의 안 보는 분야 한 단어"},
  "rookie":{"q":"유튜브 검색어","reason":"한 문장"},
  "unknownWorlds":[{"title":"짧은 제목","desc":"이 사용자가 모르는 세계를 한두 문장으로 소개"}],
  "closing":"이 사용자에게 건네는 마무리 두 문장. 알고리즘이 이 피드를 어떻게 좁혀 왔는지, 그리고 반대 영상이 그 바깥을 보여 준다는 것."}
 
 규칙:
 - sameDifferent는 정확히 4개. 사용자가 많이 보는 카테고리 "안에서" 보지 않는 것을 고른다(예: 개 영상 → 고양이, 축구 → 배구, FPS 게임 → 농사 게임). 서로 다른 카테고리에서 고를 것. 반드시 위 분포에서 1개 이상 나온 카테고리 안에서 고르고, reason에 어느 카테고리 안에서 무엇이 다른지 적을 것. 성별 고정관념으로 반대를 정하지 말 것.
-- otherPerspective는 정확히 2개. 시사·정치 영상이 있으면 그와 다른 관점의 시사 콘텐츠를, 없으면 이 사용자와 다른 연령대·생활방식의 사람들이 즐겨 보는 주제를 고른다.
+- facets: 피드 영상 제목을 하나씩 쪼개 본다 (최대 40개). 제목·채널로 주제와 태도를 추정하고, 모르면 null.
+- persona: facets를 종합한다. traits는 3~5개, 각각 근거 영상 제목을 붙인다. blind는 3개.
+- otherPerspective는 2~3개, 같은 관심사 "안에서" 반대 입장을 고른다. 축마다 하나씩:
+  · 시사·정치 영상이 있으면 axis "정치": 피드에 많은 쪽과 반대 성향의 시사 콘텐츠 (특정 정당·인물 비하 금지)
+  · 기술 영상에 낙관적이면 axis "기술": 같은 기술의 부작용·비판·규제를 다루는 영상 (비관적이면 그 반대)
+  · 특정 아이돌·연예인이 많으면 axis "아이돌": 다른 그룹·다른 장르의 인기 무대
+  · 위에 해당하는 게 2개가 안 되면 axis "생활": 이 사용자와 다른 연령대·생활방식의 사람들이 즐겨 보는 주제
+- bridge: from은 이 사람이 가장 좋아하는 주제, to는 아래 '한 번도 안 나온 카테고리'나 blind 중 하나.
 - rookie는 이 사용자가 보지 않는 주제 중 개인이 막 올린 영상이 많을 법한 짧은 검색어 2단어(예: 첫 브이로그, 자취 요리).
 - 검색어는 사용자의 주 언어로 2~4단어, 실제로 유튜브에 치면 영상이 나올 법한 말.
 - unknownWorlds는 3개. 특정 집단을 비하하거나 단정하지 말 것.
@@ -201,7 +214,8 @@ JSON만 출력:
   for (const c of (p.channels||[])){ const t = A.topChannels.find(x => norm(x.name)===norm(c.name)); if (t) t.tendency = c.tendency; }
   A.plan = {
     sameDifferent: (p.sameDifferent||[]).filter(x=>x&&x.q).slice(0,4),
-    otherPerspective: (p.otherPerspective||[]).filter(x=>x&&x.q).slice(0,2),
+    otherPerspective: (p.otherPerspective||[]).filter(x=>x&&x.q).slice(0,3),
+    facets: (p.facets||[]).slice(0,40), persona: p.persona||{}, bridge: p.bridge||null,
     rookie: p.rookie?.q ? p.rookie : {q:'첫 브이로그', reason:'알고리즘이 거의 보여주지 않는 갓 시작한 채널이에요.'},
     unknownWorlds: (p.unknownWorlds||[]).slice(0,3), closing: p.closing||''
   };
@@ -239,6 +253,10 @@ async function videoDetails(ids){
 }
 async function buildFeed(A){
   if (ytOut) return poolFeed(A);
+  if (!V1 && typeof ANTI !== 'undefined'){
+    try { const s = await ANTI.buildFeed(A); if (s && s.flat().length >= CONFIG.SETS * CONFIG.LAYOUT.length * .6) return s; }
+    catch(e){ console.warn('반대 피드 v2 실패, 예전 방식으로', e); }
+  }
   const region = COUNTRY[A.mainCountry] ? A.mainCountry : 'KR';
   const lang = region==='KR' ? 'ko' : undefined;
   const mine = new Set((A.allChannels||[]).map(norm));
@@ -545,9 +563,16 @@ function logAnalysis(A, raw){
 function logPlan(A){
   LOG('채널 성향', 'h');
   (A.topChannels||[]).forEach(c => c.tendency && LOG(`${c.name}: ${c.tendency}`));
+  const P = A.plan.persona || {};
+  if (P.traits?.length){
+    LOG('영상을 하나씩 쪼개 본 성향', 'h');
+    P.traits.forEach(t => LOG(`${t.t || t}${t.why ? `  ← '${t.why}'` : ''}`));
+    if (P.tech != null) LOG(`기술 태도 ${(+P.tech).toFixed(1)} (−1 비판 ~ 1 낙관)${P.pol != null ? ` · 정치 ${(+P.pol).toFixed(1)} (−1 진보 ~ 1 보수, 추정)` : ''}`, 'k');
+    if (P.blind?.length) LOG('모를 법한 세계: ' + P.blind.join(' · '), 'k');
+  }
   LOG('반대 기준', 'h');
   (A.plan.sameDifferent||[]).forEach(x => LOG(`같은 관심사, 다른 것 → '${x.q}'  ${x.reason}`));
-  (A.plan.otherPerspective||[]).forEach(x => LOG(`다른 관점 → '${x.q}'  ${x.reason}`));
+  (A.plan.otherPerspective||[]).forEach(x => LOG(`${x.axis ? '반대 입장 · ' + x.axis : '다른 관점'} → '${x.q}'  ${x.reason}`));
   LOG(`신인 영상 → '${A.plan.rookie.q}'`);
   const zero = CAT_IDS.filter(id => !A.catCount[id]).map(id => CATS[id]);
   if (zero.length) LOG(`한 번도 안 나온 카테고리 ${zero.length}개: ${zero.join(' · ')}`, 'k');
@@ -563,7 +588,7 @@ function cardHTML(v, opt={}){
   const what = v.ph ? '눌러서 유튜브에서 직접 찾아보세요.' : (v.desc || `${v.channel} 채널의 ${CATS[v.cat]||''} 영상이에요.`);
   const ava = v.avatar ? `<img loading="lazy" src="${esc(v.avatar)}" alt="">` : esc(String(v.channel||'?').trim().charAt(0));
   const why = v.reason ? `<div class="why"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div></div>` : '';
-  const kind = v.kind && !opt.noKind ? `<span class="badge">${esc(KIND[v.kind])}${v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):''}</span>` : '';
+  const kind = v.kind && !opt.noKind ? `<span class="badge">${v.label ? esc(v.label) : esc(KIND[v.kind]) + (v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):'')}</span>` : '';
   const data = v.ph ? '' : ` data-id="${esc(v.id)}" data-cat="${+v.cat||22}" data-kind="${esc(v.kind||'')}" data-title="${esc(v.title)}"`;
   return `<a class="card" href="${href}" target="_blank" rel="noopener"${data}>
     <div class="thumb">${v.ph ? `<div class="ph">${esc(v.tag)}</div>` : `<img loading="lazy" src="${esc(v.thumb)}" alt="">`}${v.dur?`<span class="dur">${esc(v.dur)}</span>`:''}${kind}${why}</div>
