@@ -753,8 +753,9 @@ const Explore = (() => {
   const Bridge = {
     render(){
       const A = S.A;
-      const from = [...new Set([...(A.keywords||[]).slice(0,8).map(k=>k.w), ...CAT_IDS.filter(id=>A.catCount[id]).map(id=>CATS[id])])];
-      const to = [...new Set([...CAT_IDS.filter(id=>!A.catCount[id]).map(id=>CATS[id]), ...(A.plan?.unknownWorlds||[]).map(w=>w.title), '우주 망원경','심해 생물','클래식 음악','도시 농업'])];
+      const B = A.plan?.bridge || {};   // v2: 반대 기준을 만들 때 Gemini가 고른 출발·도착을 먼저
+      const from = [...new Set([B.from, ...(A.keywords||[]).slice(0,8).map(k=>k.w), ...CAT_IDS.filter(id=>A.catCount[id]).map(id=>CATS[id])].filter(Boolean))];
+      const to = [...new Set([B.to, ...CAT_IDS.filter(id=>!A.catCount[id]).map(id=>CATS[id]), ...(A.plan?.persona?.blind||[]), ...(A.plan?.unknownWorlds||[]).map(w=>w.title), '우주 망원경','심해 생물','클래식 음악','도시 농업'].filter(Boolean))];
       $('brFrom').innerHTML = from.map(x=>`<option>${esc(x)}</option>`).join('');
       $('brTo').innerHTML = to.map(x=>`<option>${esc(x)}</option>`).join('');
       $('btnBridge').onclick = () => this.make($('brFrom').value, $('brTo').value);
@@ -774,7 +775,10 @@ JSON만 출력:
 {"steps":[{"topic":"짧은 주제 이름","q":"이 주제의 유튜브 검색어 2~4단어, 한국어","link":"앞 단계와 이어지는 이유 한 문장 (첫 단계는 빈 문자열)"}]}`}]);
         const steps = (r.steps||[]).slice(0,5);
         if (steps.length < 3) throw new Error('징검다리를 만들지 못했어요. 다시 시도해 주세요.');
-        const found = await Promise.all(steps.map(s => ytTry('search', {part:'snippet', type:'video', q:s.q, maxResults:6, videoDuration:'medium', regionCode:'KR', relevanceLanguage:'ko', safeSearch:'moderate'})));
+        // v2: 아침 저장본에서 먼저 찾고, 3개가 안 되면 검색
+        const home = typeof ANTI !== 'undefined' && !V1 ? (await ANTI.videos(CAT_IDS, false)) : [];
+        const found = await Promise.all(steps.map(s => { const hit = home.length ? poolMatch(home, s.q).slice(0, 6) : [];
+          return hit.length >= 3 ? {items: hit.map(v => ({id: {videoId: v.id}}))} : ytTry('search', {part:'snippet', type:'video', q:s.q, maxResults:6, videoDuration:'medium', regionCode:'KR', relevanceLanguage:'ko', safeSearch:'moderate'}); }));
         const ids = found.map(f => (f.items||[]).map(i=>i.id?.videoId).filter(Boolean));
         const V = await videoDetails([...new Set(ids.flat())]);
         const used = new Set();
