@@ -25,7 +25,7 @@ PER_CH = 6                 # 한 카테고리에서 한 채널은 최대 6개 (�
 KEEP_DAYS = int(os.getenv('KEEP_DAYS', '0'))
 COLS = ['id', 'title', 'channel', 'chId', 'cat', 'views', 'at', 'sec', 'sub', 'global', 'rg', 'hot', 'first', 'last', 'days']
 
-BAD = re.compile(r'토토|프로토|카지노|도박|배팅|베팅|바카라|슬롯|홀덤|사설|19금|스포츠\s*분석|승부\s*예측|경기\s*예측|배당|betting|casino|gambl', re.I)   # 스포츠토토 예측 채널도 뺌
+BAD = re.compile(r'토토|프로토|카지노|도박|배팅|베팅|(?<!알파)(?<!티)벳|단폴|바카라|슬롯|홀덤|사설|19금|스포츠\s*분석|승부\s*예측|경기\s*예측|배당|betting|casino|gambl', re.I)   # 스포츠토토 예측 채널도 뺌
 HANGUL = re.compile(r'[가-힣]')
 KST = datetime.timezone(datetime.timedelta(hours=9))
 TODAY = datetime.datetime.now(KST).strftime('%Y-%m-%d')
