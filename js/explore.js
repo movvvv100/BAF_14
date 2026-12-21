@@ -275,11 +275,13 @@ const Explore = (() => {
       this.refLabels = sys.append('g').attr('class','reflab');
       // 거리 눈금: 2배마다 같은 간격(로그). 간격이 좁으면(폰) 기준 고리만
       const gapR = (Rmax - Rin) / (2*SPAN);
-      if (gapR >= 15) [[2,'4배 이상'],[1,'2배'],[-1,'1/2배'],[-2,'1/4배 이하']].forEach(([L, t]) => {
+      // 글자 순서도 화면에 보이는 순서(바깥 → 안쪽)와 같게: 1/4배 이하 · 1/2배 · 1배 · 2배 · 4배 이상 (읽어 주는 순서가 뒤섞이지 않게)
+      [[-2,'1/4배 이하'],[-1,'1/2배'],[0, BS.short + '만큼(1배)'],[1,'2배'],[2,'4배 이상']].forEach(([L, t]) => {
+        if (L === 0){ this.refLabels.append('text').attr('class','zero').attr('text-anchor','middle').attr('y', -rOf(0) + 4).text(t); return; }
+        if (gapR < 15) return;
         ref.append('circle').attr('r', rOf(L)).attr('fill','none').attr('stroke','#ffd27a').attr('stroke-opacity', .22).attr('stroke-dasharray','1 7').attr('stroke-linecap','round');
         this.refLabels.append('text').attr('text-anchor','middle').attr('y', -rOf(L) + 4).text(t);
       });
-      this.refLabels.append('text').attr('class','zero').attr('text-anchor','middle').attr('y', -rOf(0) + 4).text(BS.short + '만큼(1배)');
       this.spokes = this.g.append('g');
       this.spokes.selectAll('line').data(planets.filter(p=>p.mine)).join('line')
         .attr('x1',0).attr('y1',0).attr('x2', p => p.r*Math.cos(p.a)).attr('y2', p => p.r*Math.sin(p.a))
@@ -352,16 +354,19 @@ const Explore = (() => {
       meG.append('circle').attr('r', me*.62).attr('fill','rgba(4,10,24,.35)').attr('stroke','#bff6ff').attr('stroke-opacity',.7);
       meG.append('text').attr('class','plabel me').attr('text-anchor','middle').attr('y', 7).text('나');
 
-      // 처음 모습: 비중 큰 순서로 한 줄 (넘치면 두 줄)
+      // 처음 모습: 비중 큰 순서로 한 줄 (넘치면 두 줄).
+      // 한 줄에 다 안 들어가면 0% 카테고리는 새 줄에서 시작한다: 크기가 제각각인 윗줄 밑에 몇 개만 걸쳐서 칸이 어긋나 보이지 않게
       const order = [...planets].sort((a,b) => b.s - a.s || a.id - b.id);
       const aw = W - 70;
       let k = 1, rows;
       for (;;){
-        rows = [[]]; let w = 0;
+        rows = [[]]; let w = 0, prev = null;
+        const slotOf = p => Math.max(2*p.size*k*1.3 + 14, 86);
+        const oneRow = order.reduce((a, p) => a + slotOf(p), 0) <= aw;
         for (const p of order){
-          const slot = Math.max(2*p.size*k*1.3 + 14, 86);
-          if (w + slot > aw && rows[rows.length-1].length){ rows.push([]); w = 0; }
-          rows[rows.length-1].push({p, slot}); w += slot;
+          const slot = slotOf(p), cut = !oneRow && !p.mine && prev && prev.mine;
+          if ((w + slot > aw || cut) && rows[rows.length-1].length){ rows.push([]); w = 0; }
+          rows[rows.length-1].push({p, slot}); w += slot; prev = p;
         }
         if (rows.length <= (W < 640 ? 6 : 2) || k < .6) break;
         k *= .92;
@@ -369,12 +374,18 @@ const Explore = (() => {
       const rowH = rows.map(rw => Math.max(...rw.map(o => o.p.size))*k*2 + 62);
       let y0 = -rowH.reduce((a,b)=>a+b,0)/2 + 18;
       this.lineDeco = svg.append('g').attr('transform', `translate(${cx},${cy})`).attr('class','linedeco');
+      // 제목·부제 뒤 어두운 판: 은하수 띠 위에서도 회색 부제가 읽히게
+      const capW = W < 640 ? 270 : 430;
+      this.lineDeco.append('rect').attr('class','ld-bg').attr('x', -capW/2).attr('y', y0 - 64).attr('width', capW).attr('height', 58).attr('rx', 12);
       this.lineDeco.append('text').attr('class','ld-t').attr('text-anchor','middle').attr('y', y0 - 38).text('내 피드 비중 순위');
       this.lineDeco.append('text').attr('class','ld-s').attr('text-anchor','middle').attr('y', y0 - 18).text(W < 640 ? '넓이 = 비중 · 내리면 궤도로 흩어져요' : '행성 넓이 = 내 피드에서의 비중 · 아래로 내리면 각자의 궤도로 흩어져요');
+      let zeroX = null;
       rows.forEach((rw, ri) => {
-        const total = rw.reduce((a,o) => a + o.slot, 0); let x = -total/2;
+        const total = rw.reduce((a,o) => a + o.slot, 0), allZero = rw.every(o => !o.p.mine);
+        // 0% 줄이 여러 줄이면 왼쪽 끝을 맞춘다 (마지막 줄이 짧아도 칸이 위아래로 맞게)
+        let x = allZero && zeroX != null ? zeroX : -total/2; if (allZero && zeroX == null) zeroX = x;
         const yc = y0 + rowH[ri]/2 - 16;
-        this.lineDeco.append('line').attr('x1', -total/2 - 10).attr('x2', total/2 + 10).attr('y1', yc).attr('y2', yc).attr('class','ld-l');
+        this.lineDeco.append('line').attr('x1', x - 10).attr('x2', x + total + 10).attr('y1', yc).attr('y2', yc).attr('class','ld-l');
         const rmax = Math.max(...rw.map(o => o.p.size));
         rw.forEach(o => { o.p.lx = x + o.slot/2; o.p.ly = yc; o.p.lk = k; o.p.lly = rmax*1.2 + 16/k; x += o.slot; });
         y0 += rowH[ri];

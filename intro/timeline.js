@@ -37,7 +37,7 @@ window.TL=(()=>{
     <div class="tll">${used.map(k=>`<span style="--a:${T[k][1]}">${E(T[k][0])}</span>`).join('')}<span class="c">단톡방</span><span class="w">눈 뜸</span></div>
     <div class="tlt" hidden></div>`;
     const tip=box.querySelector('.tlt');let shown=null;
-    const text=k=>{if(k==='w')return `<b>눈 뜸</b>${hhmm(wake)} · 알림 소리에 깸`;
+    const text=k=>{if(k==='w')return `<b>눈 뜸</b>${hhmm(wake)} · 알람과 알림 소리에 깸`;
       const i=+k.slice(1);if(k[0]==='b'){const b=blocks[i];return `<b>${E(b.p.t)}</b>${i+1}번째 선택 · ${b.to-b.from<1?`${hhmm(b.from)} · 잠깐 보고 다음 영상`:`${hhmm(b.from)}–${hhmm(b.to)} (${dur(b.to-b.from)})`}`}
       const c=sess[i];return `<b>단톡방 우리 다섯</b>${hhmm(c.from)}${c.to-c.from>=1?`–${hhmm(c.to)} (${dur(c.to-c.from)})`:''}`};
     function show(el){const k=el.dataset.k;shown=k;tip.innerHTML=text(k);tip.hidden=false;

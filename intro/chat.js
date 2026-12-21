@@ -19,7 +19,7 @@ window.CHAT=(()=>{
     return {unlock,ding,get on(){return on},set on(v){on=!!v;try{localStorage.setItem('ix:snd',on?'1':'0')}catch(e){}}}})();
   addEventListener('pointerdown',()=>{const first=!SND.ready;SND.ready=true;SND.unlock();if(first&&$('#intro'))setTimeout(()=>SND.ding(),120)},{capture:true});
   addEventListener('keydown',()=>{SND.ready=true;SND.unlock()},{capture:true});
-  const TP={economy:['경제','#1e9e6a'],gaming:['게임','#6d4aff'],food:['음식','#ff6a2b'],music:['음악','#ff2e6e'],science:['과학','#0b8aa0']};
+  const TP={economy:['경제','#1e9e6a'],gaming:['게임','#6d4aff'],food:['음식','#ff6a2b'],music:['음악','#ff2e6e'],science:['과학·기술','#0b8aa0']};
   const tpName=k=>(window.IX?.TOPIC?.[k]||TP[k]||[k])[0],tpCol=k=>(window.IX?.TOPIC?.[k]||TP[k]||[0,'#999'])[1];
   // 친구: 이름·피드 주제·말풍선 옆 점 색. 프사는 assets/friends/1~4 (.jpg → .png → .svg 그림), 없으면 회색 원
   const F=[
@@ -164,7 +164,7 @@ window.CHAT=(()=>{
   // 잠금화면을 쓸어 올린 뒤: 홈 화면에서 채팅 앱에 배지를 보여 주고 눌러 보라고만 제안
   function invite(){flush();badge();$('.launch .ap[data-k="chat"]')?.classList.add('cue');window.IX?.tip('단톡방에 안 읽은 메시지가 와 있어요 · 채팅 앱을 눌러 보세요')}
   async function start(){if(started)return openFree();started=true;flush();$('.launch .ap.cue')?.classList.remove('cue');
-    phase='first';window.ST?.pickup(now());show();
+    phase='first';window.ST?.pickup(now());show();window.IX?.tip('');   // 들어온 뒤에는 '채팅 앱을 눌러 보세요' 안내를 바로 지움
     // 읽으면 바로 "1"이 사라지고 친구들이 알아챔
     await wait(650);await say(pickOne([0,1,3]),'오 읽었다 ㅋㅋ');
     if(Math.random()<.6)await say(2,pickOne(['@너 답장 ㄱㄱ','읽었으면 대답해라 ㅋㅋ']));
@@ -213,7 +213,7 @@ window.CHAT=(()=>{
     const ch=String(v.ch||'').replace(/\s*\(.*\)$/,'').slice(0,14);
     if(prev&&prev.tp===v.tp){run++;const w=own?own.i:rnd(0,3);
       return [w,run>=2?pickOne(['알고리즘한테 완전 잡혔네 ㅋㅋ','아직도 폰 보냐 ㅋㅋ 그거 계속 뜨지?','이제 니 피드 그거밖에 안 뜰 듯 ㅋㅋ'])
-        :pickOne(ch?[`${ch} 정주행 각이네 ㅋㅋ`,`ㅋㅋㅋ 아직도 ${ch} 보는 중이지`]:['ㅋㅋ 그거 또 보는 중이지','하나 보면 계속 뜨지 ㅋㅋ'])]}
+        :pickOne(['ㅋㅋ 그거 또 보는 중이지','하나 보면 계속 뜨지 ㅋㅋ','정주행 각이네 ㅋㅋ'])]}   // 채널 이름은 안 씀: 같은 주제라도 채널은 영상마다 달라서 '아직도 ○○ 보는 중'이 틀린 말이 됨
     run=0;
     if(own&&k>1)return [own.i,pickOne(ch?[`헐 ${ch} 나도 맨날 봄 ㅋㅋ`,'오 그거 나도 어제 뜨던데 ㅋㅋ']:['오 그거 나도 어제 뜨던데 ㅋㅋ'])];
     if(k>1&&Math.random()<.6)return [rnd(0,3),'그건 또 어디서 뜬 거임 ㅋㅋ'];
@@ -223,6 +223,7 @@ window.CHAT=(()=>{
       if(window.IX?.stopped)return;
       if(!r){const u=log.filter(m=>m.unread&&m.w>=0);if(u.length)banner(u[u.length-1]);return}
       for(let i=0;i<8&&window.IX?.busy;i++)await wait(600);
+      const P=window.IX?.picks||[];if(window.IX?.stopped||P[P.length-1]?.id!==v.id)return;   // 그새 다른 영상으로 넘어갔으면 지난 영상 얘기는 보내지 않음
       const m=add(r[0],r[1]);banner(m)},2800)}
   // '그만 보기'로 끝냈을 때(결과 시트가 뜬 뒤) 단톡방 마지막 인사
   function onStop(){setTimeout(()=>{const m=add(1,'다들 잘 자라 ㅋㅋ 오늘 하루 순삭');banner(m)},2400)}
@@ -232,10 +233,16 @@ window.CHAT=(()=>{
   /* ---------- 결과 시트 ---------- */
   function resultExtra(sheet,picks){
     sheet.querySelectorAll('.path li').forEach((li,i)=>{if(picks[i]?.src==='friend'){const em=li.querySelector('em');if(em){em.textContent='친구 링크';em.className='f'}}});
-    if(!friendV)return;const box=document.createElement('div');box.className='box fbox'+(friendWatched?'':' off');
+    if(!friendV)return;const box=document.createElement('div');box.className='box fbox'+(friendWatched&&picks.some(p=>p.src==='friend')?'':' off');
     const tn=tpName(friendV.tp),col=tpCol(friendV.tp);
-    box.innerHTML=friendWatched?`<div class="fh">${fav(3,'sm')}<b>친구 덕분에 새 주제 1개</b></div><p><i class="tdot" style="background:${col}"></i>${E(ga(F[3].n))} 보낸 <b>${E(tn)}</b> 영상 · ${E(cut(friendV.t,26))}</p><small>알고리즘은 본 걸 더 좁혀 주고, 친구는 다른 걸 보여 줬어요.</small>`
-      :`<div class="fh">${fav(3,'sm')}<b>친구가 보낸 링크 1개, 안 열어 봄</b></div><p><i class="tdot" style="background:${col}"></i>${E(ga(F[3].n))} 보낸 <b>${E(tn)}</b> 영상은 내 추천 목록에 없던 주제였어요.</p>`;
+    // '새 주제'는 친구 영상을 보기 전까지 한 번도 안 본 주제였을 때만. 첫 영상이었거나 이미 보던 주제면 그렇게 말하지 않음(위 '몇 번 연속' 문장과 같은 기준)
+    const fi=friendWatched?picks.findIndex(p=>p.src==='friend'):-1,ftp=friendV.tp,seenTp=picks.some(p=>p.tp===ftp&&p.src!=='friend');
+    const isNew=fi>0&&!picks.slice(0,fi).some(p=>p.tp===ftp),after=fi<0?0:picks.slice(fi+1).filter(p=>p.tp===ftp).length;
+    const line=`<p><i class="tdot" style="background:${col}"></i>${E(ga(F[3].n))} 보낸 <b>${E(tn)}</b> 영상 · ${E(cut(friendV.t,26))}</p>`;
+    box.innerHTML=fi<0?`<div class="fh">${fav(3,'sm')}<b>친구가 보낸 링크 1개, 안 열어 봄</b></div>${line}<small>${seenTp?'같은 주제 영상은 추천 목록에서 골라 봤어요.':'내가 한 번도 고르지 않은 주제였어요.'}</small>`
+      :isNew?`<div class="fh">${fav(3,'sm')}<b>친구 덕분에 새 주제 1개</b></div>${line}<small>${after?`그 뒤로 추천 목록에도 이 주제가 올라와서 ${after}개를 더 봤어요.`:'추천은 본 주제를 더 보여 줬고, 친구는 다른 주제를 보여 줬어요.'}</small>`
+      :fi===0?`<div class="fh">${fav(3,'sm')}<b>첫 영상은 친구가 보낸 링크</b></div>${line}<small>${after?`그 뒤로 추천 목록이 같은 주제로 채워져서 ${after}개를 더 봤어요.`:'그 뒤로는 다른 주제를 골랐어요.'}</small>`
+      :`<div class="fh">${fav(3,'sm')}<b>친구가 보낸 링크 1개를 봤어요</b></div>${line}<small>이미 보던 주제라서 새 주제는 아니었어요.</small>`;
     const first=sheet.querySelector('.box');first?first.after(box):sheet.appendChild(box);box.querySelectorAll('.fav').forEach(addImg)}
 
   /* ---------- 홈 화면 배지, 앱 열기 ---------- */
