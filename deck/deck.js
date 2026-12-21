@@ -1,7 +1,7 @@
 // ebuTuoY 발표 슬라이드: 넘기기, 화면 맞춤, 발표자 창, 점검.
 // 주소 옵션: #3 (3번째 장) · ?notes (발표자 창) · ?clean (노란 표시 숨김) · ?code=ABCD (14기 실험 세션 코드)
 const SITE = 'https://baf14.vercel.app/';   // 배포 주소(Vercel). 분석·14기 실험·QR 모두 여기로
-const STAGES = ['체험', '문제', '데이터와 구현', '시연', '설계', '결과', '부록'];   // 부록 = 질문 대비(시간 합계 0초)
+const STAGES = ['체험', '문제 정의', '데이터 처리와 분석', '시연', '설계와 구현', '결과와 한계', '부록'];   // 부록 = 질문 대비(시간 합계 0초)
 const Q = new URLSearchParams(location.search);
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 // 세션 코드: 주소의 ?code= 가 먼저, 없으면 2장에서 입력해 저장해 둔 코드
@@ -41,6 +41,7 @@ function show(n, { animate = false, silent = false } = {}) {
   const from = slides[cur], to = slides[n];
   const flip = animate && n === cur + 1 && from.dataset.theme !== 'dark' && to.dataset.theme === 'dark';
   const swap = () => {
+    to.querySelectorAll('[data-step]').forEach(x => x.classList.toggle('shown', n < cur));   // 앞으로 오면 처음부터, 뒤로 돌아오면 다 나온 상태
     slides.forEach((s, i) => s.classList.toggle('on', i === n));
     cur = n;
     rail.querySelectorAll('.seg').forEach(g => g.classList.toggle('on', g.dataset.stage === to.dataset.stage));
@@ -51,12 +52,19 @@ function show(n, { animate = false, silent = false } = {}) {
     renderPresenter();
   };
   if (flip && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
-    stage.classList.add('flipping');
-    const ms = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--flip')) * 1000 || 2000;
-    setTimeout(() => { swap(); stage.classList.remove('flipping'); }, ms - 20);
+    from.classList.add('flip-out');
+    setTimeout(() => {
+      from.classList.remove('flip-out'); swap(); to.classList.add('flip-in');
+      setTimeout(() => to.classList.remove('flip-in'), 780);
+    }, 550);
   } else swap();
 }
-const next = () => show(cur + 1, { animate: true });
+// 한 장 안의 단계: [data-step]이 남아 있으면 다음 장 대신 그것부터 하나씩 나타낸다
+const next = () => {
+  const step = slides[cur].querySelector('[data-step]:not(.shown)');
+  if (step) { step.classList.add('shown'); return; }
+  show(cur + 1, { animate: true });
+};
 const prev = () => show(cur - 1);
 
 addEventListener('keydown', e => {
@@ -103,8 +111,21 @@ function loadMedia(box) {
   const v = document.createElement('video');
   v.controls = true; v.preload = 'metadata'; v.playsInline = true;
   v.onloadedmetadata = () => { box.append(v); box.classList.remove('demo'); if (empty) empty.hidden = true; };
-  v.onerror = () => {};   // 아직 녹화 전: 빈 틀 그대로
-  v.src = 'assets/' + box.dataset.media + '.mp4';
+  // 옆 단계 목록과 맞추기: li의 data-t(시작 초)를 지난 마지막 줄을 켠다
+  const list = document.querySelector(`.see.sync[data-for="${box.dataset.media}"]`);
+  if (list) {
+    const items = [...list.children].filter(li => li.dataset.t !== '');
+    const sync = () => {
+      const t = v.currentTime; let cur = null;
+      items.forEach(li => { if (t >= +li.dataset.t) cur = li; });
+      [...list.children].forEach(li => li.classList.toggle('on', li === cur));
+      list.classList.toggle('playing', items.length > 0 && (t > 0 || !v.paused));
+    };
+    ['timeupdate', 'seeked', 'play', 'pause'].forEach(e => v.addEventListener(e, sync));
+  }
+  const exts = ['mp4', 'webm'];   // mp4가 없으면 webm. 둘 다 없으면(녹화 전) 빈 틀 그대로
+  v.onerror = () => { if (exts.length) v.src = 'assets/' + box.dataset.media + '.' + exts.shift(); };
+  v.src = 'assets/' + box.dataset.media + '.' + exts.shift();
 }
 
 /* ── QR과 링크 ── */
@@ -136,7 +157,7 @@ const CAT_NEON = {1:'#ff7c6c',2:'#a1acb8',10:'#5adcff',15:'#d09855',17:'#57cd78'
 // 반대 피드 12칸 (사이트 CONFIG.LAYOUT 순서 그대로)과 칸 종류 색
 const LAYOUT = ['same','cat','foreign','same','other','cat','same','rookie','cat','other','same','cat'];
 // 칸 종류 = 카테고리가 아니라서 카테고리 색·내 피드 초록·반대 피드 하늘색과 겹치지 않게 회청색 다섯 단계 (칸 안에 이름이 적혀 있음)
-const KIND = {same:['같은 관심사','#f4f4f7'], cat:['처음 보는 카테고리','#d3d8e6'], other:['다른 관점','#b3bbd1'], foreign:['해외 인기','#939eba'], rookie:['신인','#7a86a5']};
+const KIND = {same:['같은 관심사','#c9cdd8'], cat:['처음 보는 카테고리','#c9cdd8'], other:['다른 관점','#c9cdd8'], foreign:['해외 인기','#c9cdd8'], rookie:['신인','#c9cdd8']};   // 칸 종류는 이름으로 구분 (명목형이라 밝기 차이로 순서를 암시하지 않음)
 // "24:9,26:3" → [[24,9],[26,3]] (개수 큰 순)
 const parseFeed = t => !t ? [] : t.split(',').map(x => x.split(':').map(Number)).sort((a, b) => b[1] - a[1]);
 // 카테고리 이름은 줄이지 않는다. 좁은 자리에서는 '/' 뒤에서만 줄을 바꾼다
@@ -181,6 +202,11 @@ document.querySelectorAll('[data-legend]').forEach(el => {
 // 피드 칸 범례: 색 점 + 카테고리 이름 + 개수 (사이트 리캡 1번 카드와 같은 모양)
 document.querySelectorAll('[data-legend-feed]').forEach(el => {
   el.innerHTML = parseFeed(el.dataset.legendFeed).map(([id, n]) => `<span><i style="--c:${CAT_COLOR[id]}"></i>${CATS[id]} <b>${n}</b></span>`).join('');
+});
+// 15칸 띠: 피드에 나온 카테고리만 색, 나머지는 빈 칸 ('all'이면 15색 모두)
+document.querySelectorAll('[data-strip]').forEach(el => {
+  const v = el.dataset.strip, have = v === 'all' ? new Set(CAT_IDS.map(String)) : new Set(parseFeed(v).map(x => String(x[0])));
+  el.innerHTML = CAT_IDS.map(id => have.has(String(id)) ? `<i style="--c:${CAT_COLOR[id]}" title="${CATS[id]}"></i>` : '<i class="off"></i>').join('');
 });
 document.querySelectorAll('[data-swatches]').forEach(el => {
   el.innerHTML = CAT_IDS.map(id => `<div><i style="--c:${CAT_COLOR[id]}"></i>${wrapName(id)}</div>`).join('');
