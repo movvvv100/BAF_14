@@ -45,7 +45,7 @@ def yt(path, **p):
             with urllib.request.urlopen(url, timeout=40) as r: return json.load(r)
         except urllib.error.HTTPError as e:
             body = e.read().decode('utf-8', 'ignore')
-            if e.code == 403 and 'quota' in body.lower(): sys.exit('YouTube 한도 초과: 오늘 수집을 멈춰요 (어제까지 쌓인 데이터는 그대로)')
+            if e.code in (403, 429) and 'quota' in body.lower(): sys.exit('YouTube 한도 초과: 오늘 수집을 멈춰요 (어제까지 쌓인 데이터는 그대로)')
             if e.code in (400, 404): return None
             err = f'{e.code} {body[:120]}'
         except Exception as e: err = repr(e)

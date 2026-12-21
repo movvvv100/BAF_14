@@ -61,7 +61,7 @@ async function yt(path, params){
   ytUnits[path==='search'?'search':'other']++;
   const j = await r.json().catch(()=>({}));
   if(!r.ok){
-    if (r.status===403 && /quota/i.test(JSON.stringify(j))) ytOut = true;
+    if ((r.status===403 || r.status===429) && /quota/i.test(JSON.stringify(j))) ytOut = true;   // 12/21: 검색 한도 초과가 429로 옴
     throw new Error(`YouTube 오류 (${path}, ${r.status}): ${j.error?.message||''}`);
   }
   return j;
