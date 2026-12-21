@@ -966,8 +966,11 @@ $('btnNew').onclick = () => {
 };
 
 // 사이드바: 접기/펼치기, 목차 이동, 현재 위치 표시
-const narrow = () => matchMedia('(max-width:860px)').matches;
-$('burger').onclick = () => document.body.classList.toggle(narrow() ? 'open' : 'collapsed');
+const narrow = () => matchMedia('(max-width:1100px)').matches;
+$('burger').onclick = () => {
+  document.body.classList.toggle(narrow() ? 'open' : 'collapsed');
+  setTimeout(() => dispatchEvent(new Event('resize')), 260);
+};
 function setNav(id){ document.querySelectorAll('#side a.nav').forEach(a => a.classList.toggle('on', a.dataset.sec===id)); }
 $('side').addEventListener('click', e => {
   const a = e.target.closest('a.nav'); if (!a) return;
