@@ -93,7 +93,7 @@ const ANTI = (() => {
     const lines = cands.map((v, i) => `${i}\t${CATS[v.cat] || ''}\t${v.title.slice(0, 70)}\t${v.channel.slice(0, 20)}`).join('\n');
     const prompt = `한 사람의 유튜브 추천 피드와, 그 사람에게 보여 줄 "반대 영상" 후보가 있다. 후보마다 점수를 매겨라.
 [이 사람의 피드 영상 제목 일부] ${(A.titles || A.feed?.map(f => f.t) || []).slice(0, 50).join(' | ')}
-[성향] 기술 태도 ${P.tech ?? '모름'} (−1 비판 ~ 1 낙관), 정치 ${P.pol ?? '모름'} (−1 진보 ~ 1 보수), 특징: ${(P.traits || []).map(t => t.t || t).join(', ')}
+[뚜렷한 쏠림] ${Object.entries(A.plan?.axes || {}).filter(([, x]) => x.ok).map(([k, x]) => k === '아이돌' ? `아이돌 '${x.name}'` : `${k} ${x.mean > 0 ? '+' : ''}${x.mean.toFixed(1)} (${k === '기술' ? '−1 비판 ~ 1 낙관' : '−1 진보 ~ 1 보수'})`).join(', ') || '없음 (입장이 없는 영상은 s=0)'}, 특징: ${(P.traits || []).map(t => t.t || t).join(', ')}
 [후보: 번호, 카테고리, 제목, 채널]
 ${lines}
 
@@ -119,7 +119,9 @@ JSON만 출력: {"r":[[번호,d,s,q,f], ...]} 모든 후보를 빠짐없이, 숫
     const R = reflect(A), P = A.plan || {}, today = M.made?.slice(0, 10) || new Date().toISOString().slice(0, 10);
     const mine = new Set((A.allChannels || []).map(norm));
     const top = CAT_IDS.filter(id => A.catCount[id]).sort((a, b) => A.catCount[b] - A.catCount[a]);
-    const top3 = top.slice(0, 3);
+    // '잘 아는 분야' = 피드의 10% 이상(최소 3개)인 카테고리만 (12/21 피드백: 몇 개 안 나온 분야를 잘 안다고 보지 않음)
+    const top3 = top.filter(id => A.catCount[id] >= Math.max(3, A.n * .1)).slice(0, 3);
+    if (!top3.length && top.length) top3.push(top[0]);
     // 사각지대 (12/21 피드백으로 빡세게): 내 피드에 0~1개만 나온 카테고리만. 한 번도 안 나온 카테고리가 먼저, 그 안에서는 평균 반사 비중 순
     //  - 0개: 그 분야 최상위 인기 영상 (단, AI 채점에서 내 피드와 비슷한 내용이면 뺀다)
     //  - 1개: 그 분야 조회수 상위 10~50% (오늘 인기 차트에 오른 영상은 뺀다)
