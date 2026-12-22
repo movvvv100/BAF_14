@@ -304,7 +304,8 @@ body.collapsed main{margin-left:0}
 .yt-chcard{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:7px 10px;align-items:center;padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line);text-align:left;transition:background .16s ease,border-color .16s ease}
 :root:not([data-theme="light"]) .yt-chcard{background:#121212}
 .yt-chcard:hover{background:var(--surface-2);border-color:color-mix(in srgb,var(--text) 22%,var(--line))}
-.yt-chcard.is-skel{opacity:.82}
+.yt-chcard.is-skel{opacity:.6;pointer-events:none}.yt-chcard.is-skel .yt-chava{background:var(--surface-2)}
+.yt-chempty{margin:0;padding:24px 14px;color:var(--text-2);font-size:14px;line-height:1.6;text-align:center;word-break:keep-all}
 .yt-chtop{grid-column:1;grid-row:1;display:flex;align-items:center;gap:10px;min-width:0}
 .yt-chava{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:13.5px;font-weight:700}
 .yt-chwho{min-width:0;flex:1}

@@ -904,7 +904,7 @@ function logPlan(A){
 /* ───────── 화면 그리기 ───────── */
 let STATE = null, current = 0, feedKind = 'all';
 const KIND_ORDER = ['same','cat','other','foreign','rookie'];
-const KIND_CHIP = {all:'전체', same:'같은 관심사', cat:'사각지대 인기', other:'반대 입장', foreign:'해외 인기', rookie:'마이너 · 신인'};
+const KIND_CHIP = {all:'전체', same:'같은 관심사', cat:'사각지대 인기', other:'반대 입장', foreign:'해외 인기', rookie:'마이너'};
 const feedIdxKey = s => 'ebutuoy.feedIdx:' + (s?.viewing ? 'v:' + s.viewing.id : String(s?.at || (s?.A?.sample ? 'sample' : '0')));
 function readFeedIdx(s){ try { return Math.max(0, parseInt(sessionStorage.getItem(feedIdxKey(s)) || '0', 10) || 0); } catch { return 0; } }
 function saveFeedIdx(s, i){ try { sessionStorage.setItem(feedIdxKey(s), String(i)); } catch {} }
