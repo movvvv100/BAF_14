@@ -1443,14 +1443,40 @@ function showSaved(rotate = false){
 }
 // 발표 예시: 주소에 ?demo 를 붙이면 미리 분석해 둔 결과(data/demo/result.json)를 API 없이 바로 연다.
 // 내 결과로 저장되므로 이후 그 브라우저에서는 그냥 들어와도 이 결과가 보인다. (새로 분석하면 덮어씀)
+// 실제 분석과 같은 화면(판독 기록 → 4단계 → 화면 넘기기 → 반전)을 저장된 값으로 재생한다. 약 15초, '건너뛰기'로 바로 결과.
 async function showDemo(){
+  Stage.open();
+  const closeStage = () => { Stage.on = false; Stage.stopBeat(); Stage.stopHud(); $('stage').classList.add('hidden'); document.body.style.overflow = ''; };
+  let st;
   try {
     const r = await fetch('data/demo/result.json?v=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status);
-    const st = await r.json(); if (!st?.A || !st?.sets?.length) throw new Error('bad demo');
+    st = await r.json(); if (!st?.A || !st?.sets?.length) throw new Error('bad demo');
     st.at = st.at || Date.now(); STATE = st; save(); show(st);
     try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
-    return true;
-  } catch(e){ console.warn('demo', e); return false; }
+  } catch(e){ console.warn('demo', e); closeStage(); return false; }
+  try { await demoStage(st); } catch(e){ console.warn('demo 연출', e); closeStage(); }   // 연출이 막혀도 결과는 보인다
+  return true;
+}
+async function demoStage({A, sets}){
+  const shot = A.shotTheme || 'light', site = A.siteTheme || 'dark';
+  Stage.prefetch(A.feed, shot);
+  Stage.step('1/4 캡처 읽기');
+  LOG('$ ebutuoy analyze --demo', 'h');
+  LOG('미리 분석해 둔 결과를 다시 재생해요. 화면은 피드의 카테고리 비중대로 재현한 것이에요', 'dim');
+  Stage.heartbeat(['영상 카드 경계 찾는 중','썸네일 아래 제목 줄 판독 중','채널명과 조회수 줄 분리 중','유튜브 카테고리 15종과 대조 중']);
+  await Stage.wait(2200); Stage.stopBeat();
+  logAnalysis(A, null); await Stage.drain(); await Stage.wait(500);
+  Stage.step('2/4 채널 깊이 보기'); LOG('한국 인기 영상과 비교', 'h');
+  if (A.trend){ const t = Object.entries(A.trend).sort((a,b)=>b[1]-a[1]).slice(0,4); LOG('한국 인기 영상에 많은 카테고리: ' + t.map(([id,c]) => `${CATS[id]} ${c}개`).join(' · '), 'k'); }
+  await Stage.drain(); await Stage.wait(1200);
+  Stage.step('3/4 반대 기준 만들기'); logPlan(A);
+  await Stage.drain(); await Stage.wait(1200);
+  Stage.step('4/4 반대 영상 모으기'); LOG('반대 영상 수집', 'h');
+  await Stage.wait(1000);
+  LOG(`반대 피드 ${sets.length}묶음 × 12칸 완성`, 'h'); LOG('알고리즘을 뒤집어요.', 'big');
+  await Stage.flipThrough([], A.feed, shot);
+  await Stage.flicker();
+  await Stage.reveal(site);
 }
 addEventListener('DOMContentLoaded', () => { if (new URLSearchParams(location.search).has('demo')) showDemo().then(ok => ok || showSaved(true)); else showSaved(true); });
 

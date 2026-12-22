@@ -547,10 +547,11 @@ details td:first-child,details th:first-child{text-align:left}
 .st-brow b{text-align:right;font:700 11px/1 "SF Mono","JetBrains Mono",ui-monospace,Menlo,monospace;color:#9cf2ab;font-variant-numeric:tabular-nums}
 
 /* 슬라이드(캡처 넘기기) 전환 시: CRT 창은 물러나고 #btnSkip만 좌하단 고정 유지 */
+.stage.sliding .st-win,.stage.sliding .st-chrome{transform:none;filter:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;contain:none;will-change:auto}   /* 이게 남아 있으면 건너뛰기의 fixed 기준이 창 안이 돼 가운데에 찌그러짐 */
 .stage.sliding .st-win{position:static;width:0;height:0;overflow:visible;background:none;border:0;box-shadow:none;pointer-events:none}
 .stage.sliding .st-chrome{background:none;border:0;padding:0;height:0}
 .stage.sliding .st-deck,.stage.sliding .st-dots,.stage.sliding .st-url,.stage.sliding .st-tabs,.stage.sliding .st-mute{display:none}
-.stage.sliding .skip{position:fixed;left:20px;bottom:16px;z-index:8;pointer-events:auto;background:rgba(15,18,16,.84);border-color:rgba(255,255,255,.22)}
+.stage.sliding .skip{position:fixed;white-space:nowrap;left:20px;bottom:16px;z-index:8;pointer-events:auto;background:rgba(15,18,16,.84);border-color:rgba(255,255,255,.22)}
 .slides{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;transition:filter .32s ease}
 .slides::after{content:"";position:absolute;inset:12px;border:1px solid rgba(110,231,135,.16);border-radius:10px;pointer-events:none;z-index:2}
 .slides img{width:100%;height:100%;object-fit:contain;background:#000}
