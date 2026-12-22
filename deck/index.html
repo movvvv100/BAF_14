@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ebuTuoY 최종 발표</title>
 <meta name="claude:search" content="데이터 시각화 팀 프로젝트의 최종 발표 슬라이드. 화살표 키나 단추로 한 장씩 넘겨 보는 어두운 남색 바탕의 HTML 발표 자료로, 문제 정의, 데이터, 작동 방식, 시연, 시각화 설계, 결과와 한계 순서이며 부록이 붙어 있다.">
-<link rel="stylesheet" href="deck.css?v=1222s">
+<link rel="stylesheet" href="deck.css?v=1222v">
 </head>
 <body>
 <div id="stage">
@@ -283,18 +283,18 @@
     <div class="slots" data-slots data-in></div>
     <div class="kinds" data-in>
       <div><i style="--kc:#f4f4f7"></i><span><b>같은 관심사, 다른 것</b>야구 → 배구</span><em>4</em></div>
-      <div><i style="--kc:#d3d8e6"></i><span><b>처음 보는 카테고리</b>한 번도 안 나온 카테고리의 인기 영상</span><em>4</em></div>
-      <div><i style="--kc:#b3bbd1"></i><span><b>다른 관점</b>다른 시청층이 보는 같은 주제</span><em>2</em></div>
+      <div><i style="--kc:#d3d8e6"></i><span><b>사각지대 인기</b>내 피드에 거의 안 나온 카테고리의 인기 영상</span><em>4</em></div>
+      <div><i style="--kc:#b3bbd1"></i><span><b>반대 입장</b>같은 주제 안의 반대 의견 (기술 낙관 → 비판)</span><em>2</em></div>
       <div><i style="--kc:#939eba"></i><span><b>해외 인기</b>다른 나라 지금 인기 영상</span><em>1</em></div>
-      <div><i style="--kc:#7a86a5"></i><span><b>신인</b>최근 30일, 조회수 2,000 이하</span><em>1</em></div>
+      <div><i style="--kc:#7a86a5"></i><span><b>마이너 · 방금 올라옴</b>내 분야의 조회수 2,000 이하, 또는 막 올라온 영상</span><em>1</em></div>
     </div>
   </div>
   <p class="foot">같은 구성으로 다섯 화면, 모두 60개. 칸마다 왜 반대인지 이유가 붙어요</p>
   <aside class="notes">발표자: ____
-"반대 피드 한 화면은 12칸입니다. 같은 관심사 안의 다른 것 넷, 한 번도 안 나온 카테고리 넷, 다른 관점 둘, 해외 인기 하나, 신인 하나."
-"‘반대’ 중 카테고리, 나라, 조회수는 계산으로 정하고, 관점은 Gemini가 채널 정보를 읽고 정합니다."
-[세부] 12칸 배치는 js/data.js의 CONFIG.LAYOUT.
-[질문 대비] 비율(4·4·2·1·1)은 팀이 정한 값. 근거 기록 없음 → 동훈님 확인. 처음 보는 카테고리는 검색 대신 인기 차트(1단위)로, 차트가 없으면 검색(최대 2번).</aside>
+"반대 피드 한 화면은 12칸입니다. 같은 관심사 안의 다른 것 넷, 내 피드에 거의 안 나온 카테고리의 인기 영상 넷, 같은 주제의 반대 입장 둘, 해외 인기 하나, 그리고 내 분야의 마이너 영상이나 막 올라온 영상 하나."
+"카테고리, 나라, 조회수는 계산으로 정하고, 반대 입장과 '얼마나 다른지'는 Gemini가 점수를 매깁니다."
+[세부] 12칸 배치는 js/data.js의 CONFIG.LAYOUT, 칸별 기준은 js/anti.js(반대 피드 v2, PR #32). 사각지대는 PR #35 기준: 내 피드에 0~1개 나온 카테고리만, 0개를 먼저. 내 피드와 너무 비슷한 영상(의미 거리 0.5 미만)은 뺌. 영상은 아침마다 모은 저장본을 먼저 쓰고 모자랄 때만 검색.
+[질문 대비] 비율(4·4·2·1·1)은 팀이 정한 값. 근거 기록 없음 → 동훈님 확인. 칸 종류마다 참고한 연구는 js/anti.js 머리 주석(Steck 2018 보정 추천, Bail 2018 반대 관점 노출의 역효과 등).</aside>
 </section>
 
 <section class="slide" id="longtail" data-theme="dark" data-title="모은 영상의 조회수" data-sec="30" data-stage="데이터 처리와 분석">
@@ -302,18 +302,18 @@
   <div class="body fill">
     <div class="card longtail" data-in>
       <p class="lg"><span><i class="lo"></i>2,000회 이하</span><span><i class="mid"></i>그 사이</span><span><i class="hi"></i>20만 회 이상</span><span class="u2">가로: 조회수 (로그 눈금, 한 칸마다 10배) · 세로: 영상 비율</span></p>
-      <svg viewBox="0 0 1400 450" class="chart lt" role="img" aria-label="올라온 지 일주일 넘은 영상 19,087개의 조회수 분포. 2,000회 이하 29.9%, 약 20만 회 이상 18.9%"><line x1="110" x2="1370" y1="400.0" y2="400.0" class="g z"/><text x="96" y="406.0" class="ax" text-anchor="end">0%</text><line x1="110" x2="1370" y1="280.0" y2="280.0" class="g"/><text x="96" y="286.0" class="ax" text-anchor="end">3%</text><line x1="110" x2="1370" y1="160.0" y2="160.0" class="g"/><text x="96" y="166.0" class="ax" text-anchor="end">6%</text><line x1="110" x2="1370" y1="40.0" y2="40.0" class="g"/><text x="96" y="46.0" class="ax" text-anchor="end">9%</text><rect x="111.5" y="388.7" width="36.4" height="11.3" class="lo"/><rect x="150.9" y="382.4" width="36.4" height="17.6" class="lo"/><rect x="190.2" y="380.9" width="36.4" height="19.1" class="lo"/><rect x="229.6" y="369.6" width="36.4" height="30.4" class="lo"/><rect x="269.0" y="338.4" width="36.4" height="61.6" class="lo"/><rect x="308.4" y="338.0" width="36.4" height="62.0" class="lo"/><rect x="347.8" y="324.3" width="36.4" height="75.7" class="lo"/><rect x="387.1" y="315.3" width="36.4" height="84.7" class="lo"/><rect x="426.5" y="297.9" width="36.4" height="102.1" class="lo"/><rect x="465.9" y="279.1" width="36.4" height="120.9" class="lo"/><rect x="505.2" y="282.9" width="36.4" height="117.1" class="lo"/><rect x="544.6" y="279.1" width="36.4" height="120.9" class="lo"/><rect x="584.0" y="66.8" width="36.4" height="333.2" class="lo"/><rect x="623.4" y="228.2" width="36.4" height="171.8" class="mid"/><rect x="662.8" y="212.6" width="36.4" height="187.4" class="mid"/><rect x="702.1" y="180.6" width="36.4" height="219.4" class="mid"/><rect x="741.5" y="159.4" width="36.4" height="240.6" class="mid"/><rect x="780.9" y="108.3" width="36.4" height="291.7" class="mid"/><rect x="820.2" y="71.4" width="36.4" height="328.6" class="mid"/><rect x="859.6" y="82.1" width="36.4" height="317.9" class="mid"/><rect x="899.0" y="120.0" width="36.4" height="280.0" class="mid"/><rect x="938.4" y="154.4" width="36.4" height="245.6" class="mid"/><rect x="977.8" y="201.7" width="36.4" height="198.3" class="hi"/><rect x="1017.1" y="247.2" width="36.4" height="152.8" class="hi"/><rect x="1056.5" y="301.5" width="36.4" height="98.5" class="hi"/><rect x="1095.9" y="343.2" width="36.4" height="56.8" class="hi"/><rect x="1135.2" y="369.8" width="36.4" height="30.2" class="hi"/><rect x="1174.6" y="385.1" width="36.4" height="14.9" class="hi"/><rect x="1214.0" y="393.9" width="36.4" height="6.1" class="hi"/><rect x="1253.4" y="397.7" width="36.4" height="2.3" class="hi"/><rect x="1292.8" y="399.6" width="36.4" height="0.4" class="hi"/><rect x="1332.1" y="399.8" width="36.4" height="0.2" class="hi"/><text x="110.0" y="430" class="ax" text-anchor="middle">0</text><text x="267.5" y="430" class="ax" text-anchor="middle">10</text><text x="425.0" y="430" class="ax" text-anchor="middle">100</text><text x="582.5" y="430" class="ax" text-anchor="middle">1천</text><text x="740.0" y="430" class="ax" text-anchor="middle">1만</text><text x="897.5" y="430" class="ax" text-anchor="middle">10만</text><text x="1055.0" y="430" class="ax" text-anchor="middle">100만</text><text x="1212.5" y="430" class="ax" text-anchor="middle">1천만</text><text x="1370.0" y="430" class="ax" text-anchor="middle">1억</text><line x1="629.9" x2="629.9" y1="26" y2="400" class="m1"/><text x="619.9" y="20" class="lab acc" text-anchor="end">2,000회 · 신인 칸 기준</text><line x1="943.8" x2="943.8" y1="26" y2="400" class="m2"/><text x="953.8" y="20" class="lab" text-anchor="start">약 20만 회 · 한국 인기 영상 가운데값</text><text x="354.1" y="152.0" class="big lo" text-anchor="middle">30%</text><text x="354.1" y="186.0" class="lab" text-anchor="middle">2,000회 이하</text><text x="1173.1" y="152.0" class="big hi" text-anchor="middle">19%</text><text x="1173.1" y="186.0" class="lab" text-anchor="middle">20만 회 이상</text></svg>
+      <svg viewBox="0 0 1400 450" class="chart lt" role="img" aria-label="올라온 지 일주일 넘은 영상 19,087개의 조회수 분포. 2,000회 이하 29.9%, 약 20만 회 이상 18.9%"><line x1="110" x2="1370" y1="400.0" y2="400.0" class="g z"/><text x="96" y="406.0" class="ax" text-anchor="end">0%</text><line x1="110" x2="1370" y1="280.0" y2="280.0" class="g"/><text x="96" y="286.0" class="ax" text-anchor="end">3%</text><line x1="110" x2="1370" y1="160.0" y2="160.0" class="g"/><text x="96" y="166.0" class="ax" text-anchor="end">6%</text><line x1="110" x2="1370" y1="40.0" y2="40.0" class="g"/><text x="96" y="46.0" class="ax" text-anchor="end">9%</text><rect x="111.5" y="388.7" width="36.4" height="11.3" class="lo"/><rect x="150.9" y="382.4" width="36.4" height="17.6" class="lo"/><rect x="190.2" y="380.9" width="36.4" height="19.1" class="lo"/><rect x="229.6" y="369.6" width="36.4" height="30.4" class="lo"/><rect x="269.0" y="338.4" width="36.4" height="61.6" class="lo"/><rect x="308.4" y="338.0" width="36.4" height="62.0" class="lo"/><rect x="347.8" y="324.3" width="36.4" height="75.7" class="lo"/><rect x="387.1" y="315.3" width="36.4" height="84.7" class="lo"/><rect x="426.5" y="297.9" width="36.4" height="102.1" class="lo"/><rect x="465.9" y="279.1" width="36.4" height="120.9" class="lo"/><rect x="505.2" y="282.9" width="36.4" height="117.1" class="lo"/><rect x="544.6" y="279.1" width="36.4" height="120.9" class="lo"/><rect x="584.0" y="66.8" width="36.4" height="333.2" class="lo"/><rect x="623.4" y="228.2" width="36.4" height="171.8" class="mid"/><rect x="662.8" y="212.6" width="36.4" height="187.4" class="mid"/><rect x="702.1" y="180.6" width="36.4" height="219.4" class="mid"/><rect x="741.5" y="159.4" width="36.4" height="240.6" class="mid"/><rect x="780.9" y="108.3" width="36.4" height="291.7" class="mid"/><rect x="820.2" y="71.4" width="36.4" height="328.6" class="mid"/><rect x="859.6" y="82.1" width="36.4" height="317.9" class="mid"/><rect x="899.0" y="120.0" width="36.4" height="280.0" class="mid"/><rect x="938.4" y="154.4" width="36.4" height="245.6" class="mid"/><rect x="977.8" y="201.7" width="36.4" height="198.3" class="hi"/><rect x="1017.1" y="247.2" width="36.4" height="152.8" class="hi"/><rect x="1056.5" y="301.5" width="36.4" height="98.5" class="hi"/><rect x="1095.9" y="343.2" width="36.4" height="56.8" class="hi"/><rect x="1135.2" y="369.8" width="36.4" height="30.2" class="hi"/><rect x="1174.6" y="385.1" width="36.4" height="14.9" class="hi"/><rect x="1214.0" y="393.9" width="36.4" height="6.1" class="hi"/><rect x="1253.4" y="397.7" width="36.4" height="2.3" class="hi"/><rect x="1292.8" y="399.6" width="36.4" height="0.4" class="hi"/><rect x="1332.1" y="399.8" width="36.4" height="0.2" class="hi"/><text x="110.0" y="430" class="ax" text-anchor="middle">0</text><text x="267.5" y="430" class="ax" text-anchor="middle">10</text><text x="425.0" y="430" class="ax" text-anchor="middle">100</text><text x="582.5" y="430" class="ax" text-anchor="middle">1천</text><text x="740.0" y="430" class="ax" text-anchor="middle">1만</text><text x="897.5" y="430" class="ax" text-anchor="middle">10만</text><text x="1055.0" y="430" class="ax" text-anchor="middle">100만</text><text x="1212.5" y="430" class="ax" text-anchor="middle">1천만</text><text x="1370.0" y="430" class="ax" text-anchor="middle">1억</text><line x1="629.9" x2="629.9" y1="26" y2="400" class="m1"/><text x="619.9" y="20" class="lab acc" text-anchor="end">2,000회 · 마이너 칸 기준</text><line x1="943.8" x2="943.8" y1="26" y2="400" class="m2"/><text x="953.8" y="20" class="lab" text-anchor="start">약 20만 회 · 한국 인기 영상 가운데값</text><text x="354.1" y="152.0" class="big lo" text-anchor="middle">30%</text><text x="354.1" y="186.0" class="lab" text-anchor="middle">2,000회 이하</text><text x="1173.1" y="152.0" class="big hi" text-anchor="middle">19%</text><text x="1173.1" y="186.0" class="lab" text-anchor="middle">20만 회 이상</text></svg>
     </div>
   </div>
-  <p class="foot">반대 피드 12칸 중 <b class="accent">‘신인’ 칸은 왼쪽, 2,000회 이하</b>에서 꺼내 와요. 저희가 고른 채널과 검색어로 모은 영상이라 유튜브 전체와는 달라요</p>
+  <p class="foot">반대 피드의 <b class="accent">‘마이너’ 칸은 왼쪽, 2,000회 이하</b>에서 꺼내 와요. 저희가 고른 채널과 검색어로 모은 영상이라 유튜브 전체와는 달라요</p>
   <aside class="notes">발표자: ____  (평가: 데이터 처리와 분석 — 출처, 분석 기법)
 "저희가 매일 자동으로 모은 영상이 11만 6천 개입니다. 그중 올라온 지 일주일이 넘었을 때 조회수를 잰 1만 9천 개를 조회수로 줄 세워 봤습니다."
 "가로가 조회수인데 한 칸마다 10배씩 커집니다. 일주일이 지나도 10개 중 3개는 2,000회도 안 되고, 한국 인기 영상 수준인 20만 회를 넘는 건 5개 중 1개 정도입니다."
-"알고리즘이 주로 꺼내 주는 건 오른쪽 끝입니다. 그래서 반대 피드에는 왼쪽, 아직 거의 안 본 영상을 꺼내 오는 ‘신인’ 칸을 따로 두었습니다."
+"알고리즘이 주로 꺼내 주는 건 오른쪽 끝입니다. 그래서 반대 피드에는 왼쪽, 아직 거의 안 본 영상을 꺼내 오는 ‘마이너’ 칸을 따로 두었습니다."
 [왜 일주일 넘은 영상만] 수집은 대부분 올라온 직후라(84%가 7일 안), 그때 잰 조회수는 시간이 덜 쌓여서 낮게 나온다. 전체 116,005개로 그리면 2,000회 이하 40.4%, 20만 회 이상 9.6%로 메시지가 과장된다. 그래서 7일 이상 지난 영상만 썼다.
 [숫자] outside-the-feed data/raw_pool.json (2026-12-18 생성, 116,006개, 조회수 있는 것 116,005개). 수집일(first_seen) − 게시일(published) ≥ 7일인 19,087개. 2,000회 이하 29.9%, 196,647회 이상 18.9%, 가운데값 18,661회. 20만 회 기준 = 콘텐츠 지도(2026-12-10)의 한국 인기 영상 388개 조회수 가운데값 196,647회. 막대 = 로그10(조회수+1)을 0.25 폭으로 나눈 구간별 비율. 1천~1,800 구간이 튀는 건 그 구간에 검색으로 모은 영상이 몰려서(1,590개 중 1,490개).
 [주의] 이 영상들은 저희가 고른 채널(RSS)과 검색어로 모은 것이라 유튜브 전체의 분포가 아니다. "유튜브 영상의 30%"라고 말하지 말 것. 조회수는 잰 것이고, "알고리즘이 안 보여 준다"는 직접 잰 것이 아니다.
-[질문 대비] 반대 피드 중 이 왼쪽 구간에서 꺼내는 건 지금 12칸 중 1칸(신인: 최근 30일, 2,000회 이하). 쇼츠 포함(19,087개 중 7,238개).</aside>
+[질문 대비] 반대 피드 중 이 왼쪽 구간에서 꺼내는 건 12칸 중 1칸(마이너: 내 분야, 2,000회 이하. 같은 칸에 '방금 올라옴'도 번갈아 들어감). 쇼츠 포함(19,087개 중 7,238개).</aside>
 </section>
 
 <section class="slide" id="metric" data-theme="dark" data-title="편향 지수" data-sec="35" data-stage="데이터 처리와 분석">
@@ -400,7 +400,7 @@
   <header><p class="eyebrow">우리가 만든 것</p><h1>캡처 몇 장이면, 세 개의 탭이 내 피드로 채워져요</h1><p class="lede">모든 그림은 <b class="accent">올린 사람의 피드로</b> 다시 그려져요</p></header>
   <div class="body fill">
     <div class="map4" data-in>
-      <div class="col"><p class="tg">시연 1</p><div class="card"><p class="k">입구</p><h3>올리고, 뒤집기</h3><p class="r">홈 화면 캡처를 AI가 읽고 화면이 뒤집혀요</p><div class="viz"><div class="mini" data-mini="24,24,26"></div></div><ul><li>캡처 올리기</li><li>분석 전 질문</li><li>뒤집히는 전환</li></ul></div></div>
+      <div class="col"><p class="tg">시연 1</p><div class="card"><p class="k">시작</p><h3>올리고, 뒤집기</h3><p class="r">홈 화면 캡처를 AI가 읽고 화면이 뒤집혀요</p><div class="viz"><div class="mini" data-mini="24,24,26"></div></div><ul><li>캡처 올리기</li><li>분석 전 질문</li><li>뒤집히는 전환</li></ul></div></div>
       <div class="col"><p class="tg">시연 1</p><div class="card me"><p class="k accent">피드 탭</p><h3>반대 피드</h3><p class="r">알고리즘이 안 보여 준 영상 60개</p><div class="viz"><div class="grid12" data-layout></div></div><ul><li>12칸 × 추천 5세트</li><li>칸마다 ‘왜 반대인지’</li><li>새 카테고리를 열면 편향 지수가 내려감</li></ul></div></div>
       <div class="col"><p class="tg">시연 2</p><div class="card"><p class="k">체험 탭</p><h3>내 알고리즘 속으로</h3><p class="r">내 피드를 우주와 빙산으로 바꿔 체험해요</p><div class="viz"><div class="planets" aria-hidden="true"><i style="--c:#c74fb3;--d:90px"></i><i style="--c:#c9a973;--d:52px"></i><i style="--c:#30add6;--d:42px"></i><i style="--c:#2e9e52;--d:42px"></i><i style="--c:#d7b022;--d:42px"></i><i style="--c:#7a4aba;--d:30px"></i><i style="--c:#e48233;--d:30px"></i><i style="--c:#8489da;--d:30px"></i></div><p class="cap">행성 크기 = 카테고리별 영상 수</p></div><ul><li>알고리즘 유니버스</li><li>나의 시점</li><li>알고리즘 빙산</li><li>카드팩</li></ul></div></div>
       <div class="col"><p class="tg">시연 3 · 4</p><div class="card"><p class="k">리캡 탭</p><h3>숫자로 정리</h3><p class="r">남들과 비교하고, 바꿔 보는 리포트</p><div class="viz"><div class="bars0" data-bars="24:9,26:3,10:2,17:2,22:2"></div></div><ul><li>리캡 카드 11장</li><li>콘텐츠 지도, 리포트</li><li>관점의 스펙트럼, 다리 놓기</li><li>다른 사람들, 7일 루틴</li></ul></div></div>
@@ -563,11 +563,11 @@
 </section>
 
 <section class="slide" id="choices" data-theme="dark" data-title="구현 과정의 선택" data-sec="45" data-stage="설계와 구현">
-  <header><p class="eyebrow">구현 과정의 선택</p><h1>막혔던 네 곳, 이렇게 풀었어요</h1><p class="lede">AI가 짠 코드를 <b class="accent">‘돌아가나, 맞나, 안전한가’</b> 순서로 다시 봤어요</p></header>
+  <header><p class="eyebrow">구현 과정의 선택</p><h1>막혔던 네 곳, 이렇게 풀었어요</h1><p class="lede">AI가 짠 코드를 <b class="accent">실행, 정확성, 보안</b> 순서로 다시 확인했어요</p></header>
   <div class="body fill">
     <div class="fixes" data-in>
       <div class="card"><p class="p">API 키가 공개 코드에 그대로 노출</p><h3>키는 서버에 두고, 서버가 대신 요청해요</h3><p class="e">코드를 공개해도 키는 안전해요</p></div>
-      <div class="card"><p class="p">유튜브 검색 한도로 하루 분석 6번</p><h3>한도가 끝나면 모아 둔 영상으로 채워요</h3><p class="e">언제 써도 결과가 나와요</p></div>
+      <div class="card"><p class="p">유튜브 검색 한도로 하루 분석 6번</p><h3>매일 아침 6시, 영상을 자동으로 모아 둬요</h3><p class="e">검색을 아끼고, 한도가 끝나도 결과가 나와요</p></div>
       <div class="card"><p class="p">삭제된 영상이 빈 칸으로 표시</p><h3>삭제된 영상은 자동으로 걸러요</h3><p class="e">모아 둘 때와 보여 줄 때 두 번 확인</p></div>
       <div class="card"><p class="p">영상 3,868개 지도는 실시간 계산이 무거움</p><h3>미리 계산해 두고 불러와요</h3><p class="e">빨리 뜨고, 다시 만들어도 같은 결과</p></div>
     </div>
@@ -609,7 +609,7 @@
 "오늘 14기 실험에서는 N명 중 M명이 세 번째부터 같은 주제를 골랐습니다." (숫자가 안 들어오면 이 줄은 건너뜀)
 "한계도 분명합니다. 캡처 몇 장은 피드의 일부이고, Gemini가 잘못 읽을 수 있습니다. AI가 쓴 요약 문장이 실제 숫자와 어긋난 적도 있어서, 카테고리 비율을 근거로 다시 쓰게 했습니다. 카테고리로는 같은 뉴스 안의 관점 차이를 못 잽니다. 지도는 하루치라 게임이 많습니다. 12칸 비율, MBTI 점수처럼 팀이 정한 값도 숨기지 않고 밝혀 둡니다."
 "다음 단계는 시청 기록과 결합해 ‘보여 준 것’과 ‘본 것’을 비교하는 겁니다."
-[질문 대비] 비교 기준 = 지금 한국 인기 영상 50개(+1 스무딩). 인기 차트가 보통 사람의 시청과 같지는 않음. 신인 기준 30일·2,000회 이하, 빙산 수심·카드 등급·물 위 10%는 연출.
+[질문 대비] 비교 기준 = 지금 한국 인기 영상 50개(+1 스무딩). 인기 차트가 보통 사람의 시청과 같지는 않음. 마이너 기준 2,000회 이하, 빙산 수심·카드 등급·물 위 10%는 연출.
 [검증 못 한 것] Gemini 카테고리 분류 정확도, 반대 영상이 정말 '반대'인지, 영상 수가 적으면 편향 지수가 높게 나오는 점.</aside>
 </section>
 
@@ -625,7 +625,7 @@
   <aside class="notes">발표자: ____  (평가: 결과 해석과 결론 — 결과와 한계, 정확성)
 "그럼 아무 영상이나 보면 내려갈까요? 아닙니다."
 "제 피드로 계산해 보면, 처음 보는 카테고리 영상 하나를 보면 35에서 30으로 내려갑니다. 그런데 이미 조금 있던 스포츠를 보면 그대로 35, 이미 가장 많은 엔터테인먼트를 또 보면 40으로 올라갑니다."
-"그래서 반대 피드 12칸 중 4칸은 내 피드에 없던 카테고리로 채웁니다. 새로운 걸 볼 때만 넓어지니까요."
+"그래서 반대 피드 12칸 중 4칸은 내 피드에 거의 안 나온 카테고리로 채웁니다. 새로운 걸 볼 때만 넓어지니까요."
 [숫자] 피드 24:9,26:3,10:2,17:2,22:2,20:1,23:1,28:1 (21개), 가중치 3. 처음 35.46. +교육(27) 29.61, +스포츠(17) 34.79, +노하우/스타일(26, 3개) 36.01, +엔터(24) 39.99. 영상 1개, 피드 1개 기준(n=1).</aside>
 </section>
 
@@ -683,7 +683,7 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
 
 
 <section class="slide" id="door" data-theme="dark" data-title="고를 거리를 문 앞에" data-sec="20" data-stage="결과와 한계">
-  <header><p class="eyebrow">그래서 ebuTuoY는</p><h1>고를 거리를 문 앞에 놓아 둘게요</h1><p class="lede">열어 볼지는 내가 골라요. 반대 피드 12칸 중 <b class="accent">4칸이 처음 보는 카테고리</b>예요</p></header>
+  <header><p class="eyebrow">그래서 ebuTuoY는</p><h1>고를 거리를 문 앞에 놓아 둘게요</h1><p class="lede">열어 볼지는 내가 골라요. 반대 피드 12칸 중 <b class="accent">4칸이 거의 안 나온 카테고리</b>예요</p></header>
   <div class="body fill">
     <div class="cage" data-in>
       <div class="card in"><p class="k">지금 내 피드 · 21개</p><ul><li><span class="nm" data-cat="24"></span><b>9</b></li><li><span class="nm" data-cat="26"></span><b>3</b></li><li><span class="nm" data-cat="10"></span><b>2</b></li><li><span class="nm" data-cat="17"></span><b>2</b></li><li><span class="nm" data-cat="22"></span><b>2</b></li><li><span class="nm" data-cat="20"></span><b>1</b></li><li><span class="nm" data-cat="23"></span><b>1</b></li><li><span class="nm" data-cat="28"></span><b>1</b></li></ul><p class="s">카테고리 8개, 숫자는 영상 수</p></div>
@@ -695,7 +695,7 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
   <aside class="notes">발표자: ____  (평가: 결과 해석과 결론 — 결론)
 "제 피드엔 한 번도 안 뜬 카테고리가 7개나 있었죠. 그래서 ebuTuoY는 반대 피드 12칸 중 4칸을 이 카테고리로 채워 문 앞에 놓아 둡니다. 열어 볼지는 여러분이 고르시면 됩니다."
 "나가 볼지는 내가 고릅니다. 다르게 본다고 잃는 건 없습니다. 보는 세상이 그만큼 넓어질 뿐입니다."
-[숫자] 피드 24:9,26:3,10:2,17:2,22:2,20:1,23:1,28:1 (21개, 8종). 없는 7종: 영화/애니, 자동차, 동물, 여행, 뉴스/정치, 교육, 사회/비영리. 12칸 배치(js/data.js CONFIG.LAYOUT): 같은 관심사 4, 처음 보는 카테고리 4, 다른 관점 2, 해외 인기 1, 신인 1. 5세트 × 4칸 = 20칸.</aside>
+[숫자] 피드 24:9,26:3,10:2,17:2,22:2,20:1,23:1,28:1 (21개, 8종). 없는 7종: 영화/애니, 자동차, 동물, 여행, 뉴스/정치, 교육, 사회/비영리. 12칸 배치(js/data.js CONFIG.LAYOUT): 같은 관심사 4, 사각지대 인기 4, 반대 입장 2, 해외 인기 1, 마이너·방금 올라옴 1. 사각지대는 PR #35 기준 0~1개 카테고리, 0개 먼저 → 제 피드면 한 번도 안 뜬 7개에서 나옴. 5세트 × 4칸 = 20칸.</aside>
 </section>
 
 <section class="slide" id="end" data-theme="dark" data-title="마무리" data-sec="15" data-stage="결과와 한계">
@@ -795,6 +795,6 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
 </div>
 <div id="rail"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="deck.js?v=1222s"></script>
+<script src="deck.js?v=1222v"></script>
 </body>
 </html>
