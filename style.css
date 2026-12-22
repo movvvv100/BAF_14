@@ -2391,3 +2391,18 @@ body[data-tab="explore"] .dcard .dk{color:var(--c,#7ee8ff)}
 .cp-entry-nav span:first-of-type{overflow:hidden;text-overflow:ellipsis}
 .cp-entry-nav[hidden]{display:none}
 .cp-entry-cnt{margin-left:auto;flex:none;font:500 12px/1 var(--font);color:var(--text-3);font-variant-numeric:tabular-nums}
+
+/* 12/22 겹침 점검 */
+.rc-miss span.more{opacity:1;width:auto;height:auto;margin:0;display:inline;cursor:inherit}   /* 피드 카드 ⋮ 단추용 .more 규칙(투명)이 섞여 '외 N개'가 안 보이던 것 */
+.rc-back[hidden]{display:none}
+.dive-hud{transition:opacity .2s}
+.dive-hud.under{opacity:0}
+.legend{flex-wrap:wrap;row-gap:6px}
+.legend>span:not(.lg-note){white-space:nowrap}
+@media(max-width:640px){
+  .rc-back{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}
+  .rc-back span{display:none}
+  .desc .mk{margin:0 12px 0 0}
+  .rc-diff .r{column-gap:12px}
+  .rc-diff .ax .v small{font-size:11px;letter-spacing:-.03em}
+}

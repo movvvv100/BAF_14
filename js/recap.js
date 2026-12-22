@@ -288,6 +288,23 @@ const Recap = (() => {
     let g = 12;
     while (g-- && over()) card.querySelectorAll('.huge').forEach(el => el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * .94 + 'px');
   }
+  // 바닥에 깔린 그림(색 띠·색칠한 면)은 글자 흐름과 따로 놓여서 넘침 검사에 안 걸린다 → 글자·단추 아래 끝을 재서 그림이 침범하지 않게 맞춘다
+  function clear(card){
+    const st = card.querySelector('.rc-stripes');
+    const below = el => el.offsetTop + el.offsetHeight;
+    if (st){
+      st.style.height = '';
+      const H = card.clientHeight, room = () => H - Math.max(...[...card.children].filter(e => e !== st && e.offsetHeight).map(below)) - 16;
+      if (room() < 96) card.classList.add('fit1');
+      if (room() < 96) card.classList.add('fit2');   // 아주 낮은 화면: 설명 문장을 빼고 띠 자리를 만든다
+      st.style.height = Math.max(56, Math.min(H * .44, room())) + 'px';
+    }
+    const fill = card.classList.contains('onfill') && card.querySelector('.art > i'), big = card.querySelector('.huge');
+    if (fill && big){   // 흰 숫자가 색칠한 면 위로 삐져나오면 숫자를 줄인다
+      let g = 14; const top = card.clientHeight * (1 - parseFloat(fill.style.height) / 100) + 10;
+      while (g-- && big.offsetTop < top) big.style.fontSize = parseFloat(getComputedStyle(big).fontSize) * .93 + 'px';
+    }
+  }
   // 겹침 원: 원 크기는 남은 높이에 맞추고, 겹친 넓이 = 일치율 (원 하나 넓이 대비)
   // 일치율은 카테고리마다 두 비율 중 작은 쪽을 더한 값이라, 겹친 넓이로 그대로 그릴 수 있다
   const lens = c => { const t = Math.min(1, c / 2); return (2 * Math.acos(t) - 2 * t * Math.sqrt(1 - t * t)) / Math.PI; };  // 반지름 1인 두 원, 중심 거리 c일 때 겹친 넓이 비율
@@ -312,7 +329,7 @@ const Recap = (() => {
     const h = Math.floor(limit - dk.getBoundingClientRect().top - 12);
     if (h > 200){ dk.style.height = h + 'px'; dk.style.minHeight = Math.min(380, h) + 'px'; }
   }
-  function fitAll(){ fitDeck(); els.forEach(c => { fit(c); venn(c); }); }
+  function fitAll(){ fitDeck(); els.forEach(c => { fit(c); clear(c); venn(c); }); }
   window.visualViewport?.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { if (Tabs.current() === 'recap') fitAll(); }, 150); });
   // 모바일: 카드가 화면을 채우는 동안 아래 편향 지수 칩을 숨긴다 (style.css body.rc-inview)
   if ('IntersectionObserver' in window){
@@ -446,8 +463,8 @@ const Recap = (() => {
   requestAnimationFrame(() => lock(true));
   // 카드의 '자세히' 단추로 아래 장에 내려갔을 때: 보던 리캡 카드로 돌아가는 단추
   const back = document.createElement('button');
-  back.type = 'button'; back.className = 'rc-back'; back.hidden = true;
-  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>리캡 카드로 돌아가기';
+  back.type = 'button'; back.setAttribute('aria-label', '리캡 카드로 돌아가기'); back.className = 'rc-back'; back.hidden = true;
+  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>리캡 카드로 돌아가기</span>';
   document.body.append(back);
   const syncBack = () => { back.hidden = !(Tabs.current() === 'recap' && started && box.getBoundingClientRect().bottom < innerHeight * .35); };
   addEventListener('scroll', syncBack, {passive: true});

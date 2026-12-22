@@ -259,6 +259,12 @@ const Viz = (() => {
       svg.append('text').attr('class','axis').attr('x',pad).attr('y',H/2-8).text(`← ${ax(0,-1)} 쪽`);
       svg.append('text').attr('class','axis').attr('x',W/2+8).attr('y',pad-14).text(`↑ ${ax(1,1)} 쪽`);
       svg.append('text').attr('class','axis').attr('x',W/2+8).attr('y',H-pad+24).text(`↓ ${ax(1,-1)} 쪽`);
+      // 좁은 화면: 가로축 이름 둘이 가운데에서 부딪히면 지도 맨 아래 양 끝으로 내린다 (점과도 겹치지 않게)
+      const axT = svg.selectAll('text.axis').nodes(), axW = axT.slice(0, 2).reduce((a, n) => a + n.getComputedTextLength(), 0);
+      if (axW > W - 2*pad - 60){
+        d3.select(axT[0]).attr('x', W - 4).attr('y', H - 4);
+        d3.select(axT[1]).attr('x', 4).attr('y', H - 4);
+      }
       const meI = pts.length-1, hiI = pts.findIndex(p=>p.hi);
       if (hiI >= 0) svg.append('line').attr('x1',xs(proj[meI][0])).attr('y1',ys(proj[meI][1])).attr('x2',xs(proj[meI][0])).attr('y2',ys(proj[meI][1]))
         .attr('stroke', ME_COLOR).attr('stroke-width',1.5).attr('stroke-dasharray','5 4')
@@ -299,13 +305,18 @@ const Viz = (() => {
         {x:off, y:-off+2, a:'start', bx:d.x+off, dy:-off-12},
         {x:-off, y:-off+2, a:'end', bx:d.x-off-w, dy:-off-12},
         {x:off, y:off+10, a:'start', bx:d.x+off, dy:off-3},
-        {x:-off, y:off+10, a:'end', bx:d.x-off-w, dy:off-3}
+        {x:-off, y:off+10, a:'end', bx:d.x-off-w, dy:off-3},
+        {x:0, y:-off-20, a:'middle', bx:d.x-w/2, dy:-off-33},
+        {x:-off, y:-off-14, a:'end', bx:d.x-off-w, dy:-off-28},
+        {x:-off, y:off+26, a:'end', bx:d.x-off-w, dy:off+13},
+        {x:0, y:off+30, a:'middle', bx:d.x-w/2, dy:off+17}
       ].map(c => ({...c, box:{x:c.bx-3, y:d.y+c.dy-2, width:w+6, height:h+4}}));
       const fits = c => c.box.x >= 4 && c.box.x + c.box.width <= W - 4 && c.box.y >= 12 && c.box.y + c.box.height <= H - 10;
       const free = cands.find(c => fits(c) && !boxes.some(b => hit(c.box, b)));
       // 빈 자리가 없으면: 덜 중요한 MBTI 이름표는 숨긴다(점에 마우스를 올리면 이름이 나옴). 나·인기 영상·내 MBTI는 겹쳐도 표시
       if (!free && rank(d) === 3){ d3.select(t).attr('display', 'none'); continue; }
-      const pick = free || cands.find(fits) || cands[0];
+      const area = b => boxes.reduce((s, o) => s + Math.max(0, Math.min(b.x+b.width, o.x+o.width) - Math.max(b.x, o.x)) * Math.max(0, Math.min(b.y+b.height, o.y+o.height) - Math.max(b.y, o.y)), 0);
+      const pick = free || cands.filter(fits).sort((p, q) => area(p.box) - area(q.box))[0] || cands[0];   // 빈 자리가 없으면 가장 덜 겹치는 자리
       d3.select(t).attr('display', null).attr('x', pick.x).attr('y', pick.y).attr('text-anchor', pick.a);
       boxes.push(pick.box);
     }

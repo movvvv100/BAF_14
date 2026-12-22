@@ -759,6 +759,9 @@ const Explore = (() => {
       this._act = act;
       const li = act - 1;
       oc.querySelectorAll('.ping').forEach(p => p.classList.toggle('dim', li >= 0 && li < LAYERS.length && +p.dataset.li !== li));
+      const hud = oc.querySelector('.dive-hud');
+      if (hud){ const h = hud.getBoundingClientRect();
+        hud.classList.toggle('under', [...oc.querySelectorAll('.dcard')].some(c => { const b = c.getBoundingClientRect(); return b.top < h.bottom + 8 && b.bottom > h.top - 8 && b.right > h.left && b.left < h.right; })); }
       $('bsMark').style.top = (focus*100).toFixed(2) + '%';
       $('bsDepth').textContent = depth.toLocaleString() + 'm';
       $('bsZone').textContent = act === 0 ? '수면' : act > LAYERS.length ? '해저' : LAYERS[act-1].zone;
