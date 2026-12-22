@@ -1944,6 +1944,8 @@ body[data-tab="explore"] .deep-zone::before{background:var(--deepbg)}
 body[data-tab="explore"] .article::before{background:var(--deepbg)}   /* 체험 탭은 끝까지 남색: 빙산 아래가 회색 → 흰색으로 바뀌던 문제 */
 body[data-tab="explore"] .sec>h2{color:#eef2ff}
 body[data-tab="explore"] .sec>.lead{color:rgba(238,242,255,.78)}
+body[data-tab="explore"] .dcard,body[data-tab="explore"] .dcard h3,body[data-tab="explore"] .creature,body[data-tab="explore"] .creature b{color:#e8f4ff}
+body[data-tab="explore"] .dcard .dk{color:var(--c,#7ee8ff)}
 /* 유니버스 범례: 핵심 두 줄을 굵게, 나머지는 작게 */
 .uni-legend .lg-key{font-weight:700;color:#fff}
 .uni-legend .lg-hd{font-size:11.5px;color:rgba(219,231,255,.55);margin-top:8px;padding-top:6px;border-top:1px solid rgba(127,184,255,.2)}

@@ -1106,24 +1106,30 @@
     closers.add(close);
 
     function render(){
-      modal.innerHTML = `
-        <div class="mt-box">
-          <div class="mt-head">
-            <div>
-              <h2 id="mtTitle">분석 방법 · 데이터 출처 및 한계</h2>
-              <p>ebuTuoY가 내 피드를 계산하는 수식, 데이터 출처 5종, 해석할 때 유의할 점이에요.</p>
+      if (!modal.querySelector('.mt-box')){
+        modal.innerHTML = `
+          <div class="mt-box">
+            <div class="mt-head">
+              <div>
+                <h2 id="mtTitle">분석 방법 · 데이터 출처 및 한계</h2>
+                <p>ebuTuoY가 내 피드를 계산하는 수식, 데이터 출처 5종, 해석할 때 유의할 점이에요.</p>
+              </div>
+              <button type="button" class="mt-x" aria-label="닫기">×</button>
             </div>
-            <button type="button" class="mt-x" aria-label="닫기">×</button>
-          </div>
-          <div class="mt-tabs" role="tablist" aria-label="방법론 항목">
-            ${TABS.map(t => `<button type="button" role="tab" data-mt="${t.id}" aria-selected="${t.id === curTab}">${t.label}</button>`).join('')}
-          </div>
-          <div class="mt-body" role="tabpanel">${PANELS[curTab]}</div>
-        </div>`;
-      modal.querySelector('.mt-x').onclick = close;
-      modal.querySelectorAll('[data-mt]').forEach(b => {
-        b.onclick = () => { curTab = b.dataset.mt; render(); };
-      });
+            <div class="mt-tabs" role="tablist" aria-label="방법론 항목">
+              ${TABS.map(t => `<button type="button" role="tab" data-mt="${t.id}" aria-selected="${t.id === curTab}">${t.label}</button>`).join('')}
+            </div>
+            <div class="mt-body" role="tabpanel"></div>
+          </div>`;
+        modal.querySelector('.mt-box').addEventListener('click', e => e.stopPropagation());
+        modal.querySelector('.mt-x').onclick = e => { e.stopPropagation(); close(); };
+        modal.querySelectorAll('[data-mt]').forEach(b => {
+          b.onclick = e => { e.stopPropagation(); curTab = b.dataset.mt; render(); };
+        });
+      }
+      modal.querySelectorAll('[data-mt]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mt === curTab)));
+      const body = modal.querySelector('.mt-body');
+      if (body){ body.innerHTML = PANELS[curTab]; body.scrollTop = 0; }
     }
 
     openMethodModal = (tab = 'formula') => {

@@ -697,7 +697,7 @@ const Explore = (() => {
         }
         add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});
       };
-      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('seen'); }), {threshold:.3});
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('seen'); }), {threshold:.08});
       oc.querySelectorAll('.dstep').forEach(l => io.observe(l));
       this.ok = true; this.layout(); this.mark(); this.onScroll();
     },

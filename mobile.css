@@ -124,7 +124,9 @@
   body.m-busy #mStory { display: none; }
   #mStory { position: fixed; top: 56px; left: 0; right: 0; z-index: 19; padding: 8px 12px 6px; --ink: #151515; color: var(--ink); background: color-mix(in srgb, var(--artbg) 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   :root[data-theme="light"] #mStory, body.deep #mStory { --ink: #eef2ff; }
-  body.deep #mStory { background: color-mix(in srgb, var(--deepbg) 90%, transparent); }
+  body.deep #mStory, body[data-tab="explore"] #mStory { --ink: #eef2ff; background: color-mix(in srgb, var(--deepbg) 92%, transparent); }
+  :root:not([data-theme="light"]) body[data-tab="recap"] #mStory { --ink: #f1f1f1; background: rgba(15, 15, 15, .92); }
+  :root[data-theme="light"] body[data-tab="recap"] #mStory { --ink: #111118; background: rgba(243, 245, 249, .92); }
   #mStory .segs { display: flex; gap: 4px; }
   #mStory .segs button { flex: 1; height: 14px; padding: 5px 0; background: none; }
   #mStory .segs button i { display: block; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 25%, transparent); }
