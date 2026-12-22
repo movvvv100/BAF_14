@@ -251,12 +251,6 @@ async function deepChannels(A){
     LOG(`  ${f.ch.name} · 구독자 ${views(f.ch.subs).replace('회','명')} · 최근 영상 ${(f.ch.recent||[]).length}개${f.ch.recent?.[0] ? ` · "${f.ch.recent[0]}"` : ''}`);
   }));
 }
-async function trendDist(region){
-  const t = await ytTry('videos', {part:'snippet', chart:'mostPopular', regionCode:region, maxResults:50});
-  if (!t.items?.length) return null;
-  const d = {}; for (const i of t.items){ const c=+i.snippet.categoryId; if(CATS[c]) d[c]=(d[c]||0)+1; }
-  return d;
-}
 
 /* ───────── 3단계: 채널 성향 + 반대 기준 ───────── */
 async function makePlan(A){
@@ -1116,6 +1110,7 @@ function answer(share){
   ASK = {profile: {age: age || '', gender, mbti}, share};
   closeAsk(); run();
 }
+const avgLine = () => '평균 시청자가 많이 보는 카테고리: ' + CAT_IDS.slice().sort((a, b) => avgOf(b) - avgOf(a)).slice(0, 5).map(id => `${CATS[id]} ${pct(avgOf(id))}%`).join(' · ');
 async function run(){
   $('error').classList.add('hidden');
   $('btnRun').disabled = true; $('btnSample').disabled = true;
@@ -1134,10 +1129,7 @@ async function run(){
 
     Stage.step('2/4 채널 깊이 보기'); LOG('자주 나온 채널 깊이 보기', 'h');
     await deepChannels(A);
-    const region = COUNTRY[A.mainCountry] ? A.mainCountry : 'KR';
-    LOG(`${COUNTRY[region]} 실시간 인기 영상 50개의 카테고리 분포 수집`);
-    A.trend = await trendDist(region);
-    if (A.trend){ const t = Object.entries(A.trend).sort((a,b)=>b[1]-a[1]).slice(0,4); LOG('한국 인기 영상에 많은 카테고리: ' + t.map(([id,c]) => `${CATS[id]} ${c}개`).join(' · '), 'k'); }
+    LOG('평균 시청자와 비교 (CJ메조미디어 시청 설문 1,000명)', 'h'); LOG(avgLine(), 'k');
 
     Stage.step('3/4 반대 기준 만들기'); LOG('Gemini에 채널 정보 전송, 반대 기준 생성', 'h');
     Stage.heartbeat(['채널 소개글 읽는 중','최근 영상 제목으로 성향 추정 중','같은 관심사 안의 반대 찾는 중','반대 입장 검색어 고르는 중','당신이 모르는 세계 정리 중']);
@@ -1476,8 +1468,7 @@ async function demoStage({A, sets}){
   Stage.heartbeat(['영상 카드 경계 찾는 중','썸네일 아래 제목 줄 판독 중','채널명과 조회수 줄 분리 중','유튜브 카테고리 15종과 대조 중']);
   await Stage.wait(2200); Stage.stopBeat();
   logAnalysis(A, null); await Stage.drain(); await Stage.wait(500);
-  Stage.step('2/4 채널 깊이 보기'); LOG('한국 인기 영상과 비교', 'h');
-  if (A.trend){ const t = Object.entries(A.trend).sort((a,b)=>b[1]-a[1]).slice(0,4); LOG('한국 인기 영상에 많은 카테고리: ' + t.map(([id,c]) => `${CATS[id]} ${c}개`).join(' · '), 'k'); }
+  Stage.step('2/4 채널 깊이 보기'); LOG('평균 시청자와 비교 (CJ메조미디어 시청 설문 1,000명)', 'h'); LOG(avgLine(), 'k');
   await Stage.drain(); await Stage.wait(1200);
   Stage.step('3/4 반대 기준 만들기'); logPlan(A);
   await Stage.drain(); await Stage.wait(1200);

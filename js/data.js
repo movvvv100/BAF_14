@@ -103,6 +103,18 @@ const avgVec = vs => vs[0].map((_, i) => vs.reduce((s, v) => s + v[i], 0) / vs.l
 STEREO.ageGender = Object.fromEntries(Object.entries(SURVEY).map(([a, g]) => [a, {남: surveyVec(g.남), 여: surveyVec(g.여)}]));
 STEREO.age = Object.fromEntries(Object.entries(STEREO.ageGender).map(([a, g]) => [a, avgVec([g.남, g.여])]));   // 성별 모름 → 남녀 평균
 STEREO.gender = Object.fromEntries(['남','여'].map(x => [x, avgVec(Object.values(STEREO.ageGender).map(g => g[x]))]));   // 나이 모름 → 전 연령 평균
+/* 평균 시청자 = 나이·성별 10개 그룹을 각각 합 1로 맞춘 뒤 똑같이 평균한 카테고리 비중.
+   사이트의 모든 '남들과 비교'(유니버스 거리, 리캡, 리포트)와 반대 피드의 평균 반사(js/anti.js reflect)가 이 값 하나를 쓴다.
+   설문에 없는 카테고리(자동차·코미디·과학기술·사회)는 바닥값 3%로 자리만 잡고, 화면에서 '몇 배'라고 말하지 않는다 (AVG_HAS).
+   한계: 보고서가 그룹마다 상위 5개만 공개해서, 6위 아래 카테고리(여행 등)는 실제보다 낮게 잡힐 수 있다 */
+const AVG_SHARE = (() => {
+  const groups = Object.values(STEREO.ageGender).flatMap(g => [g.남, g.여]).map(v => { const s = v.reduce((a, b) => a + b, 0) || 1; return v.map(x => x / s); });
+  const avg = CAT_IDS.map((_, i) => Math.max(.03, groups.reduce((s, g) => s + g[i], 0) / groups.length)), sum = avg.reduce((a, b) => a + b, 0);
+  return avg.map(x => x / sum);
+})();
+const AVG_HAS = new Set(Object.values(SURVEY_MAP).flatMap(m => Object.keys(m).map(Number)));
+const avgOf = id => AVG_SHARE[CAT_IDS.indexOf(+id)];
+const AVG_NAME = '평균 시청자';
 const MBTI_TYPES = ['ISTJ','ISFJ','INFJ','INTJ','ISTP','ISFP','INFP','INTP','ESTP','ESFP','ENFP','ENTP','ESTJ','ESFJ','ENFJ','ENTJ'];
 const AGES = Object.keys(STEREO.age);
 const GENDERS = ['남','여','선택 안 함'];

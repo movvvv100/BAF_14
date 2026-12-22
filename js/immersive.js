@@ -337,13 +337,13 @@ const V = {
     this.orbitGrp = new THREE.Group(); sc.add(this.orbitGrp);   // 궤도의 중심 = 나(카메라 자리)
     this.planets = [];
   },
-  // 카테고리 데이터 → 행성 배치 (크기 = 비중, 거리 = 평균(인기 영상) 대비 배수)
+  // 카테고리 데이터 → 행성 배치 (크기 = 비중, 거리 = 평균 시청자 대비 배수)
   data(){
     const S = EX()?.state?.(); if (!S?.A) return null;
     const A = S.A, n = A.n || 1, ids = typeof CAT_IDS !== 'undefined' ? CAT_IDS : Object.keys(LOOK).map(Number);
-    const tr = A.trend, tn = tr ? Object.values(tr).reduce((a,b) => a+b, 0) : 0, K = ids.length, base = id => tn ? (tr[id] > 0 ? tr[id]/tn : 1/(tn + K)) : 1/K;   // explore.js baseOf와 같은 식: 인기 영상에 있는 카테고리는 보정 없이
+    const base = avgOf;   // explore.js baseOf와 같은 기준: 평균 시청자(js/data.js)
     const done = new Set((S.explored || []).map(x => x.cat));
-    return ids.map(id => { const s = (A.catCount[id] || 0)/n; return {id, s, k: s/base(id), zero: !!tn && !tr[id], opened: !s && done.has(id), name: typeof CATS !== 'undefined' ? CATS[id] : String(id)}; });
+    return ids.map(id => { const s = (A.catCount[id] || 0)/n; return {id, s, k: s/base(id), zero: !AVG_HAS.has(+id), opened: !s && done.has(id), name: typeof CATS !== 'undefined' ? CATS[id] : String(id)}; });
   },
   build(){
     const D = this.data(); if (!D || !this.ready) return;
@@ -354,7 +354,7 @@ const V = {
     order.forEach((d, i) => {
       const mine = d.s > 0, look = LOOK[d.id] || LOOK[2];
       const R = mine ? Math.max(3, 35*Math.sqrt(d.s/mx)) : 3.2;   // 단면 넓이 = 비중 (0에서 시작)
-      const r = mine ? rOf(d.zero ? 4 : d.k) : 600 + rnd()*120;   // 인기 영상에 0개인 카테고리는 4배 이상과 같은 맨 안쪽
+      const r = mine ? rOf(d.zero ? 1 : d.k) : 600 + rnd()*120;   // 설문에 없는 카테고리는 기준(1배) 자리
       const grp = new THREE.Group();
       const m = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), planetMat(look, 1.3 + i*2.7));
       const atm = new THREE.Mesh(new THREE.SphereGeometry(R*1.06, 64, 32), atmoMat(look.t === 0 ? look.c[2] : NEON[d.id], look.t === 4 ? .5 : .9));
@@ -377,7 +377,7 @@ const V = {
       pl.orb = orb; pl.tilt = tilt;
       this.planets.push(pl);
     });
-    $('vgLabels').innerHTML = this.planets.map((p, i) => `<div class="vgl${p.mine ? '' : ' off'}" data-i="${i}" style="--c:${NEON[p.d.id]}"><b>${esc(p.d.name)}</b><span>${p.mine ? `${pct(p.d.s)}% · ${p.d.zero ? '인기 영상엔 없는 카테고리' : '인기 영상의 ' + (p.d.k >= 1 ? p.d.k.toFixed(1) + '배' : '1/' + (1/p.d.k).toFixed(1) + '배')}` : p.d.opened ? '체험으로 열림' : '한 번도 안 나옴'}</span></div>`).join('');
+    $('vgLabels').innerHTML = this.planets.map((p, i) => `<div class="vgl${p.mine ? '' : ' off'}" data-i="${i}" style="--c:${NEON[p.d.id]}"><b>${esc(p.d.name)}</b><span>${p.mine ? `${pct(p.d.s)}% · ${p.d.zero ? '평균 설문에 없는 카테고리' : '평균의 ' + (p.d.k >= 1 ? p.d.k.toFixed(1) + '배' : '1/' + (1/p.d.k).toFixed(1) + '배')}` : p.d.opened ? '체험으로 열림' : '한 번도 안 나옴'}</span></div>`).join('');
     this.labels = [...$('vgLabels').children];
     this.top = order[0]; this.blind = D.filter(d => !d.s).length; this.D = D;
   },
@@ -653,8 +653,8 @@ const V = {
     if (best && this.p > .3 && this.p < .97){
       if (card.dataset.id !== String(best.d.id)){ card.dataset.id = best.d.id; const d = best.d;
         card.innerHTML = `<small style="color:${NEON[d.id]}">내 궤도</small><b>${esc(d.name)}</b>
-          <p>내 피드의 <em>${pct(d.s)}%</em>. ${d.zero ? `한국 인기 영상에는 <em>한 개도 없는</em> 카테고리예요.` : `한국 인기 영상보다 <em>${d.k >= 1 ? d.k.toFixed(1) + '배 많이' : (1/d.k).toFixed(1) + '배 적게'}</em> 나와요.`}
-          ${d.zero || d.k >= 2 ? '그래서 나에게 바짝 붙어 돌아요.' : d.k >= 1 ? '그래서 기준 거리보다 조금 가까이 돌아요.' : '그래서 기준 거리보다 멀리 돌아요.'}</p>`; }
+          <p>내 피드의 <em>${pct(d.s)}%</em>. ${d.zero ? `평균 시청자 설문에는 <em>없는</em> 카테고리예요.` : `평균 시청자보다 <em>${d.k >= 1 ? d.k.toFixed(1) + '배 많이' : (1/d.k).toFixed(1) + '배 적게'}</em> 나와요.`}
+          ${d.zero ? '비교할 값이 없어 기준 거리에 두었어요.' : d.k >= 2 ? '그래서 나에게 바짝 붙어 돌아요.' : d.k >= 1 ? '그래서 기준 거리보다 조금 가까이 돌아요.' : '그래서 기준 거리보다 멀리 돌아요.'}</p>`; }
       card.classList.add('on');
     } else { card.classList.remove('on'); card.dataset.id = ''; }
   },

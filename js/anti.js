@@ -59,10 +59,7 @@ const ANTI = (() => {
   /* ── 평균 반사: 평범한 시청자(설문 10개 나이·성별 평균) 기준으로 내가 덜 보는 영역 ── */
   function reflect(A){
     const n = A.n || 1, me = CAT_IDS.map(id => (A.catCount[id] || 0) / n);
-    const groups = Object.values(STEREO.ageGender).flatMap(g => [g.남, g.여]).map(v => { const s = v.reduce((a, b) => a + b, 0) || 1; return v.map(x => x / s); });
-    // 설문에 없는 카테고리(자동차·과학기술·코미디·사회)는 0이 되지 않게 바닥값을 둔다
-    let avg = CAT_IDS.map((_, i) => Math.max(.03, groups.reduce((s, g) => s + g[i], 0) / groups.length));
-    const sa = avg.reduce((a, b) => a + b, 0); avg = avg.map(x => x / sa);
+    const avg = AVG_SHARE;   // 평균 시청자 (js/data.js, 사이트의 모든 비교와 같은 값)
     let anti = avg.map((a, i) => Math.max(0, 2 * a - me[i]));
     const s = anti.reduce((a, b) => a + b, 0) || 1; anti = anti.map(x => x / s);
     const max = Math.max(...me) || 1;

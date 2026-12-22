@@ -28,8 +28,8 @@ const Recap = (() => {
     const share = id => (A.catCount[id] || 0) / n;
     const order = ids.filter(id => A.catCount[id]).sort((a, b) => share(b) - share(a));
     const top = order[0] ?? 24;
-    const tn = A.trend ? Object.values(A.trend).reduce((a, b) => a + (+b || 0), 0) : 0;   // 인기 영상이 0개면 비교 카드를 빼고 '없음'으로 다룬다
-    const ts = id => tn ? (+A.trend[id] || 0) / tn : null;
+    // 비교 기준 = 평균 시청자(CJ메조미디어 설문, js/data.js). 설문에 없는 카테고리는 null
+    const ts = id => AVG_HAS.has(+id) ? avgOf(id) : null;
     const out = [];
 
     // 1. 표지: 피드 영상 한 칸씩, 색 = 분야
@@ -57,23 +57,23 @@ const Recap = (() => {
       : `<div class="huge hi">?</div><p class="sub">지도를 열면 바로 계산돼요.</p>`}
       <button class="rc-chip" data-go="s-atlas">지도 열어 보기</button>`});
 
-    // 3. 가장 많은 분야 vs 인기 영상
+    // 3. 가장 많은 분야 vs 평균 시청자
     const tTop = ts(top), tc = CAT_COLOR[top];
     // 밝은 카테고리 색(모래색·노랑·연두 등) 위에서는 흰 글자가 안 읽혀서 어두운 글자로
     const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
     out.push({name: '제일 많이 나온 카테고리', pad: tTop != null, onfill: share(top) >= .36, inkdark: lum(tc) > .27, sec: 's-report', html: `
       <div class="art"><i style="position:absolute;inset:auto 0 0 0;height:${pc(share(top))}%;background:${tc}"></i>
-        ${tTop != null ? `<i class="rc-band" style="background:${shade(tc, .55)}">한국 인기 영상 ${tn}개 중 ${esc(nameOf(top))} ${pc(tTop)}%</i>` : ''}</div>
+        ${tTop != null ? `<i class="rc-band" style="background:${shade(tc, .55)}">평균 시청자는 ${esc(nameOf(top))} ${pc(tTop)}%</i>` : ''}</div>
       <span class="k">제일 많이 나온 카테고리</span>
       <h2 class="t">내 피드의 주인공은<br>${catTag(top)}</h2>
       <div class="huge">${pc(share(top))}<small>%</small></div>
-      <p class="sub">${tTop != null ? (tTop > 0 ? `한국 인기 영상보다 ${(share(top) / tTop).toFixed(1)}배 많이 나와요.` : '한국 인기 영상에는 하나도 없는 카테고리예요.') : `피드 ${n}개 중 ${A.catCount[top]}개예요.`}</p>`});
+      <p class="sub">${tTop != null ? (share(top) >= tTop ? `평균 시청자보다 ${(share(top) / tTop).toFixed(1)}배 많이 나와요.` : `평균 시청자(${pc(tTop)}%)보다는 적게 나와요.`) : `피드 ${n}개 중 ${A.catCount[top]}개예요.`}</p>`});
 
-    // 4. 나와 남들 (인기 영상 비교가 있을 때)
-    if (tn){
-      // 차이 막대: 가운데 0에서 오른쪽 = 내 피드에 더 많음, 왼쪽 = 인기 영상에 더 많음.
+    // 4. 나와 남들 (평균 시청자와 비교)
+    {
+      // 차이 막대: 가운데 0에서 오른쪽 = 내 피드에 더 많음, 왼쪽 = 평균 시청자가 더 많이 봄.
       // 막대 길이 = 화면에 적힌 두 비율(반올림한 %)의 차이(%p). 양쪽 눈금은 같은 크기(±mx)라 좌우가 왜곡되지 않는다
-      const all = ids.map(id => ({id, a: pc(share(id)), b: pc(ts(id) || 0)})).map(r => ({...r, d: r.a - r.b})).filter(r => r.d);
+      const all = ids.filter(id => ts(id) != null).map(id => ({id, a: pc(share(id)), b: pc(ts(id) || 0)})).map(r => ({...r, d: r.a - r.b})).filter(r => r.d);
       // 차이가 큰 순서로 8개. 8번째와 차이가 같은 카테고리는 함께 넣는다(같은 −4%p인데 하나만 빠지지 않게).
       // 그래서 10개를 넘으면 그 같은 값 묶음을 통째로 뺀다 — 어느 쪽이든 같은 값이 갈라지지 않는다
       const byAbs = [...all].sort((x, y) => Math.abs(y.d) - Math.abs(x.d) || x.id - y.id);
@@ -87,22 +87,22 @@ const Recap = (() => {
       const mx = Math.max(10, Math.ceil(Math.max(0, ...rows.map(r => Math.abs(r.d))) / 10) * 10);
       const pick = g => g.slice(0, 2).map(r => nameOf(r.id)).join('·').length <= 8 ? g.slice(0, 2) : g.slice(0, 1);   // 제목이 두 줄을 넘지 않게
       const names = g => pick(g).map(r => catTag(r.id)).join('·'), lastName = g => nameOf(pick(g).at(-1).id);
-      const title = them.length && mine.length ? `인기 영상엔 ${names(them)},<br>내 피드엔 ${names(mine)}`
-        : them.length ? `인기 영상엔<br>${names(them)}${josa(lastName(them), '이', '가')} 더 많아요`
+      const title = them.length && mine.length ? `평균은 ${names(them)},<br>내 피드는 ${names(mine)}`
+        : them.length ? `평균 시청자는<br>${names(them)}${josa(lastName(them), '이', '가')} 더 많아요`
         : mine.length ? `내 피드엔<br>${names(mine)}${josa(lastName(mine), '이', '가')} 더 많아요`
-        : '내 피드와 한국 인기 영상은<br>카테고리 비중이 같아요';
+        : '내 피드와 평균 시청자는<br>카테고리 비중이 같아요';
       const row = r => `<div class="r"><span class="nm"><i style="background:${CAT_COLOR[r.id]}"></i>${esc(nameOf(r.id))}</span>
         <div class="tr"><i class="bar" style="${r.d > 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(r.d) / mx * 50}%;background:${CAT_COLOR[r.id]}"></i></div>
         <span class="v"><b>${r.d > 0 ? '+' : '−'}${Math.abs(r.d)}%p</b><small>${r.a}% · ${r.b}%</small></span></div>`;
       out.push({name: '남들과 다른 점', sec: 's-report', html: `
         <span class="k">남들과 다른 점</span>
         <h2 class="t">${title}</h2>
-        <p class="sub">한국 인기 영상 ${tn}개와 카테고리 비중을 비교했어요. 막대 길이가 비중 차이(%p)예요.</p>
+        <p class="sub">평균 시청자(CJ메조미디어 설문)와 카테고리 비중을 비교했어요. 막대 길이가 비중 차이(%p)예요.</p>
         <div class="rc-diff">
-          <div class="r ax"><span class="nm"></span><div class="tr"><em style="left:0">−${mx}</em><em style="left:25%">−${mx / 2}</em><em style="left:50%">0</em><em style="left:75%">+${mx / 2}</em><em style="left:100%">+${mx}</em></div><span class="v"><b>차이(%p)</b><small>내 피드 · 인기</small></span></div>
-          <div class="r dir"><span class="nm"></span><div class="tr"><span>← 인기 영상에<br>더 많음</span><span>내 피드에<br>더 많음 →</span></div><span class="v"></span></div>
+          <div class="r ax"><span class="nm"></span><div class="tr"><em style="left:0">−${mx}</em><em style="left:25%">−${mx / 2}</em><em style="left:50%">0</em><em style="left:75%">+${mx / 2}</em><em style="left:100%">+${mx}</em></div><span class="v"><b>차이(%p)</b><small>내 피드 · 평균</small></span></div>
+          <div class="r dir"><span class="nm"></span><div class="tr"><span>← 평균 시청자에<br>더 많음</span><span>내 피드에<br>더 많음 →</span></div><span class="v"></span></div>
           <div class="rows">${rows.map(row).join('')}</div>
-          ${all.length > rows.length ? `<p class="nt">차이가 큰 ${rows.length}개만 보여요. 나머지 ${all.length - rows.length}개는 차이가 ${Math.max(...all.filter(r => !rows.includes(r)).map(r => Math.abs(r.d)))}%p 이하예요.</p>` : ''}
+          ${all.length > rows.length ? `<p class="nt">차이가 큰 ${rows.length}개만 보여요. 나머지 ${all.length - rows.length}개는 차이가 ${Math.max(...all.filter(r => !rows.includes(r)).map(r => Math.abs(r.d)))}%p 이하예요. 설문에 없는 ${ids.filter(id => ts(id) == null).map(nameOf).join('·')}는 뺐어요.</p>` : ''}
         </div>`});
     }
 
