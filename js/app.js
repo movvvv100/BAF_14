@@ -839,11 +839,14 @@ const Stage = {
     await this.drain();
     this.step('내가 올린 화면'); $('stPhase').textContent = '';
     const fakes = shots.length ? null : ((await real) || this.fakeScreens(feed, theme));
+    const frames = shots.length ? shots.map(s => s.url) : fakes;
+    // 캡처는 미리 디코딩해 둔 같은 <img>를 끼운다 (넘길 때마다 새로 만들면 잠깐 까맣게 비어 보임)
+    const els = shots.length ? await Promise.all(frames.map(async (u, i) => { const im = new Image(); im.alt = `올린 캡처 ${i+1}`; im.src = u; await Promise.race([im.decode().catch(() => {}), sleep(1500)]); return im; })) : null;
     $('log').classList.add('hidden'); $('stage').classList.add('sliding');
     const sl = $('slides'); sl.classList.remove('hidden', 'inv', 'mirror');
-    const frames = shots.length ? shots.map(s => s.url) : fakes;
     const n = frames.length, show = i => {
-      sl.innerHTML = (shots.length ? `<img alt="올린 캡처 ${i+1}" src="${frames[i]}">` : frames[i]) + `<span class="count">${i+1} / ${n}</span>`;
+      if (els){ sl.innerHTML = `<span class="count">${i+1} / ${n}</span>`; sl.prepend(els[i]); return; }
+      sl.innerHTML = frames[i] + `<span class="count">${i+1} / ${n}</span>`;
     };
     for (let i=0;i<n;i++){
       show(i);
@@ -1191,11 +1194,12 @@ async function replay(){
   if (!STATE) return;
   const A = STATE.A;
   Stage.open(); window.scrollTo(0,0);
-  if (!images.length) Stage.prefetch(A.feed, A.shotTheme || 'light');
+  const shots = images.length ? images.slice() : await demoShots(A);
+  if (shots.length) Stage.setShots(shots); else Stage.prefetch(A.feed, A.shotTheme || 'light');
   LOG('$ ebutuoy replay', 'h');
   logAnalysis(A, null);
   await Stage.wait(1200);
-  await Stage.flipThrough(images.slice(), A.feed, A.shotTheme || 'light');
+  await Stage.flipThrough(shots, A.feed, A.shotTheme || 'light');
   await Stage.flicker();
   await Stage.reveal(A.siteTheme || 'dark');
 }
@@ -1457,12 +1461,18 @@ async function showDemo(){
   try { await demoStage(st); } catch(e){ console.warn('demo 연출', e); closeStage(); }   // 연출이 막혀도 결과는 보인다
   return true;
 }
+// 예시 결과에 같이 넣어 둔 실제 캡처(A.shots). 못 불러온 장은 뺀다. 하나도 없으면 [] → 재현 화면으로
+async function demoShots(A){
+  const ok = await Promise.all((A.shots || []).map(url => new Promise(res => { const im = new Image(); im.onload = () => res({url}); im.onerror = () => res(null); im.src = url; setTimeout(() => res(null), 5000); })));
+  return ok.filter(Boolean);
+}
 async function demoStage({A, sets}){
   const shot = A.shotTheme || 'light', site = A.siteTheme || 'dark';
-  Stage.prefetch(A.feed, shot);
   Stage.step('1/4 캡처 읽기');
-  LOG('$ ebutuoy analyze --demo', 'h');
-  LOG('미리 분석해 둔 결과를 다시 재생해요. 화면은 피드의 카테고리 비중대로 재현한 것이에요', 'dim');
+  const shots = await demoShots(A);
+  if (shots.length) Stage.setShots(shots); else Stage.prefetch(A.feed, shot);
+  LOG(shots.length ? `$ ebutuoy analyze --captures ${shots.length}` : '$ ebutuoy analyze --demo', 'h');
+  LOG('미리 분석해 둔 결과를 다시 재생해요' + (shots.length ? '' : '. 화면은 피드의 카테고리 비중대로 재현한 것이에요'), 'dim');
   Stage.heartbeat(['영상 카드 경계 찾는 중','썸네일 아래 제목 줄 판독 중','채널명과 조회수 줄 분리 중','유튜브 카테고리 15종과 대조 중']);
   await Stage.wait(2200); Stage.stopBeat();
   logAnalysis(A, null); await Stage.drain(); await Stage.wait(500);
@@ -1474,7 +1484,7 @@ async function demoStage({A, sets}){
   Stage.step('4/4 반대 영상 모으기'); LOG('반대 영상 수집', 'h');
   await Stage.wait(1000);
   LOG(`반대 피드 ${sets.length}묶음 × 12칸 완성`, 'h'); LOG('알고리즘을 뒤집어요.', 'big');
-  await Stage.flipThrough([], A.feed, shot);
+  await Stage.flipThrough(shots, A.feed, shot);
   await Stage.flicker();
   await Stage.reveal(site);
 }
