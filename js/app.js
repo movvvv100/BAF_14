@@ -1131,8 +1131,7 @@ $('chips').onclick = e => {
   feedKind = k; renderFeed(); animateCards();
 };
 $('btnNew').onclick = () => {
-  const wasViewing = !!STATE?.viewing;
-  if (!wasViewing) store.del('result');   // 다른 사람 보고서를 보는 중에는 내 저장 결과를 지우지 않음
+  // 저장된 결과는 지우지 않는다: 새 분석이 끝나면 덮어쓰고, 그 전에 로고를 누르면 보던 피드로 돌아간다
   STATE = null; setTheme('dark'); Explore.reset();
   document.body.classList.remove('viewing', 'vg-on'); delete document.documentElement.dataset.viewing;
   document.documentElement.classList.remove('vg-lock');
@@ -1179,9 +1178,11 @@ addEventListener('scroll', () => tip.classList.add('hidden'), {passive:true, cap
 document.addEventListener('mouseleave', () => tip.classList.add('hidden'));
 
 // 이전 분석 결과가 있으면 바로 보여주기 (API 한도 절약)
-addEventListener('DOMContentLoaded', () => {
-  try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length) show(saved, {rotate: true}); } catch(e){ console.warn(e); }
-});
+function showSaved(rotate = false){
+  try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length){ show(saved, rotate ? {rotate: true} : undefined); return true; } } catch(e){ console.warn(e); }
+  return false;
+}
+addEventListener('DOMContentLoaded', () => showSaved(true));
 
 addEventListener('load', e => {
   const img = e.target;

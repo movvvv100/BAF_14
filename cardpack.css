@@ -67,7 +67,7 @@ html.cp-lock, html.cp-lock body { overflow: hidden !important; }
 /* 위 막대 */
 .cp-top { position: absolute; left: 0; right: 0; top: 0; z-index: 8; height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 20px;
   background: linear-gradient(rgba(2, 8, 20, .55), rgba(2, 8, 20, 0)); }
-.cp-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: -.02em; color: #fff; }
+.cp-brand { min-height: 44px; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: -.02em; color: #fff; }
 .cp-brand svg { width: 28px; height: 20px; }
 .cp-brand b { font: 700 12px/1 var(--cp-sans); padding: 4px 8px; border-radius: 99px; color: #04121f; letter-spacing: 0;
   background: linear-gradient(90deg, #7fe0ff, #b99bff, #ffd36b); }

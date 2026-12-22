@@ -97,7 +97,7 @@ const SKELETON = `
   <div class="cp-bg" aria-hidden="true"><i class="cp-bg-deep"></i><i class="cp-bg-vig"></i></div>
   <canvas class="cp-fx cp-fx-back" aria-hidden="true"></canvas>
   <div class="cp-top">
-    <div class="cp-brand">${LOGO}<span>ebuTuoY</span><b>카드팩</b></div>
+    <button type="button" class="cp-brand" data-act="home" aria-label="반대 피드 홈으로">${LOGO}<span>ebuTuoY</span><b>카드팩</b></button>
     <button class="cp-chip" type="button" data-act="dex" title="도감 보기">도감 <b data-cp="got">0</b>/<span data-cp="total">0</span></button>
     <span class="cp-deepest" data-cp="deepest"></span>
     <span class="cp-sp"></span>
@@ -342,6 +342,7 @@ export function createStage({ onWatch, onClose } = {}) {
     if (!b || !root.contains(b)) return;
     const act = b.dataset.act;
     if (act === 'close') return close();
+    if (act === 'home') { close(); if (typeof Tabs !== 'undefined') Tabs.show('feed'); return; }   // 로고 → 반대 피드 홈
     if (act === 'mute') { sfx.muted = !sfx.muted; D.setMuted(sfx.muted); syncMute(); if (!sfx.muted) sfx.play('ui'); return; }
     if (act === 'dex') { sfx.play('ui'); return renderDex(); }
     if (D.viewingOthers() && ['select', 'next', 'ebu', 'algo', 'reset'].includes(act)) return renderDex();
