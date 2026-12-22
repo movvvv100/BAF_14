@@ -157,7 +157,7 @@ const CAT_NEON = {1:'#ff7c6c',2:'#a1acb8',10:'#5adcff',15:'#d09855',17:'#57cd78'
 // 반대 피드 12칸 (사이트 CONFIG.LAYOUT 순서 그대로)과 칸 종류 색
 const LAYOUT = ['same','cat','foreign','same','other','cat','same','rookie','cat','other','same','cat'];
 // 칸 종류 = 카테고리가 아니라서 카테고리 색·내 피드 초록·반대 피드 하늘색과 겹치지 않게 회청색 다섯 단계 (칸 안에 이름이 적혀 있음)
-const KIND = {same:['같은 관심사','#c9cdd8'], cat:['처음 보는 카테고리','#c9cdd8'], other:['다른 관점','#c9cdd8'], foreign:['해외 인기','#c9cdd8'], rookie:['신인','#c9cdd8']};   // 칸 종류는 이름으로 구분 (명목형이라 밝기 차이로 순서를 암시하지 않음)
+const KIND = {same:['같은 관심사','#c9cdd8'], cat:['사각지대 인기','#c9cdd8'], other:['반대 입장','#c9cdd8'], foreign:['해외 인기','#c9cdd8'], rookie:['마이너·방금','#c9cdd8']};   // 칸 종류는 이름으로 구분 (명목형이라 밝기 차이로 순서를 암시하지 않음)
 // "24:9,26:3" → [[24,9],[26,3]] (개수 큰 순)
 const parseFeed = t => !t ? [] : t.split(',').map(x => x.split(':').map(Number)).sort((a, b) => b[1] - a[1]);
 // 카테고리 이름은 줄이지 않는다. 좁은 자리에서는 '/' 뒤에서만 줄을 바꾼다

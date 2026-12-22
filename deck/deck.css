@@ -683,3 +683,47 @@ body.presenter #stage{display:none}
 .src2 .rows span b{display:block;font-size:32px;font-weight:700;color:var(--ink)}
 .src2 .rows em{font-family:var(--display);font-style:normal;font-weight:900;font-size:64px;letter-spacing:-.03em;white-space:nowrap}
 .src2 .rows em small{font-size:.45em;margin-left:4px}
+
+/* 모은 영상의 조회수 (긴 꼬리) */
+.longtail{display:flex;flex-direction:column;padding:30px 40px}
+.longtail .lg{display:flex;gap:26px;align-items:center;font-size:22px;color:var(--ink2)}
+.longtail .lg i{display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:8px;vertical-align:-2px}
+.longtail .lg i.lo{background:#eef0f6}.longtail .lg i.mid{background:#5d616d}.longtail .lg i.hi{background:#a3a9b6}
+.longtail .lg .u2{margin-left:auto;font-size:19px;color:var(--ink3)}
+.longtail .chart{width:100%;margin-top:14px}
+.longtail .chart .g{stroke:rgba(255,255,255,.1)}.longtail .chart .g.z{stroke:rgba(255,255,255,.45)}
+.longtail .chart .ax{fill:var(--ink3);font-size:20px}
+.longtail .chart rect.lo{fill:#eef0f6}.longtail .chart rect.mid{fill:#5d616d}.longtail .chart rect.hi{fill:#a3a9b6}
+.longtail .chart line.m1,.longtail .chart line.m2{stroke:var(--ink2);stroke-width:2;stroke-dasharray:6 6}
+.longtail .chart .lab{fill:var(--ink2);font-size:20px}
+.longtail .chart .big{font-family:var(--display);font-weight:900;font-size:64px}
+.longtail .chart .big.lo{fill:var(--accent)}.longtail .chart .big.hi{fill:#a3a9b6}
+.longtail .chart .lab.acc{fill:var(--accent);font-weight:700}
+.slide .lede .accent,.slide .foot .accent{color:var(--accent);font-weight:700}
+
+/* 그래서 만든 것: 보기·느끼기·읽기 */
+.p3{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;height:100%}
+.p3 .card{display:flex;flex-direction:column;padding:34px 36px}
+.p3 .vb{font-family:var(--display);font-weight:900;font-size:64px;line-height:1;margin:0;color:var(--ink)}
+.p3 .tab{margin:12px 0 0;font-size:22px;font-weight:700;color:var(--accent)}
+.p3 .q{margin:22px 0 0;font-size:28px;font-weight:600;color:var(--ink2)}
+.p3 .viz{flex:1;display:flex;flex-direction:column;justify-content:center;margin:20px 0}
+.p3 .grid12{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.p3 .grid12 i{aspect-ratio:16/10;border-radius:5px;background:#5fd8ff}
+.p3 .planets{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 12px}
+.p3 .planets i{width:var(--d);height:var(--d);border-radius:50%;background:var(--c)}
+.p3 .bars0{margin-top:0;gap:8px}
+.p3 .bars0 div{grid-template-columns:120px 1fr;font-size:20px}
+.p3 .bars0 em{height:18px}
+.p3 .bars0 b{font-size:20px}
+.p3 .a{margin:0;font-size:25px;line-height:1.45;color:var(--ink2)}
+.p3 .a b{color:var(--ink)}
+#pool .sievecard .sieve div.fin{border-color:var(--accent)}
+#pool .sieve div.fin b{color:var(--accent)}
+#pool .qcap{margin:14px 0 0;font-size:22px;color:var(--ink2)}
+#pool .quota{margin-top:14px}
+#pool .qscale{display:flex;justify-content:space-between;margin-top:8px;font-size:19px;color:var(--ink3)}
+#pool .qbig{margin:14px 0 0;font-size:24px;color:var(--ink2)}
+#pool .qbig b{font-family:var(--display);font-weight:900;font-size:52px;color:var(--ink);margin-right:6px;letter-spacing:-.02em}
+#pool .qcap{margin-top:6px}
+.why1{margin:30px 0 0;font-family:var(--display);font-size:38px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
