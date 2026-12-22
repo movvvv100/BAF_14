@@ -300,7 +300,7 @@ async function buildFeed(A){
   for (const k of ['same','other']) for (const p of pools[k]) for (const v of p.items) if (v.views<=CONFIG.ROOKIE_MAX_VIEWS && !lowIds.has(v.id)){ lowIds.add(v.id); low.push(v); }
   if (low.length){
     for (const k of ['same','other']) for (const p of pools[k]) p.items = p.items.filter(v=>!lowIds.has(v.id));
-    pools.rookie.push({items:low.sort((a,b)=>a.views-b.views), tag:'신인', reason:'알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상이에요.'});
+    pools.rookie.push({items:low.sort((a,b)=>a.views-b.views), tag:'마이너', reason:'알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상이에요.'});
   }
   const sets = assemble(pools);
   // 도중에 한도가 끝나 칸이 많이 비었으면 예비 풀로 다시 채운다
@@ -435,7 +435,7 @@ async function poolFeedOnce(A){
   // 신인: 조회수 2,000 이하 한국 영상, 검색어와 겹치는 것부터
   const low = home.filter(v => v.views <= CONFIG.ROOKIE_MAX_VIEWS);
   const rk = [...new Set([...byWords(low, A.plan?.rookie?.q), ...shuffle(low)])].slice(0, 40).sort((a, b) => a.views - b.views);
-  if (rk.length) pools.rookie.push({items: rk, reason: A.plan?.rookie?.reason || '알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상이에요.', tag: A.plan?.rookie?.q || '신인'});
+  if (rk.length) pools.rookie.push({items: rk, reason: A.plan?.rookie?.reason || '알고리즘이 거의 보여주지 않는, 아직 본 사람이 거의 없는 영상이에요.', tag: A.plan?.rookie?.q || '마이너'});
   // 해외: 나라별 인기 차트 대신 해외 채널 영상 (카테고리 하나씩)
   for (const c of shuffle([...new Set(abroad.map(v => v.cat))]).slice(0, CONFIG.SETS)){
     pools.foreign.push({items: shuffle(abroad.filter(v => v.cat === c)).slice(0, 20), tag:'해외 ' + CATS[c],
@@ -572,8 +572,8 @@ function logPlan(A){
   }
   LOG('반대 기준', 'h');
   (A.plan.sameDifferent||[]).forEach(x => LOG(`같은 관심사, 다른 것 → '${x.q}'  ${x.reason}`));
-  (A.plan.otherPerspective||[]).forEach(x => LOG(`${x.axis ? '반대 입장 · ' + x.axis : '다른 관점'} → '${x.q}'  ${x.reason}`));
-  LOG(`신인 영상 → '${A.plan.rookie.q}'`);
+  (A.plan.otherPerspective||[]).forEach(x => LOG(`${x.axis ? '반대 입장 · ' + x.axis : '반대 입장'} → '${x.q}'  ${x.reason}`));
+  LOG(`마이너 영상 → '${A.plan.rookie.q}'`);
   const zero = CAT_IDS.filter(id => !A.catCount[id]).map(id => CATS[id]);
   if (zero.length) LOG(`한 번도 안 나온 카테고리 ${zero.length}개: ${zero.join(' · ')}`, 'k');
 }
@@ -702,7 +702,7 @@ async function run(){
     if (A.trend){ const t = Object.entries(A.trend).sort((a,b)=>b[1]-a[1]).slice(0,4); LOG('한국 인기 영상에 많은 카테고리: ' + t.map(([id,c]) => `${CATS[id]} ${c}개`).join(' · '), 'k'); }
 
     Stage.step('3/4 반대 기준 만들기'); LOG('Gemini에 채널 정보 전송, 반대 기준 생성', 'h');
-    Stage.heartbeat(['채널 소개글 읽는 중','최근 영상 제목으로 성향 추정 중','같은 관심사 안의 반대 찾는 중','다른 관점의 검색어 고르는 중','당신이 모르는 세계 정리 중']);
+    Stage.heartbeat(['채널 소개글 읽는 중','최근 영상 제목으로 성향 추정 중','같은 관심사 안의 반대 찾는 중','반대 입장 검색어 고르는 중','당신이 모르는 세계 정리 중']);
     await makePlan(A); Stage.stopBeat();
     logPlan(A);
 

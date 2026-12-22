@@ -9,8 +9,8 @@
 const CONFIG = {
   MODEL: 'gemini-3.5-flash-lite',   // 더 정확하게: 'gemini-3.8-flash' (무료 한도는 더 적음)
   SETS: 5,                          // 상단 숫자 칩 개수 (추천 묶음 수)
-  // 한 화면 12칸의 구성과 순서: same=같은 관심사 안의 다른 것, cat=처음 보는 카테고리,
-  // foreign=해외 인기, other=다른 관점/시청층, rookie=조회수 적은 새 영상
+  // 한 화면 12칸의 구성과 순서: same=같은 관심사 안의 다른 것, cat=사각지대 인기(거의 안 나온 카테고리),
+  // foreign=해외 인기, other=반대 입장, rookie=마이너 · 방금 올라옴
   LAYOUT: ['same','cat','foreign','same','other','cat','same','rookie','cat','other','same','cat'],
   TOP_CHANNELS: 6,                  // 깊이 볼 채널 수 (채널당 검색 1회 사용)
   MAX_IMAGES: 16,
@@ -50,7 +50,7 @@ const KW_CAT = {
   2:  ['자동차', '드라이브', '전기차'],
   29: ['다큐', '봉사', '사회']
 };
-const KIND = {same:'같은 관심사, 다른 것',cat:'처음 보는 카테고리',foreign:'해외 인기',other:'다른 관점',rookie:'신인 영상'};
+const KIND = {same:'같은 관심사, 다른 것',cat:'사각지대 인기',foreign:'해외 인기',other:'반대 입장',rookie:'마이너 · 방금 올라옴'};   // 화면 이름표: 반대 피드 v2(js/anti.js)와 발표 슬라이드 12번과 같은 이름
 
 /* ─────────────────────────────────────────────────────────────
    고정관념 기준표
