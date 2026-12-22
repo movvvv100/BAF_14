@@ -1526,6 +1526,8 @@ body[data-tab="recap"] :is(#s-atlas,#s-report,#s-spectrum,#s-others,#s-restore,#
 body[data-tab="recap"] :is(#s-atlas,#s-report,#s-spectrum,#s-others,#s-restore,#s-compare)>h2{font-family:var(--rc-display);font-size:clamp(28px,3vw,38px);font-weight:800;letter-spacing:-.035em;line-height:1.22;margin:10px 0 10px;color:var(--rc-ink)}
 body[data-tab="recap"] :is(#s-atlas,#s-report,#s-spectrum,#s-others,#s-restore,#s-compare)>.lead{font-size:16.5px;line-height:1.65;color:var(--rc-2);margin-bottom:26px}
 body[data-tab="recap"] :is(#s-atlas,#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) h3{font-family:var(--rc-display);font-size:19px;font-weight:800;letter-spacing:-.025em}
+/* 영상 카드 제목은 장 제목이 아니니 홈 피드와 같은 크기로 */
+body[data-tab="recap"] :is(#s-atlas,#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) .card h3.title{font-family:var(--font);font-size:14px;font-weight:500;letter-spacing:normal}
 body[data-tab="recap"] :is(#s-atlas,#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) .panel .desc{font-size:14px;color:var(--rc-2);margin-bottom:18px}
 body[data-tab="recap"] :is(#s-atlas,#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) .small{font-size:13px;color:var(--rc-2);line-height:1.55}
 body[data-tab="recap"] :is(#s-atlas,#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) .cap{color:var(--rc-2)}
