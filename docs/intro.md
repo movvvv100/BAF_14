@@ -26,12 +26,12 @@
 | `intro/gestures.js` | 폰 제스처(홈 바, 알림 센터, 제어 센터) |
 | `intro/timeline.js`, `timeline.css` | 결과 시트의 오늘 하루 타임라인 |
 | `intro/collect.js` | 발표 세션 모드(`?s=코드`). `classroom/shared.js`가 없으면 아무것도 안 함 |
-| `intro/pool.json` | 영상 1,176편 |
+| `intro/pool.json` | 영상 1,196편 |
 | `intro/assets/friends/` | 단톡방 프로필 사진 자리(비어 있으면 회색 원) |
 
 ## 데이터
 
-- `pool.json`: 12개 분야 1,176편. 출처는 팀원 개인 프로젝트 outside-the-feed의 수집기(RSS + YouTube Data API, GitHub Actions로 매일 수집) 결과에서 추출.
+- `pool.json`: 12개 분야 1,196편(12/22에 예술 분야에 꽃꽂이·플라워 20편 추가, YouTube Data API 검색 3번으로 찾음). 나머지 출처는 팀원 개인 프로젝트 outside-the-feed의 수집기(RSS + YouTube Data API, GitHub Actions로 매일 수집) 결과에서 추출.
 - 항목: 영상 ID, 제목, 채널, 조회수, 날짜, 주제(`tp`), 세부 주제, 형식. 모두 공개 영상 정보.
 - 썸네일은 `i.ytimg.com` 실제 이미지, 재생은 YouTube 임베드 플레이어. **API 키 없음**(페이지에서 API 호출 없음).
 
