@@ -403,7 +403,11 @@ JSON만 출력:
         if (vids.length){ const V = await videoDetails([...new Set(vids)]); res.videos = Object.values(V).filter(v => !v.short).slice(0,8); }
         S.restore = S.restore || {}; S.restore[asp] = res; save();
         this.draw(asp, res);
-      } catch(e){ console.error(e); $('restoreOut').innerHTML = `<div class="error">${esc(e.message||String(e))}</div>`; }
+      } catch(e){
+        console.error(e);
+        $('restoreOut').innerHTML = `<div class="error">${esc(e.message||String(e))}<button type="button" class="err-retry">다시 시도</button></div>`;
+        $('restoreOut').querySelector('.err-retry')?.addEventListener('click', () => this.make(asp));
+      }
       finally { $('btnAspi').disabled = false; }
     },
     draw(asp, R){

@@ -845,7 +845,11 @@ JSON만 출력:
         })};
         S.bridges = S.bridges || {}; S.bridges[key] = res; save();
         this.draw(res);
-      } catch(e){ console.error(e); $('bridgeOut').innerHTML = `<div class="error">${esc(e.message||String(e))}</div>`; }
+      } catch(e){
+        console.error(e);
+        $('bridgeOut').innerHTML = `<div class="error">${esc(e.message||String(e))}<button type="button" class="err-retry">다시 시도</button></div>`;
+        $('bridgeOut').querySelector('.err-retry')?.addEventListener('click', () => this.make(a, z));
+      }
       finally { $('btnBridge').disabled = false; }
     },
     draw(R){

@@ -790,7 +790,10 @@
       pop.innerHTML = `
         <div class="bp-top">
           <h3>${S.viewing ? `${esc(S.viewing.label)}의 편향 지수` : '내 편향 지수 통계'}</h3>
-          <button type="button" class="bp-x" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          <div class="bp-top-r">
+            <button type="button" class="bp-src" data-bp="method">계산식·출처 ›</button>
+            <button type="button" class="bp-x" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
         </div>
         <div class="bp-hero">
           <span class="bp-num">${b}</span>
@@ -854,6 +857,8 @@
           } else if (act === 'uni' && typeof Tabs !== 'undefined'){
             Tabs.show('explore', { scroll: false });
             setTimeout(() => $('s-universe')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+          } else if (act === 'method'){
+            openMethodModal?.('formula');
           }
         };
       });
@@ -1021,11 +1026,120 @@
       } else if (act === 'copy'){
         const copyBtn = $('btnCopyCode');
         if (copyBtn){ copyBtn.click(); showSnack('내 결과 코드를 클립보드에 복사했어요'); }
+      } else if (act === 'method'){
+        openMethodModal?.('sources');
       }
     });
 
     addEventListener('resize', () => { if (curAnchor && !menu.classList.contains('hidden')) place(curAnchor); });
     addEventListener('ebutuoy:reset', close);
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     8. 분석 방법 · 데이터 출처 및 한계 모달 (#methodModal)
+     ═══════════════════════════════════════════════════════════ */
+  let openMethodModal = null;
+  function initMethodModal(){
+    const modal = $('methodModal'); if (!modal) return;
+    let curTab = 'formula', opener = null;
+
+    const TABS = [
+      { id: 'formula', label: '편향 지수 · 계산식' },
+      { id: 'sources', label: '데이터 출처 · 처리' },
+      { id: 'limits',  label: '해석 시 한계' }
+    ];
+
+    const PANELS = {
+      formula: `
+        <div class="mt-formula">
+          <code>편향 지수 = 100 − 100 × H(p) ÷ ln(15)</code>
+          <span>15개 유튜브 카테고리 비중 p의 정규화 섀넌 엔트로피 H(p) = −Σ pᵢ ln(pᵢ)를 0~100으로 환산합니다. 0은 15개 분야 완전 균등, 100은 한 분야 100% 편중입니다.</span>
+        </div>
+        <div class="mt-grid">
+          <div class="mt-kpi"><b class="down">35 → 30</b><span>처음 보는 카테고리</span><small>안 보던 분야를 열면 내려감</small></div>
+          <div class="mt-kpi"><b>35 → 35</b><span>조금 있던 카테고리</span><small>비중이 비슷하면 거의 유지</small></div>
+          <div class="mt-kpi"><b class="up">35 → 40</b><span>이미 많은 카테고리</span><small>주력 분야를 더 보면 올라감</small></div>
+        </div>
+        <ul class="mt-list">
+          <li><b>체험 영상 가중치: 피드 영상 3개만큼 반영 <em>민감도 검증</em></b>
+            <span>샘플 피드(21개, 지수 35)에 새 카테고리 영상 1개를 넣으면 1배는 32(변화 미미), 10배는 33(역쏠림), 2~5배는 모두 30으로 동일해 중앙값인 3배를 적용했습니다.</span></li>
+          <li><b>왜 12칸이 모두 다른 분야여도 지수가 0이 아닌가요? <em>카테고리 15개</em></b>
+            <span>유튜브 공식 카테고리 15개 중 3개가 빠지기 때문에 12개 분야가 고르게 나와도 편향 지수는 8이 됩니다.</span></li>
+        </ul>`,
+      sources: `
+        <ul class="mt-list">
+          <li><b>1. 내 유튜브 홈 화면 캡처 <em>미저장 · 실시간 판독</em></b>
+            <span>YouTube API로는 개인 추천 홈 피드를 받을 수 없어 화면 캡처를 Gemini Vision으로 판독합니다. 캡처 이미지는 분석 직후 폐기하며 서버에 저장하지 않습니다.</span></li>
+          <li><b>2. 한국 인기 영상 50개 <em>YouTube Data API v3</em></b>
+            <span>한국 실시간 인기 차트(mostPopular) 카테고리 분포와 내 피드를 비교해 어떤 분야가 몇 배 더 자주 뜨는지 계산합니다.</span></li>
+          <li><b>3. 세계 콘텐츠 지도 3,868개 <em>bge-m3 3D 임베딩</em></b>
+            <span>10개국 인기 영상 3,868개의 제목 임베딩을 3차원으로 투영해 내 피드 버블(반지름 7)이 전체 중 몇 %를 덮는지 계산합니다.</span></li>
+          <li><b>4. 비상용 예비 풀 5,574개 <em>매일 자동 갱신</em></b>
+            <span>YouTube 검색 일일 할당량(하루 약 6회 분석)이 소진돼도 멈추지 않도록 116,006개 → 26,918개 → 5,574개로 정제한 예비 풀로 자동 전환됩니다.</span></li>
+          <li><b>5. 나이·성별 설문 & 익명 피드 <em>CJ메조미디어 · Firebase</em></b>
+            <span>나이·성별 예상 피드는 CJ메조미디어 「2025~2026 타겟 분석 리포트」 설문(15~59세, 1~3순위)을, 실제 사람 비교는 동의한 사용자의 익명 분포를 사용합니다.</span></li>
+        </ul>
+        <p class="mt-note"><b>반대 피드 12칸 구성 (v2):</b> 같은 관심사 다른 것 4 · 사각지대 인기 4 · 반대 입장 2 · 해외 인기 1 · 마이너/방금 올라옴 1</p>`,
+      limits: `
+        <ul class="mt-list">
+          <li><b>1. 캡처 시점 스냅샷 한계 <em>시간 변동성</em></b>
+            <span>업로드한 순간의 홈 화면만 읽으므로 시간대·최근 검색·로그인 기기에 따라 수치가 달라질 수 있습니다.</span></li>
+          <li><b>2. 15개 공식 카테고리 경계 <em>단일 분류 근사</em></b>
+            <span>한 영상이 여러 성격을 가져도 유튜브 15개 카테고리 중 하나로 묶어 계산하므로 세부 결 차이는 제목·키워드 분석으로 보완합니다.</span></li>
+          <li><b>3. 반대 피드 12칸 중 4칸은 같은 관심사 내부 확장 <em>진입 장벽 완화</em></b>
+            <span>완전히 낯선 영상만 배치하면 거부감이 커져, 4칸은 내 관심사와 맞닿은 다른 관점/형식으로 구성했습니다.</span></li>
+          <li><b>4. 예상 피드 추정치 & 소표본 주의 <em>n &lt; 30 참고용</em></b>
+            <span>MBTI 예상 피드는 직접 설계한 고정관념 가중치이며, 실제 공유 인원이 30명 미만인 연령·성별 집단은 참고용으로 표시합니다.</span></li>
+          <li><b>5. 안전 시식 vs 실제 유튜브 알고리즘 반영 <em>분리 설계</em></b>
+            <span>앱 안 안전 시식(youtube-nocookie.com)은 실제 유튜브 시청 기록에 남지 않습니다. 실제 추천 피드를 바꾸려면 「유튜브 알고리즘에 심기」로 YouTube에서 시청해야 합니다.</span></li>
+        </ul>`
+    };
+
+    const close = () => {
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.remove('on');
+      document.documentElement.classList.remove('ts-lock');
+      setTimeout(() => { if (!modal.classList.contains('on')) modal.classList.add('hidden'); }, 180);
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+      opener = null;
+    };
+    closers.add(close);
+
+    function render(){
+      modal.innerHTML = `
+        <div class="mt-box">
+          <div class="mt-head">
+            <div>
+              <h2 id="mtTitle">분석 방법 · 데이터 출처 및 한계</h2>
+              <p>ebuTuoY가 내 피드를 계산하는 수식, 데이터 출처 5종, 해석할 때 유의할 점이에요.</p>
+            </div>
+            <button type="button" class="mt-x" aria-label="닫기">×</button>
+          </div>
+          <div class="mt-tabs" role="tablist" aria-label="방법론 항목">
+            ${TABS.map(t => `<button type="button" role="tab" data-mt="${t.id}" aria-selected="${t.id === curTab}">${t.label}</button>`).join('')}
+          </div>
+          <div class="mt-body" role="tabpanel">${PANELS[curTab]}</div>
+        </div>`;
+      modal.querySelector('.mt-x').onclick = close;
+      modal.querySelectorAll('[data-mt]').forEach(b => {
+        b.onclick = () => { curTab = b.dataset.mt; render(); };
+      });
+    }
+
+    openMethodModal = (tab = 'formula') => {
+      curTab = PANELS[tab] ? tab : 'formula';
+      opener = document.activeElement;
+      closeAllExcept(close);
+      render();
+      modal.classList.remove('hidden');
+      document.documentElement.classList.add('ts-lock');
+      requestAnimationFrame(() => modal.classList.add('on'));
+      modal.querySelector('.mt-x')?.focus({ preventScroll: true });
+    };
+
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    $('btnMethodSide')?.addEventListener('click', () => { document.body.classList.remove('open'); openMethodModal('sources'); });
+    $('btnMethodFoot')?.addEventListener('click', () => openMethodModal('limits'));
   }
 
   /* ───────── 전역 바깥 클릭 / ESC 닫기 ───────── */
@@ -1034,7 +1148,7 @@
     if (e.target.closest?.('#avatar') && document.body.classList.contains('viewing')) closeAllExcept(null);
   }, true);
   document.addEventListener('click', e => {
-    if (!e.target.closest?.('#searchForm,#ytNotif,.icon-btn.bell,#ytCardMenu,#grid .more,#meMenu,#avatar,#navMyPage,#biasPop,#sideGauge,#gauge,#navExplored')) closeAllExcept(null);
+    if (!e.target.closest?.('#searchForm,#ytNotif,.icon-btn.bell,#ytCardMenu,#grid .more,#meMenu,#avatar,#navMyPage,#biasPop,#sideGauge,#gauge,#navExplored,#methodModal,#btnMethodSide,#btnMethodFoot')) closeAllExcept(null);
   });
   addEventListener('keydown', e => {
     if (e.key === 'Escape') closeAllExcept(null);
@@ -1048,6 +1162,7 @@
     initLogoPeel();
     initBiasPop();
     initProfileMenu();
+    initMethodModal();
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot);
   else boot();
