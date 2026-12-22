@@ -491,13 +491,13 @@
     };
     const resetPeel = () => {
       dragging = false; torn = false; curP = 0; moved = false;
-      logo.classList.remove('peel-drag', 'peel-armed', 'is-torn');
+      logo.classList.remove('peel-drag', 'peel-armed', 'peel-ready', 'is-torn');
       logo.style.removeProperty('--tx'); logo.style.removeProperty('--bx'); logo.style.removeProperty('--ly');
     };
     const tearOff = () => {
       if (torn) return;
       torn = true; dragging = false; suppressClick = true;
-      logo.classList.remove('peel-drag', 'peel-armed');
+      logo.classList.remove('peel-drag', 'peel-armed', 'peel-ready');
       logo.style.removeProperty('--tx'); logo.style.removeProperty('--bx'); logo.style.removeProperty('--ly');
       logo.classList.add('is-torn');
       showSnack('ebuTuoY 스티커를 뜯었어요 · 원래 YouTube로 돌아갑니다');
@@ -532,14 +532,14 @@
       const r = logo.getBoundingClientRect();
       const delta = (dx + dy * 0.3) / Math.max(80, r.width * 0.78);
       setP(baseP + delta);
-      if (curP >= 0.96) tearOff();   // 끝까지 쭉 당기면 손을 떼기 전에도 즉시 뜯김
+      logo.classList.toggle('peel-ready', curP >= 0.52);
     };
 
     const finishDrag = e => {
       if (!dragging) return;
       dragging = false;
       try { logo.releasePointerCapture(e.pointerId); } catch {}
-      logo.classList.remove('peel-drag');
+      logo.classList.remove('peel-drag', 'peel-ready');
       if (moved){
         suppressClick = true;
         setTimeout(() => { suppressClick = false; }, 160);

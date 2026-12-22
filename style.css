@@ -44,6 +44,7 @@ header{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:cen
 .logo.is-torn .logo-over{clip-path:polygon(120% 0,120% 0,120% 100%,115% 100%,115% 100%);transition:clip-path .32s cubic-bezier(.35,0,.6,1)}
 .logo-curl{position:absolute;left:var(--bx);top:0;z-index:3;width:calc(var(--tx) - var(--bx));height:var(--ly);cursor:grab;filter:drop-shadow(2px 3px 4px rgba(0,0,0,.52));transition:left .34s cubic-bezier(.22,.85,.28,1),width .34s cubic-bezier(.22,.85,.28,1),height .34s cubic-bezier(.22,.85,.28,1),transform .38s ease,opacity .32s ease}
 .logo.peel-drag .logo-curl{cursor:grabbing}
+.logo.peel-ready .logo-under{filter:drop-shadow(0 0 8px rgba(230,33,23,.45))}
 .logo-curl::before{content:"";position:absolute;inset:0;clip-path:polygon(100% 0,0 100%,94% 96%);border-bottom-right-radius:5px;background:linear-gradient(146deg,rgba(255,255,255,.42) 28%,rgba(47,179,68,.55) 54%,rgba(16,26,18,.94) 82%)}
 :root[data-theme="light"] .logo-curl::before{background:linear-gradient(146deg,#ffffff 32%,#c3eccb 58%,#94b69b 86%)}
 .logo.peel-armed .logo-curl::before,.logo.peel-drag .logo-curl::before{clip-path:polygon(100% 0,0 100%,100% 100%);border-bottom-right-radius:4px}
