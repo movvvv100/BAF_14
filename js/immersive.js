@@ -267,7 +267,8 @@ const V = {
     const el = this.renderer.domElement; let drag = null;
     el.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, yaw: this.yawOff, pitch: this.pitchOff}; });
     addEventListener('pointerup', () => drag = null);
-    el.addEventListener('pointermove', e => { if (!drag) return; this.yawOff = drag.yaw + (e.clientX - drag.x) * .0045; this.pitchOff = clamp(drag.pitch + (e.clientY - drag.y) * .003, -.5, .6); });
+    el.addEventListener('pointermove', e => { if (this.busy) drag = null; if (!drag) return;   // 장면이 넘어가는 동안의 끌기는 무시 (끝나는 순간 화면이 휙 돌아가지 않게)
+      this.yawOff = drag.yaw + (e.clientX - drag.x) * .0045; this.pitchOff = clamp(drag.pitch + (e.clientY - drag.y) * .003, -.5, .6); });
   },
   cap(small, big){ const c = $('vgCap'); if (c.dataset.k === small + big) return; c.dataset.k = small + big; c.classList.remove('on'); clearTimeout(this.capT);
     this.capT = setTimeout(() => { c.querySelector('small').innerHTML = small; c.querySelector('b').innerHTML = big; c.classList.toggle('on', !!(small || big)); }, 260); },
@@ -484,6 +485,7 @@ const V = {
     if (this.mode === 'surface') return this.plunge();
     if (this.mode === 'deep' || this.mode === 'under') return this.finish();
   },
+  lookFront(){ this.yawOff = this.pitchOff = 0; },
   async enterPlanet(){
     this.busy = true; Sound.init(); this.cinema(true); this.go(); this.cap('', ''); this.loadBerg();
     this.setMode('warp'); Sound.ambience(null); Sound.whoosh(3.2); buzz([30, 60, 30, 60, 120]);
@@ -504,6 +506,7 @@ const V = {
     await this.flash('#eafcff', .25, .25, 1.4);
     this.meAtm.material.uniforms.uK.value = 1.2; $('vgTint').style.opacity = 0;
     this.cam.fov = 50; this.cam.updateProjectionMatrix(); this.shake = 0;
+    this.lookFront();   // 우주에서 끌어 돌린 각도가 바다까지 이어지면 빙산이 화면 밖으로 밀려난다
     this.setMode('surface'); Sound.ambience('sea');
     this.cap('', '');
     const zf = this.zf, from = new THREE.Vector3(60, 320, 760*zf), to = new THREE.Vector3(0, 14, 285*zf);
@@ -526,7 +529,7 @@ const V = {
     });
     // 3) 물속에서 흔들리며 자리 잡기
     await this.tween(2.4, t => { const e = easeOut(t); this.cam.position.set(0, lerp(-22, -34, e), lerp(232, 226, e)*this.zf); this.cam.lookAt(0, lerp(-60, -70, e), 0); this.cam.fov = 62 - 8*e; this.cam.updateProjectionMatrix(); this.shake = 2.2*(1 - e); });
-    this.shake = 0; this.setMode('deep'); this.deep0 = performance.now(); this.busy = false;
+    this.lookFront(); this.shake = 0; this.setMode('deep'); this.deep0 = performance.now(); this.busy = false;
     const blind = this.blind || 0;
     this.cap('물 아래 · 알고리즘이 데려가지 않는 대부분', `여기엔 내 피드에 한 번도 나오지 않은 카테고리 <em>${blind}개</em>, 다른 나라 사람들이 보는 영상, 아직 아무도 발견하지 못한 영상이 잠겨 있어요.`);
     setTimeout(() => { if (this.mode === 'deep') this.go('음파 탐사로 더 깊이'); }, 3500);
@@ -547,7 +550,7 @@ const V = {
   },
   exit(toIceberg){
     this.tweens.forEach(t => t.res()); this.tweens = []; this.busy = false; this.shake = 0;
-    this.cinema(false); this.setMode('space'); this.cam.fov = 55; this.cam.updateProjectionMatrix();
+    this.lookFront(); this.cinema(false); this.setMode('space'); this.cam.fov = 55; this.cam.updateProjectionMatrix();
     Sound.ambience(null); this.cap('', ''); $('vgTint').style.opacity = 0;
     if (!toIceberg) this.onScroll(true);
   },
@@ -617,9 +620,9 @@ const V = {
       if (uw){ const B = this.bub; for (let i = 0; i < B.n; i++){ if (B.life[i] <= 0){ if (Math.random() < .004){ const c = this.cam.position; B.pos.set([c.x + (Math.random()-.5)*60, c.y - 30 - Math.random()*30, c.z - 20 - Math.random()*60], i*3); B.vel.set([0, 6 + Math.random()*8, 0], i*3); B.life[i] = 5; } else { B.pos[i*3+1] = 9999; continue; } }
           B.life[i] -= dt; B.vel[i*3+1] *= .995; B.pos[i*3] += (B.vel[i*3] + Math.sin(time*3 + i)*2)*dt; B.pos[i*3+1] += B.vel[i*3+1]*dt; B.pos[i*3+2] += B.vel[i*3+2]*dt; if (B.pos[i*3+1] > -.5) B.life[i] = 0; }
         this.bubbles.geometry.attributes.position.needsUpdate = true; }
-      if (m === 'surface' && !this.busy){ const t = (now - this.hover0)/1000; this.cam.position.set(Math.sin(t*.07)*55, 14 + Math.sin(t*.5)*1.2, 285*this.zf - Math.sin(t*.07)*8); this.cam.lookAt(this.yawOff*-120, 40 - this.pitchOff*80, 0); }
+      if (m === 'surface' && !this.busy){ const t = (now - this.hover0)/1000; this.cam.position.set(Math.sin(t*.07)*55, 14 + Math.sin(t*.5)*1.2, 285*this.zf - Math.sin(t*.07)*8); this.cam.lookAt(clamp(this.yawOff, -.8, .8)*-120, 40 - this.pitchOff*80, 0); }
       if (m === 'deep'){ const t = (now - this.deep0)/1000, k = ease(clamp(t/26)); const a = Math.sin(t*.05)*.35;
-        this.cam.position.set(Math.sin(a)*226*this.zf, lerp(-34, -150, k) + Math.sin(t*.6)*.8, Math.cos(a)*226*this.zf); this.cam.lookAt(this.yawOff*-150, lerp(-70, -170, k) - this.pitchOff*100, 0); }
+        this.cam.position.set(Math.sin(a)*226*this.zf, lerp(-34, -150, k) + Math.sin(t*.6)*.8, Math.cos(a)*226*this.zf); this.cam.lookAt(clamp(this.yawOff, -.8, .8)*-150, lerp(-70, -170, k) - this.pitchOff*100, 0); }
     }
     if (this.shake){ const s = this.shake; this.cam.position.x += (Math.random()-.5)*s; this.cam.position.y += (Math.random()-.5)*s; this.cam.rotation.z += (Math.random()-.5)*s*.006; }
     this.composer.render(dt);
