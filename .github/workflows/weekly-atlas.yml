@@ -1,0 +1,56 @@
+# 매주 일요일 콘텐츠 지도 새로 만들기 → data/atlas.json 교체, 옛 지도는 data/atlas/<날짜>.json 에 보관 → 커밋 → Vercel이 자동으로 다시 배포
+# 실행: 매주 일요일 07:07 KST (토요일 UTC 22:07, 아침 영상 수집 다음). Actions 탭 → '주간 콘텐츠 지도' → Run workflow 로 손으로도 가능
+# 중간에 실패하면 커밋하지 않으므로 지금 지도가 그대로 남는다. YouTube 키는 쓰지 않음 (사이트 서버를 거쳐 부름)
+name: 주간 콘텐츠 지도
+
+on:
+  schedule:
+    - cron: '7 22 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-atlas
+  cancel-in-progress: false
+
+jobs:
+  atlas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: bge-m3
+      - name: 계산 도구 설치
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install sentence-transformers umap-learn scikit-learn
+      - name: 인기 영상 모으기
+        run: python3 tools/collect_atlas.py /tmp/atlas-raw.json
+      - name: 옛 지도 보관하고 새로 계산
+        run: |
+          mkdir -p data/atlas
+          cp data/atlas.json "data/atlas/$(python3 -c "import json;print(json.load(open('data/atlas.json'))['made'][:10])").json"
+          python3 tools/build_atlas.py /tmp/atlas-raw.json /tmp/atlas_emb.npy
+      - name: 결과 확인 (영상이 너무 적거나 주제가 없으면 멈춤)
+        run: |
+          python3 - <<'PY'
+          import json
+          a = json.load(open('data/atlas.json')); n = len(a['id'])
+          assert n >= 2500 and len(a['xyz']) == n * 3 and len(a['clusters']) >= 10, (n, len(a['clusters']))
+          print(n, '개, 주제', len(a['clusters']), '개')
+          PY
+      - name: 커밋
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/atlas.json data/atlas
+          git commit -m "콘텐츠 지도 새로 만들기 $(TZ=Asia/Seoul date +%F)"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done; exit 1
