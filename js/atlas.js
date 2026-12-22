@@ -16,6 +16,8 @@ const fmtV = n => n >= 1e8 ? (n/1e8).toFixed(1)+'억' : n >= 1e4 ? Math.round(n/
 
 const A = {
   data: null, ready: false, visible: false, filter: 'all',
+  _starting: false, _dirtyMine: false, _io: null, _rayDirty: false, _frame: 0,
+  _tmpV: new THREE.Vector3(), _tipOn: false, _tipKey: '', _tipW: 0, _tipH: 0, W: 0, H: 0,
 
   async load(){
     if (this.data) return this.data;
@@ -71,7 +73,8 @@ const A = {
   init(){
     const box = $('atlasBox'); if (!box || this.ready) return;
     this.ready = true;
-    const W = box.clientWidth, H = box.clientHeight;
+    const W = box.clientWidth || 640, H = box.clientHeight || 480;
+    this.W = W; this.H = H;
     const renderer = this.renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H);
     box.prepend(renderer.domElement);
@@ -87,10 +90,10 @@ const A = {
     sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
     scene.add(new THREE.Points(sg, new THREE.PointsMaterial({color: 0x8fa6d8, size: .9, transparent: true, opacity: .35, depthWrite: false})));
     this.ray = new THREE.Raycaster(); this.ray.params.Points.threshold = 1.1; this.mouse = new THREE.Vector2(-9, -9);
-    const aim = e => { const r = renderer.domElement.getBoundingClientRect(); this.mouse.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); this.mx = e.clientX - r.left; this.my = e.clientY - r.top; };
+    const aim = e => { const r = renderer.domElement.getBoundingClientRect(); if (!r.width || !r.height) return; this.mouse.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); this.mx = e.clientX - r.left; this.my = e.clientY - r.top; this._rayDirty = true; };
     renderer.domElement.addEventListener('pointermove', aim);
     // 터치: 손을 떼면 pointerleave가 바로 오므로 말풍선을 지우지 않는다 (지우면 눌러도 정보가 안 보임)
-    renderer.domElement.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return; this.mouse.set(-9,-9); this.hover = null; this.tip(); });
+    renderer.domElement.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return; this.mouse.set(-9,-9); this._rayDirty = false; this.hover = null; this.tip(); });
     // 터치에는 손가락이 움직이기 전 pointermove가 없어서, 누른 자리로 조준을 옮긴다 (안 그러면 이전에 누른 점이 열림)
     renderer.domElement.addEventListener('pointerdown', e => { aim(e); this.down = performance.now(); controls.autoRotate = false; });
     // 터치: 한 번 누르면 말풍선, 같은 점을 한 번 더 누르면 영상 열기 (마우스는 바로 열기)
@@ -100,7 +103,7 @@ const A = {
       this.tapped = null; this.open(this.hover);
     });
     new ResizeObserver(() => this.resize()).observe(box);
-    new IntersectionObserver(es => { this.visible = es[0].isIntersecting; if (this.visible) this.loop(); }, {threshold: .05}).observe(box);
+    new IntersectionObserver(es => { this.visible = es[0].isIntersecting && document.body.dataset.tab === 'recap'; if (this.visible) this.loop(); }, {threshold: .05}).observe(box);
     $('atlasZoomIn').onclick = () => this.zoom(.75); $('atlasZoomOut').onclick = () => this.zoom(1.33);
     $('atlasMe').onclick = () => this.fly(this.bubbleC, 70);
     $('atlasAll').onclick = () => this.fly(new THREE.Vector3(0,0,0), 120);
@@ -109,6 +112,8 @@ const A = {
   resize(){
     const box = $('atlasBox'); if (!this.renderer || !box) return;
     const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    this.W = W; this.H = H;
     this.renderer.setSize(W, H); this.hudBox = null; this.camera.aspect = W/H; this.camera.updateProjectionMatrix();
   },
   zoom(k){ const c = this.controls, v = this.camera.position.clone().sub(c.target); v.multiplyScalar(k); v.clampLength(12, 260); this.camera.position.copy(c.target).add(v); },
@@ -214,11 +219,20 @@ const A = {
   },
   tip(){
     const t = $('atlasTip'), h = this.hover;
-    if (!h){ t.style.opacity = 0; return; }
-    t.innerHTML = `<small style="color:${h.kind === 'feed' ? '#3fd068' : h.kind === 'atlas' ? (NEON[h.cat] || '#9aa6c4') : '#5fd8ff'}">${h.kind === 'feed' ? '내 피드' : h.kind === 'atlas' ? esc((CATS[h.cat] ? CATS[h.cat] + ' · ' : '') + (h.where || '')) : '반대 피드'}</small><b>${esc(h.t)}</b><span>${esc(h.ch || '')}${h.v ? ' · 조회수 ' + fmtV(h.v) : ''}</span>`;
-    const box = $('atlasBox'), tw = t.offsetWidth, th = t.offsetHeight, floor = box.clientHeight - 64;   // 아래 64px은 버튼 줄
+    if (!h){
+      if (this._tipOn){ t.style.opacity = 0; this._tipOn = false; this._tipKey = ''; }
+      return;
+    }
+    const key = `${h.kind}:${h.id || h.t}`;
+    if (key !== this._tipKey){
+      this._tipKey = key;
+      t.innerHTML = `<small style="color:${h.kind === 'feed' ? '#3fd068' : h.kind === 'atlas' ? (NEON[h.cat] || '#9aa6c4') : '#5fd8ff'}">${h.kind === 'feed' ? '내 피드' : h.kind === 'atlas' ? esc((CATS[h.cat] ? CATS[h.cat] + ' · ' : '') + (h.where || '')) : '반대 피드'}</small><b>${esc(h.t)}</b><span>${esc(h.ch || '')}${h.v ? ' · 조회수 ' + fmtV(h.v) : ''}</span>`;
+      this._tipW = t.offsetWidth; this._tipH = t.offsetHeight;
+    }
+    const tw = this._tipW, th = this._tipH, floor = (this.H || 480) - 64;   // 아래 64px은 버튼 줄
     const y = this.my + 14 + th < floor ? this.my + 14 : Math.max(8, Math.min(this.my - 14, floor) - th);   // 버튼을 가리게 되면 점 위로 띄운다
-    t.style.opacity = 1; t.style.transform = `translate(${Math.max(8, Math.min(this.mx + 14, box.clientWidth - tw - 8))}px, ${y}px)`;
+    if (!this._tipOn){ t.style.opacity = 1; this._tipOn = true; }
+    t.style.transform = `translate(${Math.max(8, Math.min(this.mx + 14, (this.W || 640) - tw - 8))}px, ${y}px)`;
   },
   open(h){
     if (!h.id) return;
@@ -237,24 +251,28 @@ const A = {
     EX()?.add?.({id: h.id, cat: h.cat, kind: h.kind === 'atlas' ? 'atlas' : h.kind, title: h.t});
   },
   loop(){
-    if (this.raf) return;
+    if (this.raf || document.hidden) return;
     const tick = () => {
-      this.raf = null; if (!this.visible) return;
+      this.raf = null; if (!this.visible || document.hidden || document.body.dataset.tab !== 'recap') return;
       this.controls.update();
-      // 마우스 아래 점
-      this.ray.setFromCamera(this.mouse, this.camera);
-      const hits = this.ray.intersectObjects([this.myPts, this.oppPts, this.cloud].filter(Boolean));
-      const hit = hits.find(x => x.object !== this.cloud || this.cloud.geometry.attributes.vis.array[x.index] > .5);
-      let h = null;
-      if (hit){
-        const i = hit.index, d = this.data;
-        if (hit.object === this.cloud) h = {kind: 'atlas', id: d.id[i], t: d.t[i], ch: d.ch[i], cat: d.cat[i], v: d.v[i], where: d.rgList[i].map(r => RG[r] || r).join(' · ') + ' 인기'};
-        else { const o = (hit.object === this.myPts ? this.feed : this.opp)[i]; h = {...o, kind: hit.object === this.myPts ? 'feed' : 'opp'}; }
+      this._frame++;
+      // 마우스 아래 점 (포인터가 캔버스 안에 있고 이동했거나 3프레임마다 1회만 레이캐스트)
+      if (this.mouse.x > -2 && (this._rayDirty || this._frame % 3 === 0)){
+        this._rayDirty = false;
+        this.ray.setFromCamera(this.mouse, this.camera);
+        const hits = this.ray.intersectObjects([this.myPts, this.oppPts, this.cloud].filter(Boolean));
+        const hit = hits.find(x => x.object !== this.cloud || this.cloud.geometry.attributes.vis.array[x.index] > .5);
+        let h = null;
+        if (hit){
+          const i = hit.index, d = this.data;
+          if (hit.object === this.cloud) h = {kind: 'atlas', id: d.id[i], t: d.t[i], ch: d.ch[i], cat: d.cat[i], v: d.v[i], where: d.rgList[i].map(r => RG[r] || r).join(' · ') + ' 인기'};
+          else { const o = (hit.object === this.myPts ? this.feed : this.opp)[i]; h = {...o, kind: hit.object === this.myPts ? 'feed' : 'opp'}; }
+        }
+        if ((h && h.t) !== (this.hover && this.hover.t)){ this.hover = h; this.renderer.domElement.style.cursor = h && h.id ? 'pointer' : 'grab'; }
       }
-      if ((h && h.t) !== (this.hover && this.hover.t)){ this.hover = h; this.renderer.domElement.style.cursor = h && h.id ? 'pointer' : 'grab'; }
-      this.tip();
+      if (this.hover || this._tipOn) this.tip();
       // 이름표: 화면 좌표로
-      const W = this.renderer.domElement.clientWidth, H = this.renderer.domElement.clientHeight, v = new THREE.Vector3();
+      const W = this.W, H = this.H, v = this._tmpV;
       // 왼쪽 위 글자 판과 겹치거나 더 큰 덩어리의 이름표와 겹치면 숨긴다
       const hud = this.hudBox ||= (h => ({x: h.offsetLeft, y: h.offsetTop, w: h.offsetWidth, h: h.offsetHeight}))($('atlasHud')), taken = [];
       for (const L of this.labelEls || []){
@@ -267,29 +285,73 @@ const A = {
         L.el.style.opacity = on ? Math.max(.25, 1 - (this.camera.position.distanceTo(L.p) - 60) / 140) : 0;
         L.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*H}px) translate(-50%,-50%)`;
       }
-      
+
       this.renderer.render(this.scene, this.camera);
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
   },
   async start(){
-    const box = $('atlasBox'); if (!box) return;
+    const box = $('atlasBox'); if (!box || this._starting) return;
+    if (this.ready && this.cloud){
+      this.mine(); this.applyFilter(); this.resize();
+      if (this.visible) this.loop();
+      return;
+    }
+    this._starting = true;
     try {
       await this.load();
       this.init();
       if (!this.cloud) this.build();
-      this.mine(); this.applyFilter(); this.loop();
+      this.mine(); this.applyFilter(); this.resize();
+      const r = box.getBoundingClientRect();
+      this.visible = document.body.dataset.tab === 'recap' && r.height > 0 && r.bottom > 0 && r.top < innerHeight;
+      if (this.visible) this.loop();
       box.classList.remove('loading');
+      this._starting = false;
     } catch (e){
+      this._starting = false;
       console.warn(e); box.classList.add('empty');
       $('atlasHud').innerHTML = '<div class="ah-eye">콘텐츠 지도</div><div class="ah-sub">지도 데이터를 아직 만들지 않았어요.</div>';
     }
   }
 };
 window.Atlas = A;
-// 분석 결과가 그려질 때와 영상을 탐험할 때 다시 얹기
-addEventListener('ebutuoy:render', () => { const box = $('atlasBox'); if (!box) return;
-  new IntersectionObserver((es, io) => { if (es[0].isIntersecting){ io.disconnect(); A.start(); } }, {rootMargin: '600px'}).observe(box); });
-addEventListener('ebutuoy:explore', () => { if (A.cloud) A.mine(); });
-if (EX()?.state?.()) dispatchEvent(new Event('ebutuoy:render'));
+function maybeStartAtlas(){
+  const box = $('atlasBox');
+  if (!box || !EX()?.state?.() || document.body.dataset.tab !== 'recap') return;
+  if (A.cloud){
+    if (A._dirtyMine){ A.mine(); A.applyFilter(); A._dirtyMine = false; }
+    A.resize();
+    const r = box.getBoundingClientRect();
+    A.visible = r.height > 0 && r.bottom > 0 && r.top < innerHeight;
+    if (A.visible) A.loop();
+    return;
+  }
+  if (A._starting) return;
+  A._io?.disconnect();
+  A._io = new IntersectionObserver((es, io) => {
+    if (es[0].isIntersecting && document.body.dataset.tab === 'recap'){
+      io.disconnect(); A._io = null; A.start();
+    }
+  }, {rootMargin: '400px'});
+  A._io.observe(box);
+}
+// 분석 결과가 그려질 때와 리캡 탭 진입 시에만 지연 로드/갱신
+addEventListener('ebutuoy:render', () => {
+  if (A.cloud) A._dirtyMine = true;
+  maybeStartAtlas();
+});
+addEventListener('ebutuoy:tab', e => {
+  if (e.detail === 'recap') maybeStartAtlas();
+  else { A.visible = false; A._io?.disconnect(); A._io = null; }
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && A.ready && A.visible && document.body.dataset.tab === 'recap') A.loop();
+});
+addEventListener('ebutuoy:explore', () => {
+  if (!A.cloud) return;
+  if (document.body.dataset.tab === 'recap') A.mine();
+  else A._dirtyMine = true;
+});
+if (EX()?.state?.()) maybeStartAtlas();

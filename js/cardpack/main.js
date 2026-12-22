@@ -58,7 +58,7 @@ function refreshEntries() {
   nav.hidden = !total;
   if (!total) return;
   const others = viewingOthers();
-  nav.querySelector('span').textContent = others ? '이 사람의 카드 도감' : '내 컬렉션';
+  nav.querySelector('span').textContent = others ? '이 사람의 컬렉션' : '내 컬렉션';
   nav.querySelector('[data-cnt]').textContent = `${got}/${total}`;
 }
 function mountEntries() {
@@ -69,7 +69,11 @@ function mountEntries() {
     b.id = 'navCardpack';
     b.type = 'button';
     b.innerHTML = `${ICON}<span>내 컬렉션</span><span class="cp-entry-cnt" data-cnt></span>`;
-    b.addEventListener('click', e => { document.body.classList.remove('open'); openCardpack(viewingOthers() ? 'dex' : undefined, { opener: b, kbd: e.detail === 0 }); });   // 좁은 화면의 사이드바 서랍은 닫고(다른 메뉴와 같게)
+    b.addEventListener('click', e => {
+      document.body.classList.remove('open');
+      if (typeof window.openCollectionHub === 'function') return window.openCollectionHub(b);
+      openCardpack(viewingOthers() ? 'dex' : undefined, { opener: b, kbd: e.detail === 0 });
+    });   // 좁은 화면의 사이드바 서랍은 닫고(다른 메뉴와 같게)
     for (const ev of ['pointerenter', 'focus', 'touchstart']) b.addEventListener(ev, warm, { once: true, passive: true });
     const slot = side.querySelector('#sideYouSlot') || side.querySelector('.tabs');   // 내 페이지 섹션에 배치
     if (slot) slot.append(b); else side.prepend(b);
@@ -89,4 +93,8 @@ addEventListener('hashchange', () => { if (location.hash === '#cardpack' && !sta
 if (currentState()) { mountEntries(); if (location.hash === '#cardpack') openCardpack(); }
 
 // 디버그·발표용: 콘솔에서 ebutuoyCardpack.open() / .open('dex')
-window.ebutuoyCardpack = { open: scene => openCardpack(scene === undefined && viewingOthers() ? 'dex' : scene), close: () => stage?.close() };
+window.ebutuoyCardpack = {
+  open: scene => openCardpack(scene === undefined && viewingOthers() ? 'dex' : scene),
+  close: () => stage?.close(),
+  counts: () => { const s = currentState(); return s ? counts(s) : { total: 0, got: 0 }; }
+};

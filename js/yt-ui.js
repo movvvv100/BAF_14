@@ -944,6 +944,7 @@
       $('meSecResult')?.classList.toggle('hidden', !hasRes);
       $('meSecStart')?.classList.toggle('hidden', hasRes);
       $('meCopyBtn')?.classList.toggle('hidden', !hasRes || !!S?.viewing);
+      $('mePngBtn')?.classList.toggle('hidden', !hasRes);
       $('btnNew')?.classList.toggle('hidden', !hasRes);
       if ($('meThemeLbl')) $('meThemeLbl').textContent = isLight ? '밝은 테마' : '어두운 테마';
 
@@ -1014,7 +1015,7 @@
       close();
       document.body.classList.remove('open');
       if (act === 'browse' && typeof Viewer !== 'undefined') Viewer.open();
-      else if (act === 'cards') window.ebutuoyCardpack?.open();
+      else if (act === 'cards') (window.openCollectionHub ? window.openCollectionHub(av) : window.ebutuoyCardpack?.open());
       else if (act === 'recap' && typeof Tabs !== 'undefined') Tabs.show('recap');
       else if (act === 'replay' && typeof replay === 'function') replay();
       else if (act === 'sample' && typeof runSample === 'function') runSample();
@@ -1026,6 +1027,8 @@
       } else if (act === 'copy'){
         const copyBtn = $('btnCopyCode');
         if (copyBtn){ copyBtn.click(); showSnack('내 결과 코드를 클립보드에 복사했어요'); }
+      } else if (act === 'png'){
+        window.ebutuoyCollection?.exportPng?.();
       } else if (act === 'method'){
         openMethodModal?.('sources');
       }
@@ -1169,13 +1172,611 @@
     syncSideTheme();
   }
 
+  /* ═══════════════════════════════════════════════════════════
+     9. 통합 「내 컬렉션」 허브 (#colHub — 카드팩·사각지대 배지·CRT 리플레이·탐험 보관함)
+     ═══════════════════════════════════════════════════════════ */
+  function initCollectionHub(){
+    const modal = $('colHub'); if (!modal) return;
+    let opener = null;
+
+    const close = () => {
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.remove('on');
+      document.documentElement.classList.remove('ts-lock');
+      setTimeout(() => { if (!modal.classList.contains('on')) modal.classList.add('hidden'); }, 180);
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+      opener = null;
+    };
+    closers.add(close);
+
+    function rr(ctx, x, y, w, h, r){
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function'){
+        ctx.roundRect(x, y, w, h, rad);
+      } else {
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+      }
+      ctx.closePath();
+    }
+
+    function fitText(ctx, text, maxW){
+      const s = String(text || '');
+      if (ctx.measureText(s).width <= maxW) return s;
+      let out = s;
+      while (out.length > 1 && ctx.measureText(out + '…').width > maxW) out = out.slice(0, -1);
+      return out + '…';
+    }
+
+    async function exportCollectionPng(S){
+      if (!S || typeof Explore === 'undefined') return false;
+      try { await document.fonts?.ready; } catch {}
+
+      const A = S.A, n = A.n || 1, viewing = !!S.viewing;
+      const b = Explore.bias(), b0 = Explore.bias(false), delta = b0 - b;
+      const verdict = b >= 60 ? '강한 쏠림' : b >= 35 ? '한쪽으로 기울어짐' : '비교적 고름';
+      const cp = window.ebutuoyCardpack?.counts?.() || { got: 0, total: 60 };
+      const cpPct = cp.total ? Math.round(cp.got / cp.total * 100) : 0;
+      const ranked = CAT_IDS.map(id => ({ id, cnt: A.catCount[id] || 0, p: (A.catCount[id] || 0) / n })).sort((x, y) => y.cnt - x.cnt);
+      const top3 = ranked.filter(x => x.cnt > 0).slice(0, 3);
+      const missing = ranked.filter(x => !x.cnt);
+      const exp = S.explored || [];
+      const expCats = new Set(exp.map(x => +x.cat));
+      const tasted = exp.filter(x => x.via === 'taste').length;
+      const planted = exp.filter(x => x.via !== 'taste').length;
+      const openedBlind = missing.filter(x => expCats.has(x.id)).length;
+      const stamps = [
+        { ok: exp.length > 0,  label: '안전 시식' },
+        { ok: openedBlind > 0, label: '사각지대 개척' },
+        { ok: cp.got > 0,      label: '카드팩 수집' },
+        { ok: planted > 0,     label: '유튜브 심기' }
+      ];
+      const doneStamps = stamps.filter(s => s.ok).length;
+
+      const W = 1080, H = 1350;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return false;
+
+      const FONT = '"Pretendard Variable","Pretendard","Wanted Sans Variable","Apple SD Gothic Neo",sans-serif';
+      const MONO = '"SF Mono","JetBrains Mono","Menlo",monospace';
+      const now = new Date();
+      const yyyy = now.getFullYear(), mm = String(now.getMonth() + 1).padStart(2, '0'), dd = String(now.getDate()).padStart(2, '0');
+
+      // 1. CRT 배경 + 스캔라인 + 외곽 보더
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.28, 60, W * 0.5, H * 0.5, H * 0.78);
+      bg.addColorStop(0, '#0f1b13');
+      bg.addColorStop(0.55, '#09100b');
+      bg.addColorStop(1, '#060907');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.018)';
+      for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+
+      rr(ctx, 24, 24, W - 48, H - 48, 28);
+      ctx.strokeStyle = 'rgba(110,231,135,0.22)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 2. 상단 헤더 (y: 64)
+      const lx = 64, ly = 64;
+      rr(ctx, lx, ly + 4, 46, 32, 9);
+      ctx.fillStyle = '#2fb344';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(lx + 29, ly + 13);
+      ctx.lineTo(lx + 29, ly + 27);
+      ctx.lineTo(lx + 17, ly + 20);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f2fff5';
+      ctx.font = `800 32px ${FONT}`;
+      ctx.textBaseline = 'middle';
+      ctx.fillText('ebuTuoY', lx + 58, ly + 21);
+      const brandW = ctx.measureText('ebuTuoY').width;
+      ctx.fillStyle = '#7ee08f';
+      ctx.font = `700 14px ${MONO}`;
+      ctx.fillText('RK', lx + 58 + brandW + 5, ly + 11);
+
+      const tagTxt = viewing
+        ? `${yyyy}.${mm}.${dd} · ${S.viewing.label}`
+        : `${yyyy}.${mm}.${dd} · 내 알고리즘 진단`;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#97b89e';
+      ctx.font = `600 19px ${FONT}`;
+      ctx.fillText(fitText(ctx, tagTxt, 460), W - 64, ly + 21);
+      ctx.textAlign = 'left';
+
+      // 3. 히어로 편향 지수 카드 (y: 140..440)
+      const hx = 64, hy = 140, hw = W - 128, hh = 300;
+      rr(ctx, hx, hy, hw, hh, 24);
+      ctx.fillStyle = 'rgba(14,24,18,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(110,231,135,0.26)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#7ee08f';
+      ctx.font = `700 16px ${MONO}`;
+      ctx.fillText('ALGORITHM BIAS INDEX', hx + 36, hy + 42);
+
+      // 우측 상태 태그 (verdict)
+      ctx.font = `700 17px ${FONT}`;
+      const vW = ctx.measureText(verdict).width + 32;
+      rr(ctx, hx + hw - 36 - vW, hy + 24, vW, 34, 17);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fill();
+      ctx.fillStyle = '#d8f2de';
+      ctx.textAlign = 'center';
+      ctx.fillText(verdict, hx + hw - 36 - vW / 2, hy + 42);
+      ctx.textAlign = 'left';
+
+      // 큰 숫자
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 108px ${FONT}`;
+      ctx.fillText(String(b), hx + 34, hy + 136);
+      const numW = ctx.measureText(String(b)).width;
+      ctx.fillStyle = '#75967c';
+      ctx.font = `600 26px ${MONO}`;
+      ctx.fillText('/ 100', hx + 34 + numW + 10, hy + 158);
+
+      // 델타 배지 (Slide 24 기준 일치: 내려가면 초록 −N, 올라가면 주황 +N, 변화 없으면 유지)
+      const deltaText = delta > 0 ? `${b0} → ${b} (−${delta})`
+        : delta < 0 ? `${b0} → ${b} (+${-delta})`
+        : `처음 ${b0} 유지`;
+      const deltaBg = delta > 0 ? 'rgba(47,179,68,0.2)' : delta < 0 ? 'rgba(235,104,52,0.22)' : 'rgba(255,255,255,0.08)';
+      const deltaFg = delta > 0 ? '#6ef087' : delta < 0 ? '#ff996b' : '#a7c2ad';
+      ctx.font = `700 20px ${FONT}`;
+      const dW = ctx.measureText(deltaText).width + 34;
+      rr(ctx, hx + hw - 36 - dW, hy + 108, dW, 42, 21);
+      ctx.fillStyle = deltaBg;
+      ctx.fill();
+      ctx.fillStyle = deltaFg;
+      ctx.textAlign = 'center';
+      ctx.fillText(deltaText, hx + hw - 36 - dW / 2, hy + 130);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = '#9db8a3';
+      ctx.font = `500 20px ${FONT}`;
+      ctx.fillText(`피드 ${n}편 기준 · 사각지대 ${missing.length}개 카테고리`, hx + 36, hy + 206);
+
+      // 가로 편향 미터 바
+      const mx = hx + 36, my = hy + 236, mw = hw - 72, mh = 18;
+      rr(ctx, mx, my, mw, mh, 9);
+      const mGrad = ctx.createLinearGradient(mx, my, mx + mw, my);
+      mGrad.addColorStop(0, '#2fb344');
+      mGrad.addColorStop(0.55, '#f2c94c');
+      mGrad.addColorStop(1, '#ff4d4f');
+      ctx.fillStyle = mGrad;
+      ctx.fill();
+
+      const markX = mx + Math.max(8, Math.min(mw - 8, (b / 100) * mw));
+      ctx.beginPath();
+      ctx.arc(markX, my + mh / 2, 13, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#09100b';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = '#6f8e76';
+      ctx.font = `600 14px ${FONT}`;
+      ctx.fillText('0 고루 봄', mx, my + 36);
+      ctx.textAlign = 'right';
+      ctx.fillText('100 한 분야 쏠림', mx + mw, my + 36);
+      ctx.textAlign = 'left';
+
+      // 4. 상위 3개 카테고리 (y: 478..710)
+      const sy = 482;
+      ctx.fillStyle = '#f2fff5';
+      ctx.font = `700 24px ${FONT}`;
+      ctx.fillText('내 피드를 채운 상위 카테고리', 64, sy);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#7ea385';
+      ctx.font = `600 18px ${MONO}`;
+      ctx.fillText('TOP 3 SHARE', W - 64, sy);
+      ctx.textAlign = 'left';
+
+      const barBaseY = sy + 42;
+      top3.forEach((item, idx) => {
+        const ry = barBaseY + idx * 62;
+        const pctVal = Math.round(item.p * 100);
+        const col = CAT_NEON[item.id] || '#3fd068';
+        ctx.fillStyle = '#d7f0dc';
+        ctx.font = `600 21px ${FONT}`;
+        ctx.fillText(fitText(ctx, CATS[item.id] || String(item.id), 190), 64, ry + 18);
+
+        const tx = 270, tw = W - 270 - 156, th = 22;
+        rr(ctx, tx, ry + 7, tw, th, 11);
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fill();
+
+        const fw = Math.max(18, Math.round(tw * Math.min(1, item.p)));
+        rr(ctx, tx, ry + 7, fw, th, 11);
+        ctx.fillStyle = col;
+        ctx.fill();
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `700 23px ${MONO}`;
+        ctx.fillText(`${pctVal}%`, W - 64, ry + 19);
+        ctx.textAlign = 'left';
+      });
+
+      // 5. 사각지대 개척 배지 (y: 745..950)
+      const by = 746;
+      ctx.fillStyle = '#f2fff5';
+      ctx.font = `700 24px ${FONT}`;
+      ctx.fillText('사각지대 개척 배지', 64, by);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#7ee08f';
+      ctx.font = `700 19px ${FONT}`;
+      ctx.fillText(missing.length ? `${openedBlind} / ${missing.length}개 개척` : '모든 카테고리 보유', W - 64, by);
+      ctx.textAlign = 'left';
+
+      if (!missing.length){
+        rr(ctx, 64, by + 36, W - 128, 64, 16);
+        ctx.fillStyle = 'rgba(47,179,68,0.12)';
+        ctx.fill();
+        ctx.fillStyle = '#9cf2ab';
+        ctx.font = `600 20px ${FONT}`;
+        ctx.fillText('15개 카테고리가 모두 피드에 등장했어요', 92, by + 69);
+      } else {
+        let px = 64, py = by + 36;
+        const maxRight = W - 64;
+        const pills = missing.slice(0, 10);
+        ctx.font = `600 19px ${FONT}`;
+        for (const item of pills){
+          const ok = expCats.has(item.id);
+          const label = `${ok ? '✦' : '🔒'} ${CATS[item.id] || item.id}`;
+          const pw = Math.ceil(ctx.measureText(label).width) + 34;
+          if (px + pw > maxRight){
+            px = 64; py += 56;
+            if (py > by + 150) break;
+          }
+          rr(ctx, px, py, pw, 44, 22);
+          ctx.fillStyle = ok ? 'rgba(47,179,68,0.22)' : 'rgba(255,255,255,0.05)';
+          ctx.fill();
+          ctx.strokeStyle = ok ? (CAT_NEON[item.id] || '#3fd068') : 'rgba(255,255,255,0.16)';
+          ctx.lineWidth = ok ? 2 : 1.2;
+          ctx.stroke();
+          ctx.fillStyle = ok ? '#f2fff5' : '#8ea593';
+          ctx.fillText(label, px + 17, py + 23);
+          px += pw + 12;
+        }
+      }
+
+      // 6. 하단 2열 요약 카드 (y: 985..1215)
+      const cy = 985, ch = 228, gap = 24, cw = (W - 128 - gap) / 2;
+
+      // 좌측 카드: 4단계 알고리즘 탈출 스탬프
+      rr(ctx, 64, cy, cw, ch, 20);
+      ctx.fillStyle = 'rgba(14,24,18,0.86)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(110,231,135,0.2)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f2fff5';
+      ctx.font = `700 21px ${FONT}`;
+      ctx.fillText('알고리즘 탈출 스탬프', 90, cy + 38);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#7ee08f';
+      ctx.font = `700 19px ${MONO}`;
+      ctx.fillText(`${doneStamps} / ${stamps.length}`, 64 + cw - 26, cy + 38);
+      ctx.textAlign = 'left';
+
+      stamps.forEach((st, idx) => {
+        const colI = idx % 2, rowI = Math.floor(idx / 2);
+        const sx = 90 + colI * ((cw - 52) / 2);
+        const sty = cy + 84 + rowI * 64;
+        ctx.beginPath();
+        ctx.arc(sx + 15, sty + 14, 15, 0, Math.PI * 2);
+        ctx.fillStyle = st.ok ? '#2fb344' : 'rgba(255,255,255,0.08)';
+        ctx.fill();
+        ctx.fillStyle = st.ok ? '#06200f' : '#7b9480';
+        ctx.font = `800 15px ${MONO}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(st.ok ? '✓' : String(idx + 1), sx + 15, sty + 15);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = st.ok ? '#eefcf0' : '#7f9984';
+        ctx.font = `600 19px ${FONT}`;
+        ctx.fillText(st.label, sx + 40, sty + 15);
+      });
+
+      // 우측 카드: 카드팩 진행률 & 탐험 기록
+      const rx = 64 + cw + gap;
+      rr(ctx, rx, cy, cw, ch, 20);
+      ctx.fillStyle = 'rgba(14,24,18,0.86)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(110,231,135,0.2)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f2fff5';
+      ctx.font = `700 21px ${FONT}`;
+      ctx.fillText('알고리즘 밖 카드팩', rx + 26, cy + 38);
+
+      ctx.fillStyle = '#5ce674';
+      ctx.font = `800 46px ${MONO}`;
+      ctx.fillText(`${cp.got}`, rx + 26, cy + 100);
+      const gotW = ctx.measureText(`${cp.got}`).width;
+      ctx.fillStyle = '#83a48a';
+      ctx.font = `600 22px ${FONT}`;
+      ctx.fillText(`/ ${cp.total}장 (${cpPct}%)`, rx + 26 + gotW + 10, cy + 106);
+
+      rr(ctx, rx + 26, cy + 138, cw - 52, 14, 7);
+      ctx.fillStyle = 'rgba(255,255,255,0.09)';
+      ctx.fill();
+      if (cp.got > 0){
+        rr(ctx, rx + 26, cy + 138, Math.max(14, Math.round((cw - 52) * Math.min(1, cp.got / Math.max(1, cp.total)))), 14, 7);
+        ctx.fillStyle = '#2fb344';
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#a4c0aa';
+      ctx.font = `500 18px ${FONT}`;
+      ctx.fillText(`탐험 영상 ${exp.length}개 (안전 시식 ${tasted} · 심기 ${planted})`, rx + 26, cy + 186);
+
+      // 7. 푸터 (y: 1270)
+      ctx.strokeStyle = 'rgba(110,231,135,0.18)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(64, 1248);
+      ctx.lineTo(W - 64, 1248);
+      ctx.stroke();
+
+      ctx.fillStyle = '#87a88e';
+      ctx.font = `600 19px ${FONT}`;
+      ctx.fillText('ebuTuoY · 내가 보지 못하는 유튜브', 64, 1286);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#62856a';
+      ctx.font = `600 18px ${MONO}`;
+      ctx.fillText('baf14.vercel.app', W - 64, 1286);
+      ctx.textAlign = 'left';
+
+      const fname = `ebutuoy-report-${yyyy}${mm}${dd}.png`;
+      const triggerHref = href => {
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = fname;
+        a.addEventListener('click', ev => ev.stopPropagation());
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+
+      const ok = await new Promise(resolve => {
+        try {
+          if (typeof canvas.toBlob === 'function'){
+            canvas.toBlob(blob => {
+              if (blob){
+                const url = URL.createObjectURL(blob);
+                triggerHref(url);
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                resolve(true);
+              } else {
+                try { triggerHref(canvas.toDataURL('image/png')); resolve(true); }
+                catch { resolve(false); }
+              }
+            }, 'image/png');
+          } else {
+            triggerHref(canvas.toDataURL('image/png'));
+            resolve(true);
+          }
+        } catch (err) {
+          console.warn('PNG 저장 실패', err);
+          resolve(false);
+        }
+      });
+
+      if (ok) showSnack('알고리즘 진단 카드를 PNG로 저장했어요');
+      else showSnack('이미지를 저장하지 못했어요');
+      return ok;
+    }
+
+    function render(){
+      const S = getState(); if (!S || typeof Explore === 'undefined') return false;
+      const A = S.A, n = A.n || 1, viewing = !!S.viewing;
+      const b = Explore.bias();
+      const cp = window.ebutuoyCardpack?.counts?.() || { got: 0, total: 60 };
+      const cpPct = cp.total ? Math.round(cp.got / cp.total * 100) : 0;
+      const ranked = CAT_IDS.map(id => ({ id, cnt: A.catCount[id] || 0, p: (A.catCount[id] || 0) / n })).sort((x, y) => y.cnt - x.cnt);
+      const topCat = ranked[0];
+      const missing = ranked.filter(x => !x.cnt);
+      const exp = S.explored || [];
+      const expCats = new Set(exp.map(x => +x.cat));
+      const tasted = exp.filter(x => x.via === 'taste').length;
+      const planted = exp.filter(x => x.via !== 'taste').length;
+      const openedBlind = missing.filter(x => expCats.has(x.id)).length;
+
+      const stamps = [
+        { ok: exp.length > 0,     label: '안전 시식' },
+        { ok: openedBlind > 0,    label: '사각지대 개척' },
+        { ok: cp.got > 0,         label: '카드팩 수집' },
+        { ok: planted > 0,        label: '유튜브 심기' }
+      ];
+      const doneStamps = stamps.filter(s => s.ok).length;
+
+      const histRows = exp.slice().reverse().slice(0, 12).map(x => {
+        const isPlanted = x.via !== 'taste';
+        const cCol = CAT_NEON[x.cat] || 'var(--accent)';
+        return `<button type="button" class="col-hrow" data-col-vid="${esc(x.id)}">
+          <i class="col-hdot" style="background:${cCol}"></i>
+          <span class="col-htit">${esc(x.title || x.id)}</span>
+          <em class="col-htag${isPlanted ? ' pl' : ''}">${isPlanted ? '✓ 심음' : '시식함'}</em>
+        </button>`;
+      }).join('');
+
+      modal.innerHTML = `
+        <div class="col-box">
+          <div class="col-head">
+            <div>
+              <h2 id="colTitle">${viewing ? `${esc(S.viewing.label)}의 컬렉션` : '내 컬렉션'}</h2>
+              <p>카드 ${cp.got}/${cp.total} · 사각지대 배지 ${openedBlind}/${missing.length} · 탐험 영상 ${exp.length}개</p>
+            </div>
+            <button type="button" class="col-x" aria-label="닫기">×</button>
+          </div>
+
+          <div class="col-body">
+            <section class="col-sec">
+              <div class="col-sh"><b>알고리즘 탈출 스탬프</b><span>${doneStamps} / ${stamps.length} 달성</span></div>
+              <div class="col-stamps">
+                ${stamps.map((s, i) => `<div class="col-st${s.ok ? ' ok' : ''}"><i>${s.ok ? '✓' : (i + 1)}</i><span>${s.label}</span></div>`).join('')}
+              </div>
+            </section>
+
+            <section class="col-feats">
+              <div class="col-fcard col-fcard--pack">
+                <div class="col-fan" aria-hidden="true"><i class="f1"></i><i class="f2"></i><i class="f3"></i></div>
+                <div class="col-ftxt">
+                  <span class="col-fk">CARD COLLECTION</span>
+                  <h3>알고리즘 밖 카드팩</h3>
+                  <p>반대 영상 ${cp.total}장을 희귀 카드로 수집하고 도감에 모아요.</p>
+                </div>
+                <div class="col-pbar"><div><i style="width:${Math.max(cp.got ? 4 : 0, cpPct)}%"></i></div><span>${cp.got}/${cp.total}장</span></div>
+                <div class="col-facts">
+                  ${viewing ? '' : '<button type="button" class="pri" data-col="pack">카드팩 열기</button>'}
+                  <button type="button" data-col="dex">도감 보기</button>
+                </div>
+              </div>
+
+              <div class="col-fcard col-fcard--crt">
+                <div class="col-crt" aria-hidden="true">
+                  <div class="col-crt-top"><i></i><i></i><i></i><span>CRT // REPLAY</span></div>
+                  <div class="col-crt-scr">
+                    <b>BIAS ${b}</b>
+                    <span>TOP · ${esc(CATS[topCat?.id] || '분석 완료')} ${Math.round((topCat?.p || 0) * 100)}% · ${n}편</span>
+                  </div>
+                </div>
+                <div class="col-ftxt">
+                  <span class="col-fk">ANALYSIS ARCHIVE</span>
+                  <h3>분석과 반전 다시 보기</h3>
+                  <p>CRT 스캐너 분석 로그와 3D 거울 뒤집기 연출을 다시 재생해요.</p>
+                </div>
+                <div class="col-facts">
+                  <button type="button" class="pri" data-col="replay">다시 재생 ▶</button>
+                  <button type="button" data-col="png">이미지 저장</button>
+                  <button type="button" data-col="recap">리캡 카드</button>
+                  ${viewing ? '' : '<button type="button" data-col="copy">코드 복사</button>'}
+                </div>
+              </div>
+            </section>
+
+            <section class="col-sec">
+              <div class="col-sh"><b>사각지대 개척 배지</b><span>${missing.length ? `${openedBlind} / ${missing.length}개 개척` : '모든 카테고리 보유'}</span></div>
+              <div class="col-badges">
+                ${missing.length ? missing.map(x => {
+                  const ok = expCats.has(x.id);
+                  return `<button type="button" class="col-bdg${ok ? ' ok' : ''}" data-col-cat="${x.id}" style="--c:${CAT_NEON[x.id] || 'var(--accent)'}">
+                    <i>${ok ? '✦' : '🔒'}</i><span>${esc(CATS[x.id])}</span>
+                  </button>`;
+                }).join('') : '<span class="col-empty-inline">15개 카테고리가 이미 모두 피드에 나왔어요.</span>'}
+              </div>
+            </section>
+
+            <section class="col-sec">
+              <div class="col-sh"><b>탐험 영상 보관함</b><span>시식 ${tasted} · 심기 ${planted}</span></div>
+              ${histRows
+                ? `<div class="col-hist">${histRows}</div>`
+                : `<div class="col-empty">
+                    <span>반대 피드 영상을 8초 이상 안전 시식하거나 유튜브에 심으면 여기에 쌓여요.</span>
+                    <button type="button" data-col="feed">반대 피드 보기</button>
+                  </div>`}
+            </section>
+          </div>
+        </div>`;
+
+      modal.querySelector('.col-box')?.addEventListener('click', e => e.stopPropagation());
+      modal.querySelector('.col-x')?.addEventListener('click', e => { e.stopPropagation(); close(); });
+
+      modal.querySelectorAll('[data-col]').forEach(btn => {
+        btn.onclick = async e => {
+          e.stopPropagation();
+          const act = btn.dataset.col;
+          if (act === 'png'){
+            if (btn.disabled) return;
+            const orig = btn.textContent;
+            btn.disabled = true; btn.textContent = '저장 중…';
+            try { await exportCollectionPng(S); }
+            finally { btn.disabled = false; btn.textContent = orig; }
+            return;
+          }
+          close();
+          if (act === 'pack') window.ebutuoyCardpack?.open();
+          else if (act === 'dex') window.ebutuoyCardpack?.open('dex');
+          else if (act === 'replay' && typeof replay === 'function') replay();
+          else if (act === 'recap' && typeof Tabs !== 'undefined') Tabs.show('recap');
+          else if (act === 'feed' && typeof Tabs !== 'undefined') Tabs.show('feed');
+          else if (act === 'copy'){
+            const copyBtn = $('btnCopyCode');
+            if (copyBtn){ copyBtn.click(); showSnack('내 결과 코드를 클립보드에 복사했어요'); }
+          }
+        };
+      });
+
+      modal.querySelectorAll('[data-col-cat]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const cid = +btn.dataset.colCat;
+          const ok = btn.classList.contains('ok');
+          close();
+          if (typeof Tabs !== 'undefined') Tabs.show('feed');
+          setTimeout(() => {
+            const catChip = document.querySelector('#chips button[data-kind="cat"]');
+            if (catChip && catChip.getAttribute('aria-pressed') !== 'true') catChip.click();
+            if (!ok) showSnack(`'사각지대 인기' 피드에서 ${CATS[cid] || '새 카테고리'} 배지를 열어 보세요`);
+          }, 40);
+        };
+      });
+
+      modal.querySelectorAll('[data-col-vid]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const id = btn.dataset.colVid;
+          const v = window.Taste?.findVideo?.(id) || (S.explored || []).find(x => x.id === id);
+          close();
+          if (v && window.Taste?.open) window.Taste.open(v);
+        };
+      });
+      return true;
+    }
+
+    const open = fromEl => {
+      if (!render()) return;
+      opener = fromEl || document.activeElement;
+      closeAllExcept(close);
+      modal.classList.remove('hidden');
+      document.documentElement.classList.add('ts-lock');
+      requestAnimationFrame(() => modal.classList.add('on'));
+      modal.querySelector('.col-x')?.focus({ preventScroll: true });
+    };
+
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    addEventListener('ebutuoy:explore', () => { if (!modal.classList.contains('hidden')) render(); });
+    addEventListener('ebutuoy:reset', close);
+    window.openCollectionHub = open;
+    window.ebutuoyCollection = {
+      open,
+      exportPng: () => { const S = getState(); return S ? exportCollectionPng(S) : Promise.resolve(false); }
+    };
+  }
+
   /* ───────── 전역 바깥 클릭 / ESC 닫기 ───────── */
   document.addEventListener('click', e => {
     if (e.target.closest?.('#vwPickBtn')) closeAllExcept(null);
     if (e.target.closest?.('#avatar') && document.body.classList.contains('viewing')) closeAllExcept(null);
   }, true);
   document.addEventListener('click', e => {
-    if (!e.target.closest?.('#searchForm,#ytNotif,.icon-btn.bell,#ytCardMenu,#grid .more,#meMenu,#avatar,#navMyPage,#biasPop,#sideGauge,#gauge,#navExplored,#methodModal,#btnMethodSide,#btnMethodFoot')) closeAllExcept(null);
+    if (!e.target.closest?.('#searchForm,#ytNotif,.icon-btn.bell,#ytCardMenu,#grid .more,#meMenu,#avatar,#navMyPage,#biasPop,#sideGauge,#gauge,#navExplored,#methodModal,#btnMethodSide,#btnMethodSideNav,#btnMethodFoot,#colHub,#navCardpack')) closeAllExcept(null);
   });
   addEventListener('keydown', e => {
     if (e.key === 'Escape') closeAllExcept(null);
@@ -1190,6 +1791,7 @@
     initBiasPop();
     initProfileMenu();
     initMethodModal();
+    initCollectionHub();
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot);
   else boot();

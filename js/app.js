@@ -549,12 +549,89 @@ function placeholderFeed(A){
 }
 
 /* ───────── 1·2. 분석 텍스트 → 캡처 넘기기 → 반전 ───────── */
+const StageSfx = {
+  muted: false, ctx: null, lastTick: 0,
+  init(){
+    try { this.muted = store.get('stageMute') === '1'; } catch { this.muted = false; }
+    this.syncBtn();
+    const b = $('btnStageMute');
+    if (b && !b._bound){ b._bound = 1; b.onclick = () => this.toggle(); }
+  },
+  syncBtn(){
+    const b = $('btnStageMute'); if (!b) return;
+    b.textContent = this.muted ? '🔇 음소거' : '🔊 사운드';
+    b.setAttribute('aria-pressed', String(this.muted));
+    b.classList.toggle('is-muted', this.muted);
+  },
+  toggle(){
+    this.muted = !this.muted;
+    try { store.set('stageMute', this.muted ? '1' : '0'); } catch {}
+    this.syncBtn();
+    if (!this.muted) this.tone(660, 0.06, 'triangle', 0.032, 880);
+  },
+  ensure(){
+    if (this.muted) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!this.ctx) this.ctx = new AC();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    } catch { return null; }
+  },
+  tone(freq, dur, type = 'sine', gain = 0.04, freqEnd = null, delay = 0){
+    const ctx = this.ensure(); if (!ctx) return;
+    try {
+      const t0 = ctx.currentTime + delay;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (freqEnd != null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + dur);
+      const peak = Math.min(0.055, Math.max(0.001, gain));
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.012, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
+    } catch {}
+  },
+  boot(){
+    this.tone(330, 0.09, 'triangle', 0.042, 495, 0);
+    this.tone(495, 0.13, 'triangle', 0.045, 660, 0.07);
+  },
+  tick(cls){
+    if (this.muted || Stage.skip) return;
+    const now = performance.now();
+    if (now - this.lastTick < 75) return;
+    this.lastTick = now;
+    if (cls === 'big') this.tone(520, 0.075, 'triangle', 0.036, 780);
+    else this.tone(880, 0.028, 'triangle', 0.018);
+  },
+  slide(i, n){
+    if (this.muted || Stage.skip) return;
+    this.tone(260 + Math.min(12, i) * 18, 0.026, 'triangle', 0.022);
+  },
+  flip(){
+    if (this.muted) return;
+    this.tone(140, 0.24, 'sawtooth', 0.028, 560, 0);
+    this.tone(523.25, 0.28, 'triangle', 0.042, null, 0.06);
+    this.tone(783.99, 0.34, 'triangle', 0.038, null, 0.09);
+  }
+};
+StageSfx.init();
+
 const Stage = {
   on:false, skip:false, q:[], timer:null, beat:null, prep:null,
+  clockT:null, scanT:null, startedAt:0, lines:0, shots:[],
   // 발표 화면에 보일 필요 없는 개발용 집계 줄 (js/anti.js는 그대로 두고 여기서만 거른다)
   HIDE: [/^반대 피드 v2: 검색/, /^채점 \d+개 · 품질 탈락/],
+  stopHud(){
+    clearInterval(this.clockT); this.clockT = null;
+    clearInterval(this.scanT); this.scanT = null;
+  },
   open(){
-    this.on = true; this.skip = false; this.q = []; this.prep = null; clearTimeout(this.timer); this.timer = null; this.stopBeat();
+    this.on = true; this.skip = false; this.q = []; this.prep = null; this.shots = []; this.lines = 0;
+    clearTimeout(this.timer); this.timer = null; this.stopBeat(); this.stopHud();
     $('btnSkip').onclick = () => { Stage.skip = true; };
     const st = $('stage'); st.style.transition = ''; st.style.opacity = 1;
     this.fx();
@@ -563,8 +640,61 @@ const Stage = {
     sl.classList.add('hidden'); sl.classList.remove('inv', 'mirror'); sl.innerHTML = ''; sl.style.transition = '';
     $('stSeam').classList.remove('on'); $('stMark').classList.remove('on');
     $('stProg').classList.remove('flip'); $('stProg').style.width = '0';
-    $('stPhase').textContent = ''; this.step('알고리즘 분석'); st.classList.remove('sliding');
+    st.classList.remove('sliding', 'is-err', 'is-flip', 'is-glitch');
+    StageSfx.init();
+    StageSfx.boot();
+    if ($('stUrlTxt')) $('stUrlTxt').textContent = 'youtube.com/feed/recommended';
+    if ($('stScanTag')) $('stScanTag').textContent = 'SCANNING';
+    if ($('stLineCnt')) $('stLineCnt').textContent = '0 lines';
+    if ($('stClock')) $('stClock').textContent = '00:00.0';
+    if ($('stBiasHud')) $('stBiasHud').textContent = 'CALC…';
+    if ($('stBars')) $('stBars').innerHTML = '<div class="st-bar-empty">피드 카테고리 분포 판독 중…</div>';
+    $('stScanImg')?.classList.add('hidden');
+    $('stRetroYt')?.classList.remove('hidden');
+    $('stPhase').textContent = ''; this.step('알고리즘 분석');
     st.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    this.startedAt = performance.now();
+    this.clockT = setInterval(() => {
+      if (!this.on) return this.stopHud();
+      const s = (performance.now() - this.startedAt) / 1000;
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = (s % 60).toFixed(1).padStart(4, '0');
+      if ($('stClock')) $('stClock').textContent = `${mm}:${ss}`;
+    }, 100);
+  },
+  setShots(list){
+    clearInterval(this.scanT); this.scanT = null;
+    const arr = (list || []).filter(x => x?.url);
+    this.shots = arr;
+    const img = $('stScanImg'), retro = $('stRetroYt'), tag = $('stScanTag');
+    if (!arr.length || !img){ img?.classList.add('hidden'); retro?.classList.remove('hidden'); return; }
+    let idx = 0;
+    const paint = () => {
+      const it = arr[idx % arr.length];
+      img.src = it.url; img.classList.remove('hidden'); retro?.classList.add('hidden');
+      if (tag) tag.textContent = `CAPTURE ${String((idx % arr.length) + 1).padStart(2, '0')}/${String(arr.length).padStart(2, '0')}`;
+      idx++;
+    };
+    paint();
+    if (arr.length > 1) this.scanT = setInterval(() => { if (this.on) paint(); else this.stopHud(); }, 900);
+  },
+  setStats(A){
+    const box = $('stBars'), hud = $('stBiasHud');
+    if (!A || !box) return;
+    const n = A.n || 1;
+    const rows = CAT_IDS.map(id => ({ id, cnt: A.catCount[id] || 0, p: (A.catCount[id] || 0) / n }));
+    const top5 = rows.filter(r => r.cnt > 0).sort((a, b) => b.cnt - a.cnt).slice(0, 5);
+    const blind = rows.filter(r => !r.cnt).length;
+    let H = 0; for (const r of rows) if (r.p > 0) H -= r.p * Math.log(r.p);
+    const bias = Math.round(100 - H / Math.log(CAT_IDS.length) * 100);
+    if (hud) hud.textContent = `편향 ${bias} · 사각지대 ${blind}`;
+    box.innerHTML = top5.map(r => `
+      <div class="st-brow">
+        <span>${esc(CATS[r.id])}</span>
+        <div class="st-btr"><i data-w="${Math.max(4, Math.round(r.p * 100))}%" style="background:${CAT_NEON[r.id] || '#3fd068'}"></i></div>
+        <b>${Math.round(r.p * 100)}%</b>
+      </div>`).join('');
+    requestAnimationFrame(() => box.querySelectorAll('.st-btr i').forEach(el => { el.style.width = el.dataset.w; }));
   },
   // 진행 막대 · 거울 축 · 반전 끝 로고 (처음 한 번만 만든다)
   fx(){
@@ -576,13 +706,27 @@ const Stage = {
         <p>내 유튜브를 거울에 비춰 뒤집었어요</p>
       </div>`);
   },
-  // 단계 이름 → 위쪽 빨간 진행 막대 (유튜브 페이지 로딩 막대처럼). 반전 순간에 초록으로
+  // 단계 이름 → 위쪽 진행 막대 + DevTools 탭 + 4단계 파이프라인 동기화
   step(t){
     $('stStep').textContent = t;
     const m = /^(\d)\/4/.exec(t);
-    const p = m ? [0, .14, .38, .6, .8][+m[1]] : {'알고리즘 분석': .06, '반대 영상 모으기': .6, '내가 올린 화면': .88, '반전': 1}[t];
+    const p = m ? [0, .14, .38, .6, .8][+m[1]] : {'알고리즘 분석': .06, '반대 영상 모으기': .75, '내가 올린 화면': .9, '반전': 1}[t];
     const bar = $('stProg');
     if (bar && p != null){ bar.style.width = (p * 100) + '%'; bar.classList.toggle('flip', t === '반전'); }
+    if ($('stPipePct') && p != null) $('stPipePct').textContent = Math.round(p * 100) + '%';
+    const curS = m ? +m[1] : (t === '반대 영상 모으기' ? 4 : (t === '내가 올린 화면' || t === '반전') ? 5 : 1);
+    document.querySelectorAll('#stTabs span').forEach(el => el.classList.toggle('on', +el.dataset.t === Math.min(4, curS)));
+    document.querySelectorAll('#stSteps li').forEach(li => {
+      const s = +li.dataset.s, st = s < curS ? 'done' : s === curS ? 'run' : 'wait';
+      li.classList.toggle('done', st === 'done');
+      li.classList.toggle('run', st === 'run');
+      const b = li.querySelector('b');
+      if (b) b.textContent = st === 'done' ? '✓ DONE' : st === 'run' ? 'RUN' : 'WAIT';
+    });
+    if (t === '반전'){
+      $('stage').classList.add('is-flip');
+      if ($('stUrlTxt')) $('stUrlTxt').textContent = 'ebutuoy.kr/inverted';
+    }
   },
   log(text, cls){
     if (!this.on) return;
@@ -598,8 +742,11 @@ const Stage = {
       let hold = false;
       for (let i=0;i<n && this.q.length;i++){
         const [t,c] = this.q.shift(); const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; box.appendChild(d);
+        this.lines++;
+        if (!this.skip && (c === 'h' || c === 'big')) StageSfx.tick(c);
         if (c === 'big'){ hold = true; break; }   // 큰 초록 문장은 읽을 시간을 준다
       }
+      if ($('stLineCnt')) $('stLineCnt').textContent = `${this.lines} lines`;
       while (box.children.length > 240) box.firstChild.remove();
       this.timer = setTimeout(tick, this.skip ? 0 : hold ? 900 : this.q.length > 12 ? 18 : 55);
     };
@@ -635,6 +782,7 @@ const Stage = {
     for (let k = 0; pick.length < 52 && k < 400; k++){ const v = byCat[bag[k % bag.length]]?.shift(); if (v) pick.push(v); }
     const ok = await Promise.all(pick.map(v => thumbOk(v.id)));
     const alive = pick.filter((v, i) => ok[i]);
+    if (this.on && !this.shots?.length && alive.length) this.setShots(alive.slice(0, 8).map(v => ({ url: v.thumb })));
     const per = 12, n = Math.min(4, Math.floor(alive.length / per));
     if (n < 2) return null;
     const chips = ['전체', ...cats.slice(0, 5).map(c => CATS[c]), '실시간', '최근에 업로드된 동영상'];
@@ -651,7 +799,7 @@ const Stage = {
   },
   // 올린 캡처를 처음엔 천천히, 점점 빠르게 넘기다 마지막 장에서 멈춘다
   async flipThrough(shots, feed, theme){
-    this.stopBeat();
+    this.stopBeat(); this.stopHud();
     const real = shots.length ? null : Promise.race([this.prefetch(feed, theme), sleep(this.skip ? 0 : 1400).then(() => null)]);
     await this.drain();
     this.step('내가 올린 화면'); $('stPhase').textContent = '';
@@ -664,6 +812,7 @@ const Stage = {
     };
     for (let i=0;i<n;i++){
       show(i);
+      if (!this.skip) StageSfx.slide(i, n);
       if (i < n-1) await this.wait(Math.max(70, 420 * Math.pow(1 - i/n, 1.8)));
     }
     await this.wait(900);
@@ -685,6 +834,9 @@ const Stage = {
     const P = 'perspective(1800px) ';
     await sl.animate([{transform: P + 'rotateY(0deg)'}, {transform: P + 'rotateY(90deg)'}], {duration: 430, easing: 'cubic-bezier(.55,0,.8,.35)', fill: 'forwards'}).finished.catch(() => {});
     sl.classList.add('inv', 'mirror');
+    $('stage')?.classList.add('is-glitch');
+    StageSfx.flip();
+    setTimeout(() => $('stage')?.classList.remove('is-glitch'), 280);
     await sl.animate([{transform: P + 'rotateY(-90deg)'}, {transform: P + 'rotateY(0deg)'}], {duration: 560, easing: 'cubic-bezier(.15,.75,.3,1)', fill: 'forwards'}).finished.catch(() => {});
     seam.classList.remove('on');
     fl.style.transition = 'none'; fl.style.opacity = .22; void fl.offsetWidth;
@@ -694,11 +846,12 @@ const Stage = {
   },
   async reveal(theme){
     setTheme(theme);
-    this.on = false; this.stopBeat();
+    this.on = false; this.stopBeat(); this.stopHud();
     const st = $('stage');
     st.style.transition = 'opacity .45s'; st.style.opacity = 0;
     await sleep(this.skip ? 0 : 450);
     st.classList.add('hidden'); document.body.style.overflow = '';
+    st.classList.remove('is-glitch');
     $('stMark')?.classList.remove('on'); $('stSeam')?.classList.remove('on');
     animateCards();
   }
@@ -716,6 +869,7 @@ function themesFor(imgs){
 function ieyo(w){ const ch = String(w).replace(/[^가-힣]/g, '').slice(-1); return w + (ch && (ch.charCodeAt(0) - 0xAC00) % 28 ? '이에요' : '예요'); }
 // 분석 결과를 텍스트로 쏟아내기
 function logAnalysis(A, raw){
+  if (typeof Stage !== 'undefined') Stage.setStats(A);
   LOG(`영상 ${A.n}개 판독 완료`, 'h');
   (raw ? raw.videos : A.feed).forEach(v => LOG(`[${CATS[v.cat]||CATS[22]}] ${v.t}${v.ch ? '  — ' + v.ch : ''}`));
   LOG('카테고리 분포', 'h');
@@ -760,12 +914,14 @@ const avaColor = t => `hsl(${[...String(t||'?')].reduce((h,c)=>(h*31+c.charCodeA
 function cardHTML(v, opt={}){
   const href = v.ph ? 'https://www.youtube.com/results?search_query='+encodeURIComponent(v.q) : 'https://www.youtube.com/watch?v='+encodeURIComponent(v.id);
   const what = v.ph ? '눌러서 유튜브에서 직접 찾아보세요.' : (v.desc || `${v.channel} 채널의 ${CATS[v.cat]||''} 영상이에요.`);
-  const ava = v.avatar ? `<img loading="lazy" src="${esc(v.avatar)}" alt="">` : esc(String(v.channel||'?').trim().charAt(0));
-  const why = v.reason ? `<div class="why"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div></div>` : '';
+  const ava = v.avatar ? `<img loading="lazy" decoding="async" src="${esc(v.avatar)}" alt="">` : esc(String(v.channel||'?').trim().charAt(0));
+  const whyActs = !v.ph && v.id ? `<div class="why-acts"><span class="why-hint">▶ 눌러서 안전 시식</span><button type="button" class="why-plant" data-plant-id="${esc(v.id)}">↗ 바로 심기</button></div>` : '';
+  const why = v.reason ? `<div class="why${whyActs ? ' has-acts' : ''}"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div>${whyActs}</div>` : '';
   const kind = v.kind && !opt.noKind ? `<span class="badge">${v.label ? esc(v.label) : esc(KIND[v.kind]) + (v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):'')}</span>` : '';
   const data = v.ph ? '' : ` data-id="${esc(v.id)}" data-cat="${+v.cat||22}" data-kind="${esc(v.kind||'')}" data-title="${esc(v.title)}"`;
+  const imgAttrs = opt.eager ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
   return `<a class="card" href="${href}" target="_blank" rel="noopener"${data}>
-    <div class="thumb">${v.ph ? `<div class="ph">${esc(v.tag)}</div>` : `<img loading="lazy" src="${esc(v.thumb)}" alt="">`}${v.dur?`<span class="dur">${esc(v.dur)}</span>`:''}${kind}${why}</div>
+    <div class="thumb">${v.ph ? `<div class="ph">${esc(v.tag)}</div>` : `<img ${imgAttrs} src="${esc(v.thumb)}" alt="">`}${v.dur?`<span class="dur">${esc(v.dur)}</span>`:''}${kind}${why}</div>
     <div class="details">
       <span class="ava" style="background:${v.avatar?'var(--surface-2)':avaColor(v.channel)}">${ava}</span>
       <div class="meta"><h3 class="title">${esc(v.title)}</h3>
@@ -792,6 +948,20 @@ function feedItems(){
   const shift = sets.length > 1 ? Math.floor((current % sets.length) * pool.length / sets.length) : 0;
   return pool.slice(shift).concat(pool.slice(0, shift)).slice(0, 12);
 }
+function blindChipBadge(S){
+  const missing = CAT_IDS.filter(id => !(S?.A?.catCount?.[id]));
+  if (!missing.length) return '';
+  const expCats = new Set((S?.explored || []).map(x => +x.cat));
+  const left = missing.filter(id => !expCats.has(id)).length;
+  return left > 0 ? `<em class="chip-cnt">미개척 ${left}</em>` : `<em class="chip-cnt ok">✓ 완료</em>`;
+}
+function syncCatChip(){
+  const btn = document.querySelector('#chips button[data-kind="cat"]');
+  if (!btn || !STATE) return;
+  btn.innerHTML = `${KIND_CHIP.cat}${blindChipBadge(STATE)}`;
+}
+addEventListener('ebutuoy:explore', syncCatChip);
+
 function renderFeed(){
   const sets = STATE.sets || [], all = sets.flat();
   const kinds = ['all', ...KIND_ORDER.filter(k => all.some(v => v && v.kind === k))];
@@ -802,8 +972,8 @@ function renderFeed(){
   else if (STATE.pool) tags.push('YouTube 한도가 끝나 미리 모아 둔 영상으로 채웠어요');
   const fresh = sets.length > 1 ? `<button class="chip" type="button" data-fresh="1">새로운 무관 동영상</button>` : '';
   const note = tags.length ? `<span class="note">${tags.join(' · ')}</span>` : '';
-  $('chips').innerHTML = kinds.map(k => `<button class="chip" type="button" aria-pressed="${k===feedKind}" data-kind="${k}">${KIND_CHIP[k]}</button>`).join('') + fresh + note;
-  $('grid').innerHTML = feedItems().map(v => cardHTML(v)).join('');
+  $('chips').innerHTML = kinds.map(k => `<button class="chip" type="button" aria-pressed="${k===feedKind}" data-kind="${k}">${KIND_CHIP[k]}${k==='cat' ? blindChipBadge(STATE) : ''}</button>`).join('') + fresh + note;
+  $('grid').innerHTML = feedItems().map((v, i) => cardHTML(v, {eager: i < 4})).join('');
   if (typeof Taste !== 'undefined') Taste.markCards();
 }
 function refreshFeed(scrollTop = false){
@@ -912,7 +1082,7 @@ async function run(){
   $('error').classList.add('hidden');
   $('btnRun').disabled = true; $('btnSample').disabled = true;
   const shots = images.slice(), th = themesFor(shots);
-  Stage.open(); ytUnits = {search:0, other:0};
+  Stage.open(); Stage.setShots(shots); ytUnits = {search:0, other:0};
   try {
     Stage.step('1/4 캡처 읽기');
     LOG(`$ ebutuoy analyze --captures ${shots.length}`, 'h');
@@ -956,10 +1126,12 @@ async function run(){
     await Stage.flicker();
     await Stage.reveal(th.site);
   } catch(e){
-    console.error(e); Stage.stopBeat();
+    console.error(e); Stage.stopBeat(); Stage.stopHud();
+    $('stage').classList.add('is-err');
+    if ($('stScanTag')) $('stScanTag').textContent = 'ERROR';
     LOG('오류: ' + (e.message || String(e)), 'err');
     LOG('건너뛰기를 누르면 처음 화면으로 돌아가요.', 'dim');
-    $('btnSkip').onclick = () => { $('stage').classList.add('hidden'); document.body.style.overflow = ''; Stage.on = false; $('btnSkip').onclick = () => { Stage.skip = true; }; };
+    $('btnSkip').onclick = () => { $('stage').classList.add('hidden'); $('stage').classList.remove('is-err'); document.body.style.overflow = ''; Stage.on = false; $('btnSkip').onclick = () => { Stage.skip = true; }; };
   } finally { $('btnRun').disabled = !images.length; $('btnSample').disabled = false; }
 }
 async function runSample(){
@@ -1121,7 +1293,7 @@ $('btnMic').onclick = () => {
   $('q').value = qs[Math.floor(Math.random()*qs.length)]; $('q').focus();
 };
 $('btnCreate').onclick = () => { if (STATE) $('btnNew').click(); else { window.scrollTo({top:0, behavior:'smooth'}); $('drop').focus(); } };
-$('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
+if ($('navMirror')) $('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
 $('chips').onclick = e => {
   if (e.target.closest?.('button.chip[data-fresh]')){ refreshFeed(false); if (typeof Taste !== 'undefined') Taste.onFreshSkip(); return; }
   const b = e.target.closest?.('button.chip[data-kind]');
@@ -1157,25 +1329,68 @@ $('side').addEventListener('click', e => {
   if (a.dataset.sec==='top'){ e.preventDefault(); window.scrollTo({top:0, behavior:'smooth'}); }
 });
 const SECS = ['s-feed','s-universe','s-voyage','s-iceberg','s-atlas','s-report','s-spectrum','s-others','s-restore'];
+let navRaf = 0, lastNavId = 'top';
 addEventListener('scroll', () => {
-  if (!STATE) return;
-  let cur = 'top';
-  for (const id of SECS){ const el = $(id); if (el && !el.classList.contains('tab-off') && el.getBoundingClientRect().top < 190) cur = id === 's-feed' ? 'top' : id; }
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && !$('s-restore')?.classList.contains('tab-off')) cur = 's-restore';
-  setNav(cur);
+  if (!STATE || navRaf) return;
+  if (document.body.dataset.tab === 'feed'){
+    if (lastNavId !== 'top'){ lastNavId = 'top'; setNav('top'); }
+    return;
+  }
+  navRaf = requestAnimationFrame(() => {
+    navRaf = 0;
+    let cur = 'top';
+    for (const id of SECS){ const el = $(id); if (el && !el.classList.contains('tab-off') && el.getBoundingClientRect().top < 190) cur = id === 's-feed' ? 'top' : id; }
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && !$('s-restore')?.classList.contains('tab-off')) cur = 's-restore';
+    if (cur !== lastNavId){ lastNavId = cur; setNav(cur); }
+  });
 }, {passive:true});
 
 // 반대 영상 카드를 누르면 '안전 시식 모달'(피드) 또는 '탐험'으로 기록
 document.addEventListener('click', e => {
+  const plantBtn = e.target.closest?.('button.why-plant[data-plant-id]');
+  if (plantBtn && STATE){
+    e.preventDefault();
+    e.stopPropagation();
+    const id = plantBtn.dataset.plantId;
+    const card = plantBtn.closest('a.card[data-id]');
+    const v = (typeof Taste !== 'undefined' && Taste.findVideo(id)) || (card ? {
+      id, cat: +card.dataset.cat || 22, kind: card.dataset.kind || 'same',
+      title: card.dataset.title || card.querySelector('.title')?.textContent?.trim() || ''
+    } : null);
+    if (v && typeof Taste !== 'undefined') Taste.plant(v);
+    return;
+  }
   const c = e.target.closest?.('a.card[data-id]'); if (!c || !STATE) return;
   if (typeof Taste !== 'undefined' && Taste.intercept(e, c)) return;
   Explore.add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});
 });
 const tip = $('tip');
-document.addEventListener('mousemove', e => { const t = e.target.closest?.('[data-tip]'); if (t){ tip.textContent = t.dataset.tip; tip.style.left = Math.min(e.clientX, innerWidth-tip.offsetWidth-24)+'px'; tip.style.top = e.clientY+'px'; tip.classList.remove('hidden'); } else tip.classList.add('hidden'); });
+let tipTarget = null, tipW = 0, tipRaf = 0, tipX = 0, tipY = 0;
+const hideTip = () => {
+  if (tipTarget !== null){ tipTarget = null; tip.classList.add('hidden'); }
+};
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest?.('[data-tip]') || null;
+  if (!t){ hideTip(); return; }
+  tipX = e.clientX; tipY = e.clientY;
+  if (t !== tipTarget || tip.textContent !== t.dataset.tip){
+    tip.textContent = t.dataset.tip;
+    tip.classList.remove('hidden');
+    tipW = tip.offsetWidth;
+    tipTarget = t;
+  }
+  if (!tipRaf){
+    tipRaf = requestAnimationFrame(() => {
+      tipRaf = 0;
+      if (!tipTarget) return;
+      tip.style.left = Math.min(tipX, innerWidth - tipW - 24) + 'px';
+      tip.style.top = tipY + 'px';
+    });
+  }
+}, {passive: true});
 // 스크롤하면 말풍선을 닫는다 (마우스를 안 움직이고 스크롤하면 다른 장까지 따라오던 문제)
-addEventListener('scroll', () => tip.classList.add('hidden'), {passive:true, capture:true});
-document.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+addEventListener('scroll', hideTip, {passive:true, capture:true});
+document.addEventListener('mouseleave', hideTip);
 
 // 이전 분석 결과가 있으면 바로 보여주기 (API 한도 절약)
 function showSaved(rotate = false){
@@ -1208,9 +1423,26 @@ addEventListener('load', e => {
     t.src = `https://i.ytimg.com/vi/${m[1]}/sddefault.jpg`;
   };
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ io.unobserve(e.target); up(e.target); } }), {rootMargin: '400px'});
-  const scan = root => root.querySelectorAll?.('img[src*="/mqdefault.jpg"]').forEach(img => { if (!img._hq){ img._hq = 1; io.observe(img); } });
+  const watchImg = img => { if (!img._hq && RX.test(img.src)){ img._hq = 1; io.observe(img); } };
+  const scan = root => {
+    if (!root) return;
+    if (root.tagName === 'IMG'){ watchImg(root); return; }
+    root.querySelectorAll?.('img[src*="/mqdefault.jpg"]').forEach(watchImg);
+  };
+  const pending = new Set();
   let q = 0;
-  new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; scan(document); }); }).observe(document.body, {childList: true, subtree: true});
+  new MutationObserver(muts => {
+    for (const m of muts) for (const n of m.addedNodes){
+      if (n.nodeType !== 1) continue;
+      if (n.tagName === 'IMG' || n.firstElementChild) pending.add(n);
+    }
+    if (!pending.size || q) return;
+    q = requestAnimationFrame(() => {
+      q = 0;
+      for (const node of pending) if (node.isConnected) scan(node);
+      pending.clear();
+    });
+  }).observe(document.body, {childList: true, subtree: true});
   scan(document);
 })();
 

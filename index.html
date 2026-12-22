@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ebuTuoY — 내가 보지 못하는 유튜브</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://i.ytimg.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
-<link rel="stylesheet" href="style.css?v=1222ad">
-<link rel="stylesheet" href="cardpack.css?v=1222t">
+<link rel="stylesheet" href="style.css?v=1222ai">
+<link rel="stylesheet" href="cardpack.css?v=1222t" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="cardpack.css?v=1222t"></noscript>
 <link rel="stylesheet" href="mobile.css?v=1222r">
 </head>
 <body>
@@ -66,7 +68,6 @@
       </div>
       <div id="sideYouSlot"></div>
       <button class="nav" id="navExplored" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>탐험 기록</span><small class="tab-cnt" id="navExpCnt">0</small></button>
-      <button class="nav" id="navMirror" type="button"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>분석과 반전 다시 보기</button>
     </div>
     <div id="sideChannels"></div>
   </div>
@@ -554,7 +555,7 @@
   </div>
   <div class="me-sec" id="meSecResult">
     <button type="button" class="me-row" data-me="browse"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>다른 사람 채널로 전환</span><small>익명 피드</small></button>
-    <button type="button" class="me-row" data-me="cards"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="10" height="14" rx="2"/><rect x="10" y="6" width="10" height="14" rx="2"/></svg><span>내 컬렉션 (카드팩)</span><small id="meCardCnt"></small></button>
+    <button type="button" class="me-row" data-me="cards"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="10" height="14" rx="2"/><rect x="10" y="6" width="10" height="14" rx="2"/></svg><span>내 컬렉션 (카드팩 · 기록)</span><small id="meCardCnt"></small></button>
     <button type="button" class="me-row" data-me="recap"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6"/></svg><span>내 알고리즘 리캡 보기</span></button>
     <button type="button" class="me-row" data-me="replay"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/></svg><span>분석과 반전 다시 보기</span></button>
   </div>
@@ -566,6 +567,7 @@
   <div class="me-sec">
     <button type="button" class="me-row" id="meThemeBtn" data-me="theme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>디자인: <b id="meThemeLbl">어두운 테마</b></span><small>전환</small></button>
     <button type="button" class="me-row" id="meCopyBtn" data-me="copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>내 결과 코드 복사</span></button>
+    <button type="button" class="me-row" id="mePngBtn" data-me="png"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>진단 카드 이미지 저장</span><small>PNG</small></button>
     <button type="button" class="me-row" id="btnNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>새 캡처로 다시 분석</span></button>
     <button type="button" class="me-row" data-me="method"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>분석 방법 · 데이터 출처 및 한계</span></button>
   </div>
@@ -573,10 +575,67 @@
 
 <div class="bias-pop hidden" id="biasPop" role="dialog" aria-label="편향 지수 상세 통계"></div>
 <div class="mt-modal hidden" id="methodModal" role="dialog" aria-modal="true" aria-labelledby="mtTitle"></div>
+<div class="col-modal hidden" id="colHub" role="dialog" aria-modal="true" aria-labelledby="colTitle"></div>
 
 <div class="stage hidden" id="stage" aria-live="polite">
-  <div class="top"><b>ebuTuoY</b><span id="stStep">알고리즘 분석</span><span class="phase" id="stPhase"></span><button class="skip" id="btnSkip">건너뛰기</button></div>
-  <div class="log" id="log"></div>
+  <div class="st-crt" aria-hidden="true"></div>
+  <div class="st-win" id="stWin">
+    <div class="st-chrome">
+      <div class="st-dots" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+      <div class="st-url" id="stUrl"><i class="st-led" id="stLed"></i><span id="stUrlTxt">youtube.com/feed/recommended</span></div>
+      <div class="st-tabs" id="stTabs" aria-hidden="true">
+        <span data-t="1" class="on">Scanner</span>
+        <span data-t="2">Network</span>
+        <span data-t="3">Algorithm</span>
+        <span data-t="4">Invert</span>
+      </div>
+      <button class="st-mute" id="btnStageMute" type="button" aria-pressed="false" title="분석 효과음 켜기/끄기">🔊 사운드</button>
+      <button class="skip" id="btnSkip" type="button">건너뛰기</button>
+    </div>
+    <div class="st-deck">
+      <div class="st-console">
+        <div class="st-cbar">
+          <span class="st-cbrand"><b>ebuTuoY</b> <span id="stStep">알고리즘 분석</span></span>
+          <span class="phase" id="stPhase"></span>
+          <span class="st-meta"><em id="stLineCnt">0 lines</em> · <em id="stClock">00:00.0</em></span>
+        </div>
+        <div class="log" id="log"></div>
+        <div class="st-prompt" aria-hidden="true"><span>$</span><i class="st-cur"></i></div>
+      </div>
+      <aside class="st-hud" aria-hidden="true">
+        <div class="st-panel st-scan-box">
+          <div class="st-ph"><span>CRT CAPTURE SCANNER</span><em id="stScanTag">READY</em></div>
+          <div class="st-scan" id="stScan">
+            <div class="st-retro-yt" id="stRetroYt">
+              <div class="ry-bar"><b>You<span>Tube</span></b><i>Broadcast Yourself™</i></div>
+              <div class="ry-grid">
+                <div><u></u><s></s></div><div><u></u><s></s></div><div><u></u><s></s></div>
+                <div><u></u><s></s></div><div><u></u><s></s></div><div><u></u><s></s></div>
+              </div>
+            </div>
+            <img class="st-scan-img hidden" id="stScanImg" alt="">
+            <div class="st-beam"></div>
+            <div class="st-reticle"><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="st-panel st-pipe-box">
+          <div class="st-ph"><span>PIPELINE</span><em id="stPipePct">0%</em></div>
+          <ol class="st-steps" id="stSteps">
+            <li data-s="1"><i></i><span>01 캡처 · 피드 판독</span><b>WAIT</b></li>
+            <li data-s="2"><i></i><span>02 채널 · 인기 분포 대조</span><b>WAIT</b></li>
+            <li data-s="3"><i></i><span>03 성향 축 · 반대 기준 설계</span><b>WAIT</b></li>
+            <li data-s="4"><i></i><span>04 반대 영상 60개 조립</span><b>WAIT</b></li>
+          </ol>
+        </div>
+        <div class="st-panel st-stat-box">
+          <div class="st-ph"><span>LIVE BIAS TELEMETRY</span><em id="stBiasHud">CALC…</em></div>
+          <div class="st-bars" id="stBars">
+            <div class="st-bar-empty">피드 카테고리 분포 판독 중…</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
   <div class="slides hidden" id="slides"></div>
   <div class="flash" id="flash"></div>
 </div>
@@ -589,23 +648,32 @@
 
 <script src="js/vendor/d3.min.js"></script>
 <script src="js/data.js?v=1222f"></script>
-<script src="js/app.js?v=1222u"></script>
+<script src="js/app.js?v=1222y"></script>
 <script src="js/anti.js?v=1222a"></script>
 <script src="js/people.js"></script>
-<script src="js/viz.js?v=1222o"></script>
-<script src="js/explore.js?v=1222j"></script>
+<script src="js/viz.js?v=1222p"></script>
+<script src="js/explore.js?v=1222l"></script>
 <script src="js/taste.js?v=1222i"></script>
-<script src="js/yt-ui.js?v=1222z"></script>
+<script src="js/yt-ui.js?v=1222ab"></script>
 <script src="js/tabs.js?v=1222u"></script>
-<script src="js/recap.js?v=1222o"></script>
+<script src="js/recap.js?v=1222p"></script>
 <script src="js/viewer.js?v=1222e"></script>
 <script src="js/intro-entry.js?v=1222a"></script>
 <script src="js/hint.js"></script>
 <script src="js/touch.js"></script>
 <script src="js/mobile.js?v=1221fb"></script>
 <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js","three/addons/":"./js/vendor/"}}</script>
-<script type="module" src="js/atlas.js?v=1222n"></script>
-<script type="module" src="js/immersive.js?v=1222m"></script>
-<script type="module" src="js/cardpack/main.js?v=1222r"></script>
+<script type="module">
+  let expMod, atlMod;
+  const loadTab = tab => {
+    if (tab === 'explore' && !expMod) expMod = import('./js/immersive.js?v=1222n').catch(e => { expMod = null; console.warn(e); });
+    if (tab === 'recap' && !atlMod) atlMod = import('./js/atlas.js?v=1222o').catch(e => { atlMod = null; console.warn(e); });
+  };
+  const sync = () => loadTab(document.body.dataset.tab);
+  addEventListener('ebutuoy:tab', e => loadTab(e.detail));
+  addEventListener('ebutuoy:render', sync);
+  sync();
+</script>
+<script type="module" src="js/cardpack/main.js?v=1222s"></script>
 </body>
 </html>

@@ -484,10 +484,10 @@ const Recap = (() => {
   });
 
   // 리캡 탭에 들어올 때마다 최신 숫자로 (탐험·07장 입력·지도 계산이 바뀌었을 수 있음)
-  addEventListener('ebutuoy:render', () => { at = 0; render(); });
+  addEventListener('ebutuoy:render', () => { at = 0; if (Tabs.current() === 'recap') render(); });
   addEventListener('ebutuoy:tab', e => { if (e.detail === 'recap') render(); });
   addEventListener('ebutuoy:atlas', () => { if (Tabs.current() === 'recap') render(); });
-  addEventListener('ebutuoy:explore', () => { if (Tabs.current() !== 'recap') render(); });
+  addEventListener('ebutuoy:explore', () => { if (Tabs.current() === 'recap') render(); });
 
   return {render, go};
 })();
