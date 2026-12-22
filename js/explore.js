@@ -766,10 +766,18 @@ const Explore = (() => {
       if (Gauge.depth !== gd){ Gauge.depth = gd; Gauge.update(); }
     }
   };
-  // 섹션 제목이 스크롤로 떠오르게
+  // 섹션 제목이 스크롤로 떠오르게 (탭 전환 직후 화면에 보이는 장은 즉시 표시)
+  const revealVisible = () => {
+    document.querySelectorAll('.sec.rv:not(.in):not(.tab-off)').forEach(sec => {
+      const r = sec.getBoundingClientRect();
+      if (r.height > 0 && r.top < innerHeight * 0.98) sec.classList.add('in');
+    });
+  };
   if ('IntersectionObserver' in window){
-    const rv = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); rv.unobserve(e.target); } }), {threshold:0, rootMargin:'0px 0px -12% 0px'});   // 섹션 전체의 12%가 아니라, 섹션 윗부분이 화면 아래 12% 선을 넘으면 (긴 장에서 제목이 늦게 뜨던 문제)
+    const rv = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); rv.unobserve(e.target); } }), {threshold:0, rootMargin:'0px 0px -2% 0px'});
     document.querySelectorAll('.sec').forEach(sec => { sec.classList.add('rv'); rv.observe(sec); });
+    addEventListener('ebutuoy:tab', () => requestAnimationFrame(revealVisible));
+    addEventListener('ebutuoy:render', () => requestAnimationFrame(revealVisible));
   }
   let ticking = false, uTick = false, aTick = false;
   addEventListener('scroll', () => { if (aTick) return; aTick = true; requestAnimationFrame(() => { aTick = false; Article.onScroll(); }); }, {passive:true});
