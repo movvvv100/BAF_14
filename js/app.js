@@ -23,10 +23,36 @@ function secs(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||'');
 function dur(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||''); if(!m) return ''; const h=+m[1]||0, mi=+m[2]||0, s=+m[3]||0; return (h? h+':'+String(mi).padStart(2,'0') : mi)+':'+String(s).padStart(2,'0'); }
 
 /* ───────── API ───────── */
+// Gemini가 가끔 JSON을 살짝 틀리게 준다(따옴표 없는 키 `_blind:`, 끝 쉼표, 앞뒤 설명 글). 바로 버리지 말고 고쳐서 한 번 더 읽는다
+function lenientJSON(text){
+  const t0 = String(text||'').replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
+  try { return JSON.parse(t0); } catch {}
+  const a = Math.min(...['{','['].map(c => { const i = t0.indexOf(c); return i < 0 ? Infinity : i; }));
+  const z = Math.max(t0.lastIndexOf('}'), t0.lastIndexOf(']'));
+  if (!isFinite(a) || z <= a) return undefined;
+  let t = t0.slice(a, z + 1);
+  // 문자열 밖에서만 고친다: 따옴표 없는 키에 따옴표, 닫는 괄호 앞 쉼표 지우기
+  let out = '', inStr = false, esc = false;
+  for (let i = 0; i < t.length; i++){
+    const ch = t[i];
+    if (inStr){ out += ch; if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"'){ inStr = true; out += ch; continue; }
+    if (ch === ','){ const m = /^\s*[}\]]/.exec(t.slice(i + 1)); if (m) continue; }
+    if (/[A-Za-z_$]/.test(ch) && /[{,]\s*$/.test(out)){
+      const m = /^[A-Za-z_$][\w$]*(?=\s*:)/.exec(t.slice(i));
+      if (m){ out += '"' + m[0] + '"'; i += m[0].length - 1; continue; }
+    }
+    out += ch;
+  }
+  try { return JSON.parse(out); } catch { return undefined; }
+}
 async function gemini(parts){
   const models = [...new Set([CONFIG.MODEL,'gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-lite-latest'])];
   const body = JSON.stringify({contents:[{role:'user',parts}], generationConfig:{responseMimeType:'application/json',temperature:0.3}});
   let last;
+  // Gemini가 붐빌 때(503) 모델을 한 바퀴 다 돌아도 안 되면, 잠깐 쉬고 한 바퀴 더 (발표 중 라이브 분석이 한 번에 끊기지 않게)
+  for (let round=0; round<2; round++){
+  if (round){ LOG?.('Gemini가 붐벼요. 잠깐 기다렸다가 다시 시도해요.', 'dim'); await sleep(6000); }
   for (const m of models){
     for (let attempt=0; attempt<3; attempt++){
       let r, j = {};
@@ -36,8 +62,9 @@ async function gemini(parts){
       } catch(e){ last = new Error('Gemini에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); await sleep(1500); continue; }
       if (r.ok){
         const text = (j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
-        try { return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g,'')); }
-        catch { last = new Error('Gemini 응답을 해석하지 못했어요. 다시 시도해 주세요.'); continue; }
+        const lenient = lenientJSON(text);
+        if (lenient !== undefined) return lenient;
+        last = new Error('Gemini 응답을 해석하지 못했어요. 다시 시도해 주세요.'); continue;
       }
       last = r.status===413
         ? new Error('캡처 용량이 너무 커요. 장수를 줄이거나 다시 시도해 주세요.')
@@ -48,6 +75,7 @@ async function gemini(parts){
       if (r.status===500 || r.status===503){ await sleep(2000*(attempt+1)); continue; }
       break;
     }
+  }
   }
   throw last;
 }
@@ -1397,7 +1425,18 @@ function showSaved(rotate = false){
   try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length){ show(saved, rotate ? {rotate: true} : undefined); return true; } } catch(e){ console.warn(e); }
   return false;
 }
-addEventListener('DOMContentLoaded', () => showSaved(true));
+// 발표 예시: 주소에 ?demo 를 붙이면 미리 분석해 둔 결과(data/demo/result.json)를 API 없이 바로 연다.
+// 내 결과로 저장되므로 이후 그 브라우저에서는 그냥 들어와도 이 결과가 보인다. (새로 분석하면 덮어씀)
+async function showDemo(){
+  try {
+    const r = await fetch('data/demo/result.json?v=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status);
+    const st = await r.json(); if (!st?.A || !st?.sets?.length) throw new Error('bad demo');
+    st.at = st.at || Date.now(); STATE = st; save(); show(st);
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+    return true;
+  } catch(e){ console.warn('demo', e); return false; }
+}
+addEventListener('DOMContentLoaded', () => { if (new URLSearchParams(location.search).has('demo')) showDemo().then(ok => ok || showSaved(true)); else showSaved(true); });
 
 addEventListener('load', e => {
   const img = e.target;

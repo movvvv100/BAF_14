@@ -212,7 +212,8 @@ document.querySelectorAll('[data-swatches]').forEach(el => {
   el.innerHTML = CAT_IDS.map(id => `<div><i style="--c:${CAT_COLOR[id]}"></i>${wrapName(id)}</div>`).join('');
 });
 document.querySelectorAll('[data-bars]').forEach(el => {
-  const f = parseFeed(el.dataset.bars), tot = 21, mx = f.length ? f[0][1] : 1;   // 비어 있으면 아무것도 안 그림
+  const f = parseFeed(el.dataset.bars), tot = +el.dataset.total || 56,   // 예시 피드 영상 수 (12/22 밤부터 56개)
+    mx = f.length ? f[0][1] : 1;   // 비어 있으면 아무것도 안 그림
   el.innerHTML = f.map(([id, n]) => `<div><span>${CATS[id]}</span><span><em style="--c:${CAT_COLOR[id]};--w:${n / mx * 78}%"></em><b>${Math.round(n / tot * 100)}%</b></span></div>`).join('');
 });
 // 차트 줄 이름: 카테고리 색 점 + 이름 (사이트 리포트의 점 두 개 차트와 같은 모양)
