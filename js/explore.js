@@ -102,8 +102,12 @@ const Explore = (() => {
       if (!S || !$('artBias')) return;
       const b = bias(), b0 = bias(false), cnt = explored().length;
       $('artBias').textContent = b0 === b ? `${b}` : `${b0} → ${b}`;
-      $('artBiasSub').textContent = cnt ? `영상 ${cnt}개를 열어 ${b0 - b} 낮아짐` : '반대 영상을 열면 내려가요';
-      $('railBias').textContent = b; $('railDelta').textContent = b < b0 ? `▼ ${b0 - b}` : '';
+      $('artBiasSub').textContent = !cnt ? '처음 보는 카테고리를 열면 내려가요'
+        : b < b0 ? `영상 ${cnt}개 체험으로 ${b0 - b} 낮아짐`
+        : b > b0 ? `영상 ${cnt}개 체험으로 ${b - b0} 높아짐`
+        : `영상 ${cnt}개 체험 · 지수 변동 없음`;
+      $('railBias').textContent = b;
+      $('railDelta').textContent = b < b0 ? `▼ ${b0 - b}` : b > b0 ? `▲ ${b - b0}` : '';
       $('railBar').style.width = Math.max(2, b) + '%'; $('endBias').textContent = b;
     },
     onScroll(){
@@ -131,7 +135,7 @@ const Explore = (() => {
       $('gFill').style.background = 'var(--accent)';   // 색은 한 가지(값에 따라 색을 바꾸면 범례 없는 색 단계가 생김)
       $('gMark').style.left = b0 + '%';
       $('gMark').title = `처음 ${b0}`;
-      $('gSub').textContent = this.depth != null ? `수심 ${this.depth.toLocaleString()}m` : n ? `처음 ${b0} → 지금 ${b} · 체험 ${n}개` : '반대 영상을 눌러 낮춰 보세요';
+      $('gSub').textContent = this.depth != null ? `수심 ${this.depth.toLocaleString()}m` : n ? `처음 ${b0} → 지금 ${b} · 체험 ${n}개` : '처음 보는 카테고리 영상으로 낮춰 보세요';
     }
   };
 
@@ -313,7 +317,15 @@ const Explore = (() => {
         .attr('class','star').attr('transform', d => `translate(${d.x},${d.y})`)
         .attr('data-tip', d => `${d.v.title} · ${KIND[d.v.kind]||''}${d.v.tag?' · '+d.v.tag:''}`)
         .style('cursor','pointer')
-        .on('click', (e, d) => { window.open('https://www.youtube.com/watch?v='+encodeURIComponent(d.v.id), '_blank', 'noopener'); add(d.v); });
+        .on('click', (e, d) => {
+          if (typeof Taste !== 'undefined' && d.v?.id){
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) Taste.plant(d.v);
+            else Taste.open(d.v, e.currentTarget);
+            return;
+          }
+          window.open('https://www.youtube.com/watch?v='+encodeURIComponent(d.v.id), '_blank', 'noopener');
+          add(d.v);
+        });
       st.append('circle').attr('r', 9).attr('fill','transparent');
       st.append('circle').attr('class','core').attr('r', 2.2).attr('fill','#a9d8ff');
       st.append('g').attr('class','pin slabel');
@@ -643,7 +655,7 @@ const Explore = (() => {
           <section class="dstep bed"><div class="dcard">
             <div class="dk">해저 도착</div>
             <h3>여기까지 내려온 지금, 편향 지수 <b id="bedBias"></b></h3>
-            <p>영상을 하나 열어 볼 때마다 편향 지수가 내려가고, 체험한 영상은 빙산 위에서 초록빛 점으로 바뀌어요. 수면 위의 세계만 보던 알고리즘에게 이 깊이를 알려 주세요.</p>
+            <p>처음 보는 카테고리 영상을 열수록 편향 지수가 내려가고, 체험한 영상은 빙산 위에서 초록빛 점으로 바뀌어요. 이미 많은 분야를 열면 오를 수도 있어요.</p>
             <p class="bed-cards">지나온 깊이의 반대 영상이 카드팩에 들어 있어요. 깊은 층일수록 희귀한 카드예요.</p>
             <div class="bed-act"><button type="button" class="up go" id="btnCards">카드팩 열기</button><button type="button" class="up" id="btnSurface">↑ 다시 수면으로</button></div>
           </div></section>
@@ -672,6 +684,17 @@ const Explore = (() => {
           return this.select(li, next);
         }
         const c = e.target.closest('a.creature'); if (!c) return;
+        if (typeof Taste !== 'undefined' && c.dataset.id){
+          const v = Taste.findVideo(c.dataset.id) || {
+            id: c.dataset.id, cat: +c.dataset.cat, kind: c.dataset.kind, title: c.dataset.title,
+            channel: (c.querySelector('span')?.textContent || '').split(' · ')[0],
+            thumb: c.querySelector('img')?.src || '', reason: c.dataset.tip || ''
+          };
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1){ Taste.startTrip(v); return; }
+          e.preventDefault();
+          Taste.open(v, c);
+          return;
+        }
         add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});
       };
       const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('seen'); }), {threshold:.3});
@@ -705,7 +728,7 @@ const Explore = (() => {
       });
       const b = bias(), b0 = bias(false);
       const bb = $('bedBias'); if (bb) bb.textContent = b;
-      if ($('bsBias')){ $('bsBias').innerHTML = `${b}<i> / 100</i>`; $('bsBias0').textContent = `처음 ${b0}${b < b0 ? ` → ${b0 - b} 낮아짐` : ''}`; }
+      if ($('bsBias')){ $('bsBias').innerHTML = `${b}<i> / 100</i>`; $('bsBias0').textContent = `처음 ${b0}${b < b0 ? ` → ${b0 - b} 낮아짐` : b > b0 ? ` → ${b - b0} 높아짐` : ''}`; }
     },
     onScroll(){
       const oc = $('ocean'); if (!oc || !S || !this.ok) return;

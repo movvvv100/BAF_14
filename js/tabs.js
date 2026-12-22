@@ -92,10 +92,15 @@ const Tabs = (() => {
   function gauge(){
     const b = Explore.bias?.(), b0 = Explore.bias?.(false); if (b == null) return;
     $('sgNum').textContent = b;
-    $('sgDelta').textContent = b < b0 ? `−${b0 - b}` : '';
+    $('sgDelta').textContent = b < b0 ? `−${b0 - b}` : b > b0 ? `+${b - b0}` : '';
+    $('sgDelta').classList.toggle('up', b > b0);
     $('sgBar').style.width = Math.max(2, b) + '%';
     const n = Explore.state?.()?.explored?.length || 0;
-    $('sgNow').innerHTML = `현재 <b>${b}</b>` + (n ? ` · 처음 ${b0}에서 반대 영상 ${n}개로 ${b0 - b} 낮아짐` : ' · 아직 연 반대 영상 없음');
+    const diff = !n ? ' · 아직 체험한 영상 없음'
+      : b < b0 ? ` · 처음 ${b0}에서 ${n}개 체험으로 ${b0 - b} 낮아짐`
+      : b > b0 ? ` · 처음 ${b0}에서 ${n}개 체험으로 ${b - b0} 높아짐`
+      : ` · 처음 ${b0}에서 ${n}개 체험 (변동 없음)`;
+    $('sgNow').innerHTML = `현재 <b>${b}</b>${diff}`;
   }
 
   return {show, current: () => cur};

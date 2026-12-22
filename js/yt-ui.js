@@ -783,6 +783,10 @@
       const planted = exp.filter(x => x.via !== 'taste').length;
       const openedBlind = new Set(exp.filter(x => !A.catCount[+x.cat]).map(x => +x.cat)).size;
 
+      const deltaHtml = delta > 0 ? `<span class="bp-delta">처음 ${b0}에서 −${delta}</span>`
+        : delta < 0 ? `<span class="bp-delta up">처음 ${b0}에서 +${-delta}</span>`
+        : exp.length ? `<span class="bp-delta eq">처음 ${b0} 유지</span>` : '';
+
       pop.innerHTML = `
         <div class="bp-top">
           <h3>${S.viewing ? `${esc(S.viewing.label)}의 편향 지수` : '내 편향 지수 통계'}</h3>
@@ -790,12 +794,12 @@
         </div>
         <div class="bp-hero">
           <span class="bp-num">${b}</span>
-          ${delta > 0 ? `<span class="bp-delta">처음 ${b0}에서 −${delta}</span>` : ''}
+          ${deltaHtml}
           <span class="bp-tag">${verdict}</span>
         </div>
-        <div class="bp-meter"><i style="width:${Math.max(2, b)}%"></i>${delta > 0 ? `<b style="left:${b0}%" title="처음 편향 지수 ${b0}"></b>` : ''}</div>
+        <div class="bp-meter"><i style="width:${Math.max(2, b)}%"></i>${delta !== 0 ? `<b style="left:${b0}%" title="처음 편향 지수 ${b0}"></b>` : ''}</div>
         <div class="bp-scale"><span>0 고루 봄</span><span>50</span><span>100 한 분야 쏠림</span></div>
-        <p class="bp-note">15개 카테고리 분포의 다양성(섀넌 엔트로피)을 0~100으로 환산했어요. 반대 영상을 시식하거나 유튜브에 심을수록 실시간으로 낮아져요.</p>
+        <p class="bp-note">15개 카테고리 분포를 정규화 엔트로피(100 − 100·H/ln15)로 계산했어요. 내 피드에 없던 새 카테고리를 볼 때 내려가고, 이미 많은 분야를 더 보면 올라갈 수도 있어요.</p>
 
         <div class="bp-sec">
           <h4><span>쏠림 원인 TOP 3</span><span>총 ${n}개 영상</span></h4>

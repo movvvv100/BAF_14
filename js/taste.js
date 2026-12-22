@@ -37,7 +37,7 @@ const Taste = (() => {
   function markCards(){
     const S = state(); if (!S) return;
     const map = new Map((S.explored || []).map(x => [x.id, x.via || 'plant']));
-    document.querySelectorAll('#grid a.card[data-id]').forEach(card => {
+    document.querySelectorAll('#grid a.card[data-id], #bridgeOut a.card[data-id], #restoreOut a.card[data-id]').forEach(card => {
       const via = map.get(card.dataset.id);
       card.classList.toggle('is-watched', !!via);
       card.classList.toggle('is-planted', via === 'plant');
@@ -285,7 +285,9 @@ const Taste = (() => {
     Explore.add({id: v.id, cat: v.cat, kind: v.kind, title: v.title, via: 'plant', sec});
     const newBias = Explore.bias(), delta = t.prevBias - newBias;
     const blindMsg = t.wasBlind && CATS[v.cat] ? ` · 사각지대 '${CATS[v.cat]}' 첫 개척!` : '';
-    const biasMsg = delta > 0 ? `편향 지수 ${t.prevBias} → ${newBias} (−${delta})` : `편향 지수 ${newBias}`;
+    const biasMsg = delta > 0 ? `편향 지수 ${t.prevBias} → ${newBias} (−${delta})`
+      : delta < 0 ? `편향 지수 ${t.prevBias} → ${newBias} (+${-delta} · 이미 자주 보던 카테고리예요)`
+      : `편향 지수 ${newBias} 유지 (새 카테고리를 열면 내려가요)`;
     showToast({
       tone: 'plant',
       title: `유튜브에서 ${fmtSec(sec)} 탐험 완료 · 알고리즘에 심었어요`,
@@ -334,11 +336,24 @@ const Taste = (() => {
   });
 
   /* ───────── 외부 연동 ───────── */
+  function videoFromCard(card){
+    const hit = findVideo(card.dataset.id);
+    if (hit) return hit;
+    return {
+      id: card.dataset.id,
+      cat: +card.dataset.cat || 22,
+      kind: card.dataset.kind || 'same',
+      title: card.dataset.title || card.querySelector('.title, p')?.textContent?.trim() || '',
+      channel: (card.querySelector('.sub')?.textContent || '').split(' · ')[0] || '',
+      thumb: card.querySelector('img')?.src || '',
+      reason: card.querySelector('.why span')?.textContent?.trim() || ''
+    };
+  }
   function intercept(e, card){
-    // 반대 피드(#grid) 카드만 안전 시식 모달로 가로챈다
-    if (!card.closest('#grid')) return false;
-    const v = findVideo(card.dataset.id);
-    if (!v) return false;
+    // 반대 피드(#grid), 다리 놓기(#bridgeOut), 7일 루틴(#restoreOut) 카드를 안전 시식 모달로 가로챈다
+    if (!card.closest('#grid, #bridgeOut, #restoreOut')) return false;
+    const v = videoFromCard(card);
+    if (!v || !v.id) return false;
     // Ctrl/Cmd/Shift/중클릭으로 새 탭을 직접 연 경우 → 바로 리턴 루프만 걸고 기본 동작 허용
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1){
       startTrip(v);
@@ -374,5 +389,7 @@ const Taste = (() => {
     window.open('https://www.youtube.com/watch?v=' + encodeURIComponent(v.id), '_blank', 'noopener');
   }
 
-  return { intercept, open, close, plant, findVideo, markCards, onFreshSkip };
+  const api = { intercept, open, close, plant, startTrip, findVideo, markCards, onFreshSkip };
+  window.Taste = api;
+  return api;
 })();

@@ -185,13 +185,19 @@ const Recap = (() => {
     // 10. 편향 지수
     const b = Explore.bias(), b0 = Explore.bias(false), ex = (S.explored || []).length;
     const bLabel = b >= 60 ? '한쪽으로 강하게 쏠린 상태' : b >= 35 ? '몇 개 카테고리에 기울어진 상태' : '비교적 고루 퍼진 상태';
+    const bTitle = !ex
+      ? '처음 보는 카테고리 영상을 열면<br>편향 지수가 내려가요'
+      : b < b0 ? `반대 영상 ${ex}개를 봤더니<br>편향 지수가 ${b0 - b} 내려갔어요`
+      : b > b0 ? `반대 영상 ${ex}개를 봤더니<br>편향 지수가 ${b - b0} 올라갔어요`
+      : `반대 영상 ${ex}개를 봤지만<br>편향 지수는 ${b} 그대로예요`;
     out.push({name: '편향 지수 변화', html: `
       <span class="k">편향 지수 변화</span>
-      <h2 class="t">${ex ? `반대 영상 ${ex}개를 봤더니<br>편향 지수가 ${b0 - b} 내려갔어요` : '반대 영상을 하나 볼 때마다<br>편향 지수가 내려가요'}</h2>
+      <h2 class="t">${bTitle}</h2>
       <span class="rc-btag">${bLabel}</span>
-      <div class="huge sm">${ex && b < b0 ? `${b0}<small>→</small>${b}` : b}</div>
+      <div class="huge sm">${ex && b !== b0 ? `${b0}<small>→</small>${b}` : b}</div>
       <div class="rc-meter"><i style="width:${b}%"></i>${ex ? `<b style="left:${b0}%"></b>` : ''}</div>
       <div class="rc-scale"><span>0 여러 카테고리가 고루</span><span>100 한 카테고리로 쏠림</span></div>
+      <p class="sub">새 카테고리를 열수록 내려가고, 이미 많이 보던 분야를 더 보면 올라갈 수도 있어요.</p>
       <button class="rc-chip" data-tabgo="feed">반대 피드 보러 가기</button>`});
 
     // 11. 직접 해 보기: 아래 장에서 손으로 만져 볼 수 있는 것들 모음

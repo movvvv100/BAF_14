@@ -19,9 +19,9 @@ function currentState() {
 function loadStage() {
   if (stage) return Promise.resolve(stage);
   loading ??= import('./stage.js').then(({ createStage }) => (stage = createStage({
-      // 카드에서 영상을 보면 반대 피드에서 누른 것과 같이 '탐험'으로 센다(편향 지수·유니버스가 반응)
+      // 카드에서 영상을 보면 반대 피드에서 시식한 것과 같이 '탐험'으로 센다(편향 지수·유니버스가 반응)
       onWatch(c) {
-        if (typeof Explore !== 'undefined' && Explore.state() && c.id) Explore.add({ id: c.id, cat: c.cat, kind: c.kind, title: c.title });
+        if (typeof Explore !== 'undefined' && Explore.state() && c.id) Explore.add({ id: c.id, cat: c.cat, kind: c.kind, title: c.title, via: 'taste' });
       },
       onClose: () => refreshEntries()   // 입구의 '도감 n/60'을 새로
     }))).catch(err => { loading = null; console.warn('[카드팩] 불러오지 못했어요', err); throw err; });

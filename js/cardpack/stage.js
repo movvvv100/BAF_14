@@ -1049,6 +1049,9 @@ export function createStage({ onWatch, onClose } = {}) {
     playerInert.forEach(ch => { ch.inert = true; });   // 영상 뒤로는 Tab이 새지 않게
     ambientOff(true); ambient.hum?.set({ level: 0 });   // 보는 동안 바다 빛·소리는 쉰다
     p.querySelector('[data-close]').addEventListener('click', () => closePlayer());
+    p.querySelector('a.cp-btn')?.addEventListener('click', () => {
+      window.Taste?.startTrip?.({ id: c.id, cat: c.cat, kind: c.kind, title: c.title });
+    });
     p.addEventListener('click', e => { if (e.target === p) closePlayer(); });
     p.querySelector('[data-close]').focus({ preventScroll: true });
     if (!book.watched[c.key]) { book.watched[c.key] = 1; D.saveBook(book); }
