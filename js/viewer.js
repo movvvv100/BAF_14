@@ -242,11 +242,9 @@ const Viewer = (() => {
     }
     if (!valid.length){
       if (st === 'ok' || st === 'err'){
-        const fb = ['게임 46% · 스포츠 24%', '음악 38% · 일상/브이로그 28%', '뉴스/정치 42% · 교육 26%'];
-        box.querySelectorAll('.yt-chcard').forEach((el, i) => {
-          el.classList.remove('is-skel');
-          const sp = el.querySelector('.yt-chmeta span'); if (sp) sp.textContent = fb[i] || '익명 피드';
-        });
+        // 실제 데이터가 없으면 꾸며 낸 채널 대신 안내만 보여 준다
+        if ($('browseStartSub')) $('browseStartSub').textContent = '익명으로 공유된 피드';
+        box.innerHTML = `<p class="yt-chempty">${st === 'err' ? '지금은 다른 사람들의 피드를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.' : '아직 공유된 피드가 없어요. 분석한 뒤 첫 번째로 올려 주세요.'}</p>`;
       }
       return;
     }
