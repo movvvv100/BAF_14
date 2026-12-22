@@ -3,6 +3,9 @@
    내 피드(초록)와 반대 피드(하늘색)를 얹는다. 데이터: data/atlas.json (tools/build_atlas.py로 생성) */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
+// 점은 직접 만든 셰이더로 그려서 색 공간 변환이 없다 → 색을 넣을 때도 변환하지 않아야 범례와 같은 색이 나온다
+// (THREE.ColorManagement를 끄면 같은 three를 쓰는 체험 탭 장면 색까지 바뀌므로 색마다 따로 되돌린다)
+const rawColor = (c, hex) => c.set(hex).convertLinearToSRGB();
 
 const $ = id => document.getElementById(id);
 const EX = () => (typeof Explore !== 'undefined' ? Explore : null);   // explore.js의 전역 const
@@ -106,7 +109,7 @@ const A = {
   resize(){
     const box = $('atlasBox'); if (!this.renderer || !box) return;
     const W = box.clientWidth, H = box.clientHeight;
-    this.renderer.setSize(W, H); this.camera.aspect = W/H; this.camera.updateProjectionMatrix();
+    this.renderer.setSize(W, H); this.hudBox = null; this.camera.aspect = W/H; this.camera.updateProjectionMatrix();
   },
   zoom(k){ const c = this.controls, v = this.camera.position.clone().sub(c.target); v.multiplyScalar(k); v.clampLength(12, 260); this.camera.position.copy(c.target).add(v); },
   fly(target, dist){
@@ -127,14 +130,14 @@ const A = {
           gl_PointSize = size * (uScale / -mv.z); gl_Position = projectionMatrix * mv; }`.replace('void main', 'uniform float uScale; void main'),
       fragmentShader: `varying vec3 vC; varying float vV;
         void main(){ vec2 p = gl_PointCoord - .5; float r = length(p); if (r > .5) discard;
-          float core = smoothstep(.5, .0, r); gl_FragColor = vec4(vC * (0.55 + core), core * vV); }`
+          float core = smoothstep(.5, .0, r); gl_FragColor = vec4(vC, core * vV); }`
     });
   },
   build(){
     const d = this.data, scene = this.scene;
     const col = new Float32Array(d.n*3), size = new Float32Array(d.n), vis = new Float32Array(d.n).fill(1), c = new THREE.Color();
     for (let i = 0; i < d.n; i++){
-      c.set(NEON[d.cat[i]] || '#9aa6c4'); col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
+      rawColor(c, NEON[d.cat[i]] || '#9aa6c4'); col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
       size[i] = .9 + Math.max(0, Math.log10(d.v[i] + 10) - 3) * .35;
     }
     const g = new THREE.BufferGeometry();
@@ -163,7 +166,7 @@ const A = {
     this.feed = feed; this.opp = opp;
     const mk = (arr, color, sz) => {
       const g = new THREE.BufferGeometry(), p = new Float32Array(arr.length*3), c = new Float32Array(arr.length*3), s = new Float32Array(arr.length), v = new Float32Array(arr.length).fill(1), cc = new THREE.Color();
-      arr.forEach((o, i) => { p.set(o.p, i*3); cc.set(o.found ? '#ffffff' : color); c.set([cc.r, cc.g, cc.b], i*3); s[i] = o.found ? sz*1.5 : sz; });
+      arr.forEach((o, i) => { p.set(o.p, i*3); rawColor(cc, o.found ? '#ffffff' : color); c.set([cc.r, cc.g, cc.b], i*3); s[i] = o.found ? sz*1.5 : sz; });
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
       g.setAttribute('size', new THREE.BufferAttribute(s, 1)); g.setAttribute('vis', new THREE.BufferAttribute(v, 1));
       const m = this.pointsMat(); m.blending = THREE.NormalBlending;
@@ -180,7 +183,7 @@ const A = {
     const C = new THREE.Vector3(); fp.forEach(v => C.add(v)); C.divideScalar(Math.max(1, fp.length));
     this.bubbleC = C; this.bubbleR = 14;
     const bm = new THREE.ShaderMaterial({transparent: true, depthWrite: false,
-      uniforms: {uC: {value: new THREE.Color('#3fd068')}},
+      uniforms: {uC: {value: rawColor(new THREE.Color(), '#3fd068')}},
       vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uC; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); gl_FragColor = vec4(uC, .025 + f * .42); }`});
     const geo = new THREE.SphereGeometry(BR, 32, 20);
@@ -193,11 +196,12 @@ const A = {
       if (fp.some(v => (v.x-x)**2 + (v.y-y)**2 + (v.z-z)**2 < BR*BR)) inside++;
     }
     const near = o => Math.min(...fp.map(v => v.distanceTo(new THREE.Vector3(...o.p)))) / BR;
-    const avg = opp.length && fp.length ? opp.reduce((a, o) => a + near(o), 0) / opp.length : 0;
+    const outN = fp.length ? opp.filter(o => near(o) >= 1).length : 0;   // 어느 버블에도 안 드는 반대 영상 수
     window.ebAtlas = {inside, n: d.n}; dispatchEvent(new Event('ebutuoy:atlas'));   // 리캡 카드가 씀
     $('atlasHud').innerHTML = `<div class="ah-eye">콘텐츠 지도 · ${d.regions.length}개국 인기 영상 ${d.n.toLocaleString()}개</div>
       <div class="ah-big"><b>${(inside / d.n * 100).toFixed(1)}%</b><span>내 피드 버블 안에 드는 영상 (${d.n.toLocaleString()}개 중 ${inside.toLocaleString()}개)</span></div>
-      <div class="ah-sub">반대 피드 영상은 내 버블에서 평균 <b>버블 크기의 ${avg.toFixed(1)}배</b>만큼 떨어져 있어요</div>`;
+      ${opp.length && fp.length ? `<div class="ah-sub">반대 피드 ${opp.length}개 중 <b>${outN}개</b>가 내 버블 밖에 있어요</div>` : ''}`;
+    this.hudBox = null;
   },
   applyFilter(){
     const d = this.data; if (!d || !this.cloud) return;
@@ -212,7 +216,9 @@ const A = {
     const t = $('atlasTip'), h = this.hover;
     if (!h){ t.style.opacity = 0; return; }
     t.innerHTML = `<small style="color:${h.kind === 'feed' ? '#3fd068' : h.kind === 'atlas' ? (NEON[h.cat] || '#9aa6c4') : '#5fd8ff'}">${h.kind === 'feed' ? '내 피드' : h.kind === 'atlas' ? esc((CATS[h.cat] ? CATS[h.cat] + ' · ' : '') + (h.where || '')) : '반대 피드'}</small><b>${esc(h.t)}</b><span>${esc(h.ch || '')}${h.v ? ' · 조회수 ' + fmtV(h.v) : ''}</span>`;
-    t.style.opacity = 1; t.style.transform = `translate(${Math.min(this.mx + 14, $('atlasBox').clientWidth - 280)}px, ${this.my + 14}px)`;
+    const box = $('atlasBox'), tw = t.offsetWidth, th = t.offsetHeight, floor = box.clientHeight - 64;   // 아래 64px은 버튼 줄
+    const y = this.my + 14 + th < floor ? this.my + 14 : Math.max(8, Math.min(this.my - 14, floor) - th);   // 버튼을 가리게 되면 점 위로 띄운다
+    t.style.opacity = 1; t.style.transform = `translate(${Math.max(8, Math.min(this.mx + 14, box.clientWidth - tw - 8))}px, ${y}px)`;
   },
   open(h){
     if (!h.id) return;
@@ -249,9 +255,15 @@ const A = {
       this.tip();
       // 이름표: 화면 좌표로
       const W = this.renderer.domElement.clientWidth, H = this.renderer.domElement.clientHeight, v = new THREE.Vector3();
+      // 왼쪽 위 글자 판과 겹치거나 더 큰 덩어리의 이름표와 겹치면 숨긴다
+      const hud = this.hudBox ||= (h => ({x: h.offsetLeft, y: h.offsetTop, w: h.offsetWidth, h: h.offsetHeight}))($('atlasHud')), taken = [];
       for (const L of this.labelEls || []){
         v.copy(L.p).project(this.camera);
-        const on = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+        L.w ||= L.el.offsetWidth; L.h ||= L.el.offsetHeight;
+        const lx = (v.x*.5+.5)*W - L.w/2, ly = (-v.y*.5+.5)*H - L.h/2;
+        const hits = b => lx < b.x + b.w && lx + L.w > b.x && ly < b.y + b.h && ly + L.h > b.y;
+        const on = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && !hits(hud) && !taken.some(hits);
+        if (on) taken.push({x: lx - 4, y: ly - 3, w: L.w + 8, h: L.h + 6});
         L.el.style.opacity = on ? Math.max(.25, 1 - (this.camera.position.distanceTo(L.p) - 60) / 140) : 0;
         L.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*H}px) translate(-50%,-50%)`;
       }

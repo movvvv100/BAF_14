@@ -54,13 +54,15 @@ async function gemini(parts){
 let ytUnits = {search:0, other:0};
 // 주소에 ?pool 이 있으면 YouTube를 부르지 않고 한도가 끝난 것처럼 동작 (예비 풀 시험용, 한도를 쓰지 않음)
 const POOL_TEST = new URLSearchParams(location.search).has('pool');
+// 주소에 ?save 가 있으면 비싼 검색(1번에 100단위)만 모아 둔 영상으로 대신하고, 싼 조회(인기 차트·채널, 1단위)는 그대로 쓴다. 친구들에게 나눠 줄 때 한도를 아끼는 용도
+const SAVE = new URLSearchParams(location.search).has('save');
 const V1 = new URLSearchParams(location.search).has('v1');   // ?v1 이면 예전 반대 피드 (12/21 이전) — 비교용
 let ytOut = POOL_TEST;   // YouTube 한도가 끝났는지
 async function yt(path, params){
-  if (ytOut){   // 한도가 끝났으면 검색·영상 정보는 예비 풀에서 YouTube 응답 모양으로 돌려준다 (다리 놓기·7일 루틴도 그대로 동작)
+  if (ytOut || (SAVE && path === 'search')){   // 한도가 끝났으면 검색·영상 정보는 예비 풀에서 YouTube 응답 모양으로 돌려준다 (다리 놓기·7일 루틴도 그대로 동작)
     const fake = await poolApi(path, params).catch(e => (console.warn(e), null));
     if (fake) return fake;
-    throw new Error(`YouTube 한도 초과 (${path}, 호출 안 함)`);
+    throw new Error(`${ytOut ? 'YouTube 한도 초과' : '아껴 쓰기'} (${path}, 호출 안 함)`);
   }
   const r = await fetch('/api/youtube?'+new URLSearchParams({path,...params}));
   ytUnits[path==='search'?'search':'other']++;

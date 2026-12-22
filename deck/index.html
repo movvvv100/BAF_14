@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ebuTuoY 최종 발표</title>
 <meta name="claude:search" content="데이터 시각화 팀 프로젝트의 최종 발표 슬라이드. 화살표 키나 단추로 한 장씩 넘겨 보는 어두운 남색 바탕의 HTML 발표 자료로, 문제 정의, 데이터, 작동 방식, 시연, 시각화 설계, 결과와 한계 순서이며 부록이 붙어 있다.">
-<link rel="stylesheet" href="deck.css?v=1222w">
+<link rel="stylesheet" href="deck.css?v=1222zk">
 </head>
 <body>
 <div id="stage">
 <!--
   예시 피드: 사이트에서 실제로 분석한 결과 한 건 (홈 피드 21개, 2026-12-18 로컬 사이트 localStorage에서 확인)
   카테고리 개수 24엔터테인먼트:9 26노하우/스타일:3 10음악:2 17스포츠:2 22일상/브이로그:2 20게임:1 23코미디:1 28과학기술:1
-  한국 인기 영상 50개: 10음악:21 20게임:20 1영화/애니:4 24엔터테인먼트:4 25뉴스/정치:1 · 편향 지수 35 → 반대 영상 1개 연 뒤 30 · 콘텐츠 지도 3,868개 중 301개
+  한국 인기 영상 50개: 10음악:21 20게임:20 1영화/애니:4 24엔터테인먼트:4 25뉴스/정치:1 · 편향 지수 35 → 반대 영상 1개 연 뒤 30 · 콘텐츠 지도 3,716개 중 348개
   data-feed 속성에 이 값을 넣으면 deck.js가 사이트와 같은 색(CAT_COLOR)으로 칠한다.
 -->
 
@@ -67,9 +67,9 @@
     </div>
     <div>
       <ul class="stats">
-        <li><span>완료</span><span class="num"><b class="tbd" data-live="done">N</b><i>명</i></span></li>
-        <li><span>3번째부터 같은 주제</span><span class="num"><b class="tbd" data-live="narrow">M</b><i>명</i></span></li>
-        <li><span>5번 모두 같은 주제</span><span class="num"><b class="tbd" data-live="five">K</b><i>명</i></span></li>
+        <li><span>완료</span><span class="num"><b data-live="done">–</b><i>명</i></span></li>
+        <li><span>3번째부터 같은 주제</span><span class="num"><b data-live="narrow">–</b><i>명</i></span></li>
+        <li><span>5번 모두 같은 주제</span><span class="num"><b data-live="five">–</b><i>명</i></span></li>
       </ul>
       <p class="ask reveal" data-step><span>그렇다면,</span><span>실제 내 피드는?</span></p>
     </div>
@@ -109,18 +109,16 @@
       <p class="kpi">85.4<small>%</small></p>
       <div class="hb me"><span>유튜브</span><i style="width:85.4%"></i><b>85.4%</b></div>
       <div class="hb"><span>넷플릭스</span><i style="width:47.6%"></i><b>47.6%</b></div>
-      <p class="kpi-src">2025 콘텐츠 이용행태 조사, 10세 이상 6,554명</p>
     </div>
     <div>
       <p class="kpi-label">유튜브로 뉴스를 보는 비율</p>
       <p class="kpi">49<small>%</small></p>
       <div class="hb me"><span>한국</span><i style="width:49%"></i><b>49%</b></div>
       <div class="hb"><span>48개국 평균</span><i style="width:31%"></i><b>31%</b></div>
-      <p class="kpi-src">디지털뉴스리포트 2026</p>
     </div>
   </div>
   <p class="why1">유튜브로 세상을 보는 만큼, <b class="accent">피드가 치우치면 보는 세상도 치우쳐요</b></p>
-  <p class="foot">출처: 한국콘텐츠진흥원 2025 콘텐츠 이용행태 조사, 한국언론진흥재단·로이터저널리즘연구소 디지털뉴스리포트 2026 (뉴시스 보도 기준). 막대는 0%부터</p>
+  <p class="foot">출처: 한국콘텐츠진흥원 2025 콘텐츠 이용행태 조사(10세 이상 6,554명), 한국언론진흥재단·로이터저널리즘연구소 디지털뉴스리포트 2026 (뉴시스 보도 기준)</p>
   <aside class="notes">발표자: ____
 "한국에서 유튜브는 열 명 중 여덟아홉 명이 쓰는 1위 영상 서비스입니다. 뉴스 창구로 쓰는 비율도 49%로, 48개국 평균 31%보다 훨씬 높습니다."
 "유튜브로 세상을 보는 만큼, 피드가 치우치면 보는 세상도 치우칩니다. 그래서 피드가 좁아지는 문제가 한국에서 더 큽니다. 그럼 어떻게 해야 할까요?"
@@ -141,7 +139,7 @@
     </div>
   </div>
   <aside class="notes">발표자: ____
-"‘싫어요’를 누르면 비슷한 추천이 사라질 것 같지만, 100개 중 12개만 사라집니다. 초록 칸이 사라진 추천입니다."
+"‘싫어요’를 누르면 비슷한 추천이 사라질 것 같지만, 100개 중 12개만 사라집니다. 흰 칸이 사라진 추천입니다."
 "그럼 알고리즘이 사람을 극단으로 몰까요? 가짜 계정 10만 개로 실험한 연구를 보면 그렇지는 않았습니다. 대신 원래 보던 쪽으로 점점 좁아집니다. 반대로, 다른 걸 30개쯤 보면 추천도 바뀝니다."
 "다른 걸 봐야 추천도 바뀌니까, 저희는 다른 영상을 직접 틀어 주는 쪽을 골랐습니다."
 [부록] Liu 외 PNAS 2025(약 9,000명): 치우친 추천에 노출돼도 단기 정치 태도 변화는 미미. Chen 외 Science Advances 2023(1,181명): 극단 채널 유입은 추천보다 구독·외부 링크.
@@ -169,7 +167,7 @@
 
 <!-- ───────── 데이터와 구현 ───────── -->
 <section class="slide" id="purpose" data-theme="dark" data-title="그래서 만든 것" data-sec="30" data-stage="문제 정의">
-  <header><p class="eyebrow">그래서 만들었어요</p><h1>알고리즘이 안 보여 준 유튜브를, 내 피드로 직접 확인하게</h1><p class="lede">막는 버튼 대신, 사이트를 <b class="accent">탭 세 개</b>로 나눴어요</p></header>
+  <header><p class="eyebrow">그래서 만들었어요</p><h1>알고리즘이 안 보여 준 유튜브를, 내 피드로 직접 확인하게</h1><p class="lede">사이트는 <b class="accent">탭 세 개</b>로 되어 있어요</p></header>
   <div class="body fill">
     <div class="p3" data-in>
       <div class="card">
@@ -221,17 +219,17 @@
 </section>
 
 <section class="slide" id="sources" data-theme="dark" data-title="데이터 다섯 가지" data-sec="40" data-stage="데이터 처리와 분석">
-  <header><p class="eyebrow">데이터 출처</p><h1>내 피드는 비교 대상이 있어야 읽혀요</h1><p class="lede">캡처 한 묶음을 <b class="accent">네 가지 기준</b>과 나란히 놓아요</p></header>
+  <header><p class="eyebrow">데이터 출처</p><h1>내 피드만 봐서는 치우쳤는지 몰라요</h1><p class="lede">그래서 캡처와 함께 <b class="accent">네 가지 데이터</b>를 더 써요</p></header>
   <div class="body fill">
     <div class="src2" data-in>
       <div class="card me"><p class="k accent">내 홈 화면 캡처</p><h3>AI(Gemini)가 영상을 하나씩 읽어요</h3><p class="s">제목, 채널, 카테고리, 관심사 키워드</p>
         <div class="tiles21" data-feed="24:9,26:3,10:2,17:2,22:2,20:1,23:1,28:1"></div>
         <p class="s">칸 하나 = 영상 하나, 색 = 카테고리</p>
         <p class="big">21<small>개</small></p></div>
-      <div class="card vs"><p class="k">나란히 놓는 네 가지 기준</p>
+      <div class="card vs"><p class="k">함께 쓰는 네 가지 데이터</p>
         <div class="rows">
           <div><span><b>남들은 뭘 볼까</b>지금 한국 인기 영상, 분석할 때마다 새로</span><em>50<small>개</small></em></div>
-          <div><span><b>세계는 뭘 볼까</b>10개 나라 인기 영상으로 만든 지도</span><em>3,868<small>개</small></em></div>
+          <div><span><b>세계는 뭘 볼까</b>10개 나라 인기 영상으로 만든 지도</span><em>3,716<small>개</small></em></div>
           <div><span><b>내 또래는 뭘 볼까</b>연령대별 시청 설문 (CJ메조미디어)</span><em>1,000<small>명</small></em></div>
           <div><span><b>비상용 영상</b>매일 모으는 영상에서 15개 카테고리로 골라 둠</span><em>5,574<small>개</small></em></div>
         </div></div>
@@ -239,14 +237,14 @@
   </div>
   <aside class="notes">발표자: ____  (평가: 데이터 처리와 분석 — 출처)
 "왼쪽 큰 카드가 주인공입니다. 이용자가 올린 캡처를 구글의 AI인 Gemini가 읽어서 제목, 채널, 카테고리, 관심사 키워드로 바꿉니다. 제 피드는 영상 21개였고, 칸 색이 카테고리입니다."
-"이것만으로는 많은지 적은지 모르니까 네 가지와 나란히 놓습니다. 남들은 뭘 보는지(지금 한국 인기 영상 50개), 세계는 뭘 보는지(10개 나라 인기 영상 3,868개), 비상용 영상 약 5,500개, 그리고 내 또래는 뭘 보는지(시청 설문 1,000명)입니다."
-[세부] 한국 인기 영상 50개 = YouTube Data API 인기 차트(분석 때마다). 지도 = 2026-12-10 수집. 비상용 영상 = 5,574개(tools/make_pool.py, 2026-12-18), 원본은 팀원(석유빈)의 개인 프로젝트 outside-the-feed가 YouTube RSS + Data API로 매일 모은 116,006개. 설문 = CJ메조미디어 2026 타겟 분석 리포트, 15~59세 온라인 설문.
+"이것만으로는 많은지 적은지 모르니까 네 가지와 나란히 놓습니다. 남들은 뭘 보는지(지금 한국 인기 영상 50개), 세계는 뭘 보는지(10개 나라 인기 영상 3,716개), 비상용 영상 약 5,500개, 그리고 내 또래는 뭘 보는지(시청 설문 1,000명)입니다."
+[세부] 한국 인기 영상 50개 = YouTube Data API 인기 차트(분석 때마다). 지도 = 2026-12-22 수집. 비상용 영상 = 5,574개(tools/make_pool.py, 2026-12-18), 원본은 팀원(석유빈)의 개인 프로젝트 outside-the-feed가 YouTube RSS + Data API로 매일 모은 116,006개. 설문 = CJ메조미디어 2026 타겟 분석 리포트, 15~59세 온라인 설문.
 [부록] 설문 연령대별 표본: 10대 68, 20대 215, 30대 217, 40대 242(2025년판), 50대 258. MBTI 점수는 근거 데이터 없이 팀이 만든 값(사이트에도 밝힘).
 [부록] outside-the-feed: 팀원(석유빈)이 따로 만든 수집기. YouTube RSS + Data API, GitHub Actions로 매일 수집. 원본 한국어 72,065 / 해외 43,941.</aside>
 </section>
 
 <section class="slide" id="pipeline" data-theme="dark" data-title="작동 방식" data-sec="50" data-stage="데이터 처리와 분석">
-  <header><p class="eyebrow">처리 과정</p><h1>캡처 한 묶음이 반대 영상 60개가 돼요</h1><p class="lede"><b class="accent">AI가 두 번 읽고</b>, 유튜브에서 반대 영상을 찾아와요</p></header>
+  <header><p class="eyebrow">처리 과정</p><h1>캡처 한 묶음이 반대 영상 60개가 돼요</h1><p class="lede"><b class="accent">AI가</b> 피드를 읽고, 반대 검색어를 만들고, 너무 비슷한 영상은 빼요</p></header>
   <div class="body fill">
     <div class="route" data-in>
       <div class="card"><p class="n">1</p><h3>캡처 올리기</h3><span class="who">브라우저</span>
@@ -255,16 +253,17 @@
       <div class="card"><p class="n">2</p><h3>피드 읽기</h3><span class="who g">AI가 읽기</span>
         <div class="tl" data-feed="24:9,26:3,10:2,17:2,22:2,20:1,23:1,28:1"></div>
         <div class="lg left two" data-legend-feed="24:9,26:3,10:2,17:2,22:2,20:1,23:1,28:1"></div>
-        <p class="ex">영상 21개, 카테고리 8개<br>관심사 키워드 <b>야구 · 예능 · 먹방</b></p></div>
+        <p class="ex">영상 21개, 카테고리 8개<br>관심사 <b>야구, 예능, 먹방</b></p></div>
       <div class="card"><p class="n">3</p><h3>비교 기준</h3><span class="who">유튜브에서</span>
         <div class="vs"><div><b>43%</b><span class="mk"><i class="me"></i>내 피드</span></div><div><b>8%</b><span class="mk"><i class="ref"></i>한국 인기 영상</span></div></div>
         <p class="ex">엔터테인먼트 비중<br>제 피드 대 한국 인기 영상</p></div>
-      <div class="card"><p class="n">4</p><h3>반대 기준</h3><span class="who g">AI가 고르기</span>
+      <div class="card"><p class="n">4</p><h3>반대 기준</h3><span class="who g">AI가 검색어 만들기</span>
         <div class="q"><span>배구 경기 하이라이트</span><span>클래식 연주회 실황</span><span>은퇴자 귀농 브이로그</span></div>
         <p class="ex">야구를 보는 저에게<br>‘배구’ 같은 반대 검색어 7개</p></div>
-      <div class="card"><p class="n">5</p><h3>반대 영상</h3><span class="who">유튜브에서</span>
+      <div class="card"><p class="n">5</p><h3>반대 영상</h3><span class="who g">AI가 거르기</span>
         <div class="grid12" data-layout></div>
-        <p class="ex">12칸 × 5화면 = 60개<br>쇼츠, 이미 본 채널은 빼요</p></div>
+        <div class="lg left two"><span><i style="--c:#6f8cff"></i>같은 관심사 <b>4</b></span><span><i style="--c:#ffd166"></i>사각지대 인기 <b>4</b></span><span><i style="--c:#d28bff"></i>반대 입장 <b>2</b></span><span><i style="--c:#56d0e8"></i>해외 인기 <b>1</b></span><span><i style="--c:#f1f3fa"></i>마이너·방금 <b>1</b></span></div>
+        <p class="ex">내 피드와 너무 비슷하면 빼요<br>12칸 × 5화면 = <b>60개</b></p></div>
     </div>
   </div>
   <p class="foot">예시는 모두 제 피드로 돌린 실제 값. 검색어도 AI가 만든 그대로</p>
@@ -272,9 +271,9 @@
 "캡처를 올리면 AI가 영상 카드를 하나씩 읽습니다. 제 피드는 21개, 카테고리 8종, 관심사는 야구, 예능, 먹방이었습니다."
 "그다음 YouTube API로 자주 나온 채널 정보와 지금 한국 인기 영상 50개를 받아 비교 기준을 만듭니다. 제 피드는 엔터테인먼트가 43%인데, 한국 인기 영상에서는 8%입니다."
 "Gemini가 한 번 더 채널 성향을 읽고 반대 검색어를 만듭니다. 야구를 보는 사람에게는 배구 하이라이트, 같은 관심사 안의 다른 것입니다."
-"마지막으로 이 검색어와 인기 차트로 반대 영상을 모아 12칸짜리 화면 5개를 채웁니다. 쇼츠와, 이미 내 피드에 나온 채널은 뺍니다."
-[세부] 분석 한 번 = Gemini 2번 + YouTube 검색 13~15번. 캡처 밝기로 사이트 색(밝게·어둡게)도 정함.
-[근거 코드] js/app.js run(): readScreens(Gemini) → deepChannels·trendDist(YouTube) → makePlan(Gemini) → buildFeed(YouTube). gemini()는 JSON 응답 모드, 모델 4개 차례로, 500·503이면 재시도.</aside>
+"마지막으로 미리 모아 둔 영상과 유튜브 검색에서 후보를 찾고, AI가 하나씩 보면서 내 피드와 너무 비슷한 영상은 뺍니다. 그렇게 12칸짜리 화면 5개를 채웁니다. 쇼츠와, 이미 내 피드에 나온 채널은 뺍니다."
+[세부] 분석 한 번 = Gemini 3번(캡처 읽기, 반대 검색어, 비슷한 영상 거르기. 후보마다 내 피드와 얼마나 다른지 0~1점을 매겨 낮으면 뺌). 유튜브 검색은 모아 둔 영상으로 모자랄 때와 반대 입장 칸에만(모두 검색으로 채우던 예전 방식은 13~15번). 캡처 밝기로 사이트 색(밝게·어둡게)도 정함.
+[근거 코드] js/app.js run(): readScreens(Gemini) → deepChannels·trendDist(YouTube) → makePlan(Gemini) → js/anti.js buildFeed(모아 둔 영상 + YouTube) → judge(Gemini). gemini()는 JSON 응답 모드, 모델 4개 차례로, 500·503이면 재시도.</aside>
 </section>
 
 <section class="slide" id="slots" data-theme="dark" data-title="반대 피드 12칸" data-sec="35" data-stage="데이터 처리와 분석">
@@ -282,11 +281,11 @@
   <div class="body g66">
     <div class="slots" data-slots data-in></div>
     <div class="kinds" data-in>
-      <div><i style="--kc:#f4f4f7"></i><span><b>같은 관심사, 다른 것</b>야구 → 배구</span><em>4</em></div>
-      <div><i style="--kc:#d3d8e6"></i><span><b>사각지대 인기</b>내 피드에 거의 안 나온 카테고리의 인기 영상</span><em>4</em></div>
-      <div><i style="--kc:#b3bbd1"></i><span><b>반대 입장</b>같은 주제 안의 반대 의견 (기술 낙관 → 비판)</span><em>2</em></div>
-      <div><i style="--kc:#939eba"></i><span><b>해외 인기</b>다른 나라 지금 인기 영상</span><em>1</em></div>
-      <div><i style="--kc:#7a86a5"></i><span><b>마이너 · 방금 올라옴</b>내 분야의 조회수 2,000 이하, 또는 막 올라온 영상</span><em>1</em></div>
+      <div style="--kc:#6f8cff"><i></i><span><b>같은 관심사, 다른 것</b>야구 → 배구</span><em>4</em></div>
+      <div style="--kc:#ffd166"><i></i><span><b>사각지대 인기</b>내 피드에 거의 안 나온 카테고리의 인기 영상</span><em>4</em></div>
+      <div style="--kc:#d28bff"><i></i><span><b>반대 입장</b>같은 주제, 반대 의견 (기술 낙관 → 비판)</span><em>2</em></div>
+      <div style="--kc:#56d0e8"><i></i><span><b>해외 인기</b>다른 나라 지금 인기 영상</span><em>1</em></div>
+      <div style="--kc:#f1f3fa"><i></i><span><b>마이너 · 방금 올라옴</b>내가 보던 카테고리에서 조회수 2,000회 이하이거나 막 올라온 영상</span><em>1</em></div>
     </div>
   </div>
   <p class="foot">같은 구성으로 다섯 화면, 모두 60개. 칸마다 왜 반대인지 이유가 붙어요</p>
@@ -316,6 +315,34 @@
 [부록] 반대 피드 중 이 왼쪽 구간에서 꺼내는 건 12칸 중 1칸(마이너: 내 분야, 2,000회 이하. 같은 칸에 '방금 올라옴'도 번갈아 들어감). 쇼츠 포함(19,087개 중 7,238개).</aside>
 </section>
 
+<section class="slide pool" id="pool" data-theme="dark" data-title="할당량과 예비 풀" data-sec="40" data-stage="데이터 처리와 분석">
+  <header><p class="eyebrow">데이터 처리</p><h1>유튜브 사용 한도가 끝나도 사이트는 멈추지 않아요</h1><p class="lede">검색만으로는 하루 6명밖에 못 써요. 그래서 <b class="accent">미리 모아 둔 영상</b>을 먼저 써요</p></header>
+  <div class="body g66">
+    <div class="card" data-in>
+      <p class="k">하루에 할 수 있는 유튜브 검색</p>
+      <p class="qbig"><b>100</b>번</p><p class="qcap">한 명이 분석할 때마다 반대 영상을 여러 번 찾아요<br>그래서 하루 <b style="color:var(--ink)">6명</b>이면 다 써요</p>
+      <div class="quota"><i style="--f:15">1명</i><i style="--f:15">2명</i><i style="--f:15">3명</i><i style="--f:15">4명</i><i style="--f:15">5명</i><i style="--f:15">6명</i><i class="rest" style="--f:10">남음</i></div>
+      <div class="qscale"><span>0번</span><span>50번</span><span>100번</span></div>
+      <h3 style="margin-top:40px">한도가 끝나면 <span class="accent">비상용 영상</span>으로 알아서 바꿔요</h3>
+      <p class="s">반대 피드, 다리 놓기, 7일 루틴이 그대로 돼요</p>
+    </div>
+    <div class="card sievecard" data-in>
+      <p class="k">비상용 영상 만들기</p>
+      <div class="sieve">
+        <div><span>매일 자동으로<br>모아 온 영상</span><b>116,006개</b></div>
+        <div><span>쇼츠, 너무 짧은 영상,<br>도박, 지워진 영상 빼기</span><b>26,918개</b></div>
+        <div class="fin"><span>15개 카테고리,<br>한국·해외 반반</span><b>5,574개</b></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">발표자: ____  (평가: 데이터 처리 방법, 재현 가능성, 웹 완성도)
+"YouTube 검색은 하루에 100번까지 할 수 있습니다. 한 명이 분석할 때마다 반대 영상을 여러 번 찾아야 해서, 하루 6명 정도면 다 씁니다. 발표나 시연 중에 한도가 끝나면 사이트가 멈춰 버리는 문제가 있었습니다."
+"그래서 아침마다 모아 둔 영상을 먼저 쓰고, 모자랄 때만 검색합니다. 한도가 아예 끝났을 때를 위한 비상용 영상도 만들었습니다. 매일 자동으로 모아 온 영상 11만 개 정도에서, 쇼츠와 3분 이하, 도박 영상, 카테고리 없는 영상을 빼고, 카테고리마다 한국과 해외 최근 영상을 골랐습니다. 지워진 영상은 썸네일이 404인지 확인해서 뺐습니다. 그래서 약 5,500개, 15개 카테고리가 모두 들어 있습니다."
+"한도가 끝나면 사이트가 알아서 이 풀로 바꿔, 반대 피드와 다리 놓기, 7일 루틴이 YouTube 호출 없이 그대로 동작합니다. Gemini는 분석 한 번에 3번 부릅니다."
+[세부 숫자] 수집 원본 116,006개(석유빈 개인 프로젝트 outside-the-feed, YouTube RSS + Data API, GitHub Actions로 매일) → 조건 통과 26,918개 → 최종 5,574개(한국 2,786 · 해외 2,788). tools/make_pool.py, 2026-12-18 생성. 할당량: 검색 1번 100단위, 하루 10,000단위, 분석 1번에 검색 13~15번(약 1,500단위).
+[근거 코드] js/app.js yt(): 403 quota면 ytOut=true → poolApi/poolFeed. 사이트 주소에 ?pool을 붙이면 한도를 쓰지 않고 이 모드로 시험 가능. 풀에서 고를 때도 썸네일을 한 번 더 확인(thumbOk).</aside>
+</section>
+
 <section class="slide" id="metric" data-theme="dark" data-title="편향 지수" data-sec="35" data-stage="데이터 처리와 분석">
   <header><p class="eyebrow">분석 지표</p><h1>한 카테고리로 몰릴수록 편향 지수가 100에 가까워요</h1><p class="lede">홈 화면 12칸을 <b class="accent">카테고리 색으로 칠해</b> 보면</p></header>
   <div class="body">
@@ -339,97 +366,54 @@
 </section>
 
 <section class="slide" id="atlas" data-theme="dark" data-title="콘텐츠 지도" data-sec="45" data-stage="데이터 처리와 분석">
-  <header><p class="eyebrow">분석 기법</p><h1>세계 인기 영상 중 제 피드와 닮은 건 7.8%뿐이에요</h1><p class="lede">점 하나가 영상 하나, <b class="accent">내용이 비슷한 영상끼리</b> 가까이 모였어요</p></header>
+  <header><p class="eyebrow">분석 기법</p><h1>세계 인기 영상 중 제 피드와 닮은 건 9.4%뿐이에요</h1><p class="lede">점 하나가 영상 하나, <b class="accent">내용이 비슷한 영상끼리</b> 가까이 모였어요</p></header>
   <div class="body g75 fill">
     <div class="mapcard">
-      <img src="assets/atlas.svg?v=1218i" alt="10개국 인기 영상 3,868개를 의미가 비슷한 것끼리 모은 산점도. 색은 카테고리">
-      <div class="lg" data-legend="all" data-neon></div>
+      <img src="assets/atlas.svg?v=1222b" alt="10개국 인기 영상 3,716개를 의미가 비슷한 것끼리 모은 산점도. 색은 카테고리">
+      <div class="lg" data-legend="1,2,10,17,19,20,22,23,24,25,26,27,28" data-neon></div>
     </div>
     <div data-in>
       <p class="kpi-label">제 피드와 닮은 영상</p>
-      <p class="kpi" style="color:var(--accent);font-size:140px;margin-bottom:6px">7.8<small>%</small></p>
-      <p style="font-size:26px;color:var(--ink2)">3,868개 중 301개뿐이에요</p><p style="font-size:20px;color:var(--ink3);margin-top:6px">닮은 영상 = 지도에서 제 피드 영상 가까이에 있는 영상. 축은 없고, 가까울수록 비슷해요</p>
+      <p class="kpi" style="color:var(--accent);font-size:140px;margin-bottom:6px">9.4<small>%</small></p>
+      <p style="font-size:26px;color:var(--ink2)">3,716개 중 348개뿐이에요</p><p style="font-size:24px;color:var(--ink3);margin-top:4px">제 피드 영상 가까이에 있는 영상만 셌어요. 가까울수록 비슷해요</p>
       <p class="kpi-label" style="margin-top:24px">지도를 만든 방법</p>
       <ol class="how3">
         <li><b>뜻을 숫자로</b>제목·채널·태그의 의미를 숫자 1,024개로 (bge-m3)</li>
         <li><b>3차원에 펼치기</b>비슷한 영상끼리 가깝게 (UMAP)</li>
-        <li><b>덩어리 찾기</b>비슷한 것끼리 묶으니 주제 34개 (HDBSCAN)</li>
+        <li><b>덩어리 찾기</b>비슷한 것끼리 묶으니 주제 29개 (HDBSCAN)</li>
       </ol>
     </div>
   </div>
-  <p class="foot">한국·미국·일본·영국·멕시코·프랑스·인도·브라질·튀르키예·인도네시아의 하루치 인기 영상. 게임이 38%로 많은 점은 한계 (부록 C)</p>
+  <p class="foot">한국·미국·일본·영국·멕시코·프랑스·인도·브라질·튀르키예·인도네시아의 하루치 인기 영상. 게임이 41%로 많은 점은 한계 (부록 C)</p>
   <aside class="notes">발표자: ____  (평가: 분석 기법, 재현 가능성)
-"10개 나라의 인기 영상 3,868개를 제목, 채널, 태그로 문장 임베딩했습니다. 다국어 모델 bge-m3로 1,024차원 벡터를 만들고, UMAP으로 3차원에 펼치고, HDBSCAN으로 주제 덩어리 34개를 찾았습니다. 덩어리 이름은 자주 나오는 단어로 붙였습니다."
-"제 피드를 이 지도에 올리면 3,868개 중 301개, 7.8%만 내 피드 근처에 있었습니다. 나머지 92%는 알고리즘이 거의 데려가지 않는 곳입니다."
-"한계도 있습니다. 하루치 인기 영상이라 게임이 38%로 많습니다."
-[세부] 2026-12-10 하루치. 덩어리 이름은 c-TF-IDF(덩어리마다 자주 나오는 단어). 그림은 3D 지도를 2D로 눕힌 것.
+"10개 나라의 인기 영상 3,716개를 제목, 채널, 태그로 문장 임베딩했습니다. 다국어 모델 bge-m3로 1,024차원 벡터를 만들고, UMAP으로 3차원에 펼치고, HDBSCAN으로 주제 덩어리 29개를 찾았습니다. 덩어리 이름은 자주 나오는 단어로 붙였습니다."
+"제 피드를 이 지도에 올리면 3,716개 중 348개, 9.4%만 내 피드 근처에 있었습니다. 나머지 90% 넘는 영상는 알고리즘이 거의 데려가지 않는 곳입니다."
+"한계도 있습니다. 하루치 인기 영상이라 게임이 41%로 많습니다."
+[세부] 2026-12-22 하루치. 덩어리 이름은 c-TF-IDF(덩어리마다 자주 나오는 단어). 그림은 3D 지도를 2D로 눕힌 것.
 [재현] tools/build_atlas.py: UMAP random_state=7 고정, 결과는 data/atlas.json(model 필드에 방법 기록). 이 슬라이드 그림은 atlas.json 좌표를 PCA로 2D에 눕혀 그린 것(사이트는 3D로 돌려 볼 수 있음). 색은 사이트 지도와 같은 CAT_NEON.
-[주의] 7.8%는 사람마다 다름. 사이트 리캡 '내 버블 크기' 카드와 같은 계산.</aside>
-</section>
-
-<section class="slide pool" id="pool" data-theme="dark" data-title="할당량과 예비 풀" data-sec="40" data-stage="데이터 처리와 분석">
-  <header><p class="eyebrow">데이터 처리</p><h1>유튜브 사용 한도가 끝나도 사이트는 멈추지 않아요</h1><p class="lede">유튜브 검색은 하루 한도가 있어서, 새 분석은 <b class="accent">하루 6번</b>이 최대예요</p></header>
-  <div class="body g66">
-    <div class="card" data-in>
-      <p class="k">하루 유튜브 검색 한도</p>
-      <p class="qbig"><b>10,000</b>단위 / 하루</p><p class="qcap">검색 한 번에 100단위. 분석 한 번에 검색을 13~15번 해서 칸 하나 ≈ 1,500단위</p>
-      <div class="quota"><i style="--f:15">1회</i><i style="--f:15">2회</i><i style="--f:15">3회</i><i style="--f:15">4회</i><i style="--f:15">5회</i><i style="--f:15">6회</i><i class="rest" style="--f:10">남음</i></div>
-      <div class="qscale"><span>0</span><span>5,000</span><span>10,000</span></div>
-      <h3 style="margin-top:40px">한도가 끝나면 <span class="accent">비상용 영상</span>으로 알아서 바꿔요</h3>
-      <p class="s">유튜브 API를 불러오는 분석 기능이 모두 그대로 돼요</p>
-    </div>
-    <div class="card sievecard" data-in>
-      <p class="k">비상용 영상 만들기</p>
-      <div class="sieve">
-        <div><span>매일 자동으로<br>모아 온 영상</span><b>116,006개</b></div>
-        <div><span>쇼츠, 너무 짧은 영상,<br>도박, 지워진 영상 빼기</span><b>26,918개</b></div>
-        <div class="fin"><span>15개 카테고리,<br>한국·해외 반반</span><b>5,574개</b></div>
-      </div>
-    </div>
-  </div>
-  <aside class="notes">발표자: ____  (평가: 데이터 처리 방법, 재현 가능성, 웹 완성도)
-"YouTube 검색은 한 번에 100단위인데, 하루 한도가 10,000단위입니다. 분석 한 번에 검색이 13~15번 들어가서, 하루에 새 분석은 6번 정도밖에 못 합니다. 발표나 시연 중에 한도가 끝나면 사이트가 멈춰 버리는 문제가 있었습니다."
-"그래서 비상용 영상을 만들었습니다. 매일 자동으로 모아 온 영상 11만 개 정도에서, 쇼츠와 3분 이하, 도박 영상, 카테고리 없는 영상을 빼고, 카테고리마다 한국과 해외 최근 영상을 골랐습니다. 지워진 영상은 썸네일이 404인지 확인해서 뺐습니다. 그래서 약 5,500개, 15개 카테고리가 모두 들어 있습니다."
-"한도가 끝나면 사이트가 알아서 이 풀로 바꿔, 반대 피드와 다리 놓기, 7일 루틴이 YouTube 호출 없이 그대로 동작합니다. Gemini는 분석 한 번에 2번이라 무료 한도 안에 듭니다."
-[세부 숫자] 수집 원본 116,006개(석유빈 개인 프로젝트 outside-the-feed, YouTube RSS + Data API, GitHub Actions로 매일) → 조건 통과 26,918개 → 최종 5,574개(한국 2,786 · 해외 2,788). tools/make_pool.py, 2026-12-18 생성. 할당량: 검색 1번 100단위, 하루 10,000단위, 분석 1번에 검색 13~15번(약 1,500단위).
-[근거 코드] js/app.js yt(): 403 quota면 ytOut=true → poolApi/poolFeed. 사이트 주소에 ?pool을 붙이면 한도를 쓰지 않고 이 모드로 시험 가능. 풀에서 고를 때도 썸네일을 한 번 더 확인(thumbOk).</aside>
+[주의] 9.4%는 사람마다 다름. 사이트 리캡 '내 버블 크기' 카드와 같은 계산.</aside>
 </section>
 
 <!-- ───────── 시연: 영상 자리는 일부러 비워 둠 ───────── -->
-<section class="slide" id="overview" data-theme="dark" data-title="한눈에 보기" data-sec="30" data-stage="시연">
-  <header><p class="eyebrow">우리가 만든 것</p><h1>캡처 몇 장이면, 세 개의 탭이 내 피드로 채워져요</h1><p class="lede">모든 그림은 <b class="accent">올린 사람의 피드로</b> 다시 그려져요</p></header>
-  <div class="body fill">
-    <div class="map4" data-in>
-      <div class="col"><p class="tg">시연 1</p><div class="card"><p class="k">시작</p><h3>올리고, 뒤집기</h3><p class="r">홈 화면 캡처를 AI가 읽고 화면이 뒤집혀요</p><div class="viz"><div class="mini" data-mini="24,24,26"></div></div><ul><li>캡처 올리기</li><li>분석 전 질문</li><li>뒤집히는 전환</li></ul></div></div>
-      <div class="col"><p class="tg">시연 1</p><div class="card me"><p class="k accent">피드 탭</p><h3>반대 피드</h3><p class="r">알고리즘이 안 보여 준 영상 60개</p><div class="viz"><div class="grid12" data-layout></div></div><ul><li>12칸 × 추천 5세트</li><li>칸마다 ‘왜 반대인지’</li><li>새 카테고리를 열면 편향 지수가 내려감</li></ul></div></div>
-      <div class="col"><p class="tg">시연 2</p><div class="card"><p class="k">체험 탭</p><h3>내 알고리즘 속으로</h3><p class="r">내 피드를 우주와 빙산으로 바꿔 체험해요</p><div class="viz"><div class="planets" aria-hidden="true"><i style="--c:#c74fb3;--d:90px"></i><i style="--c:#c9a973;--d:52px"></i><i style="--c:#30add6;--d:42px"></i><i style="--c:#2e9e52;--d:42px"></i><i style="--c:#d7b022;--d:42px"></i><i style="--c:#7a4aba;--d:30px"></i><i style="--c:#e48233;--d:30px"></i><i style="--c:#8489da;--d:30px"></i></div><p class="cap">행성 크기 = 카테고리별 영상 수</p></div><ul><li>알고리즘 유니버스</li><li>나의 시점</li><li>알고리즘 빙산</li><li>카드팩</li></ul></div></div>
-      <div class="col"><p class="tg">시연 3 · 4</p><div class="card"><p class="k">리캡 탭</p><h3>숫자로 정리</h3><p class="r">남들과 비교하고, 바꿔 보는 리포트</p><div class="viz"><div class="bars0" data-bars="24:9,26:3,10:2,17:2,22:2"></div></div><ul><li>리캡 카드 11장</li><li>콘텐츠 지도, 리포트</li><li>관점의 스펙트럼, 다리 놓기</li><li>다른 사람들, 7일 루틴</li></ul></div></div>
-    </div>
-  </div>
-  <aside class="notes">발표자: ____  (평가: 시각화 설계와 완성도 — 주요 기능)
-"시연 전에 전체 지도를 먼저 보여 드리겠습니다. 캡처를 올리면 AI가 읽고 화면이 뒤집힙니다. 그다음은 탭 세 개입니다."
-"피드 탭은 알고리즘이 안 보여 준 반대 영상 60개, 체험 탭은 내 피드를 우주와 바다로 바꿔 직접 들어가 보는 곳, 리캡 탭은 남들과 비교하고 바꿔 보는 리포트입니다."
-"중요한 건 이 모든 그림이 예시가 아니라 올린 사람의 피드로 그려진다는 점입니다. 이제 순서대로 보여 드리겠습니다."</aside>
-</section>
-
 <section class="slide" id="demo1" data-theme="dark" data-title="시연 1 뒤집기" data-sec="75" data-stage="시연">
   <header class="has-live"><a class="live" href="https://baf14.vercel.app/#feed" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 1 · 피드 탭</p><h1>캡처 몇 장이 반대 영상 60개로</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo1.mp4 로 저장하면 deck.js가 자동으로 넣어 재생 버튼을 단다.
          직접 넣고 싶으면 아래 .empty를 지우고 <video src="assets/demo1.mp4" controls playsinline></video> -->
-    <div class="frame wide demo" data-media="demo1"><div class="empty"><b>시연 영상</b><span class="file">assets/demo1.mp4</span></div></div>
+    <div class="frame wide demo" data-media="demo1"><div class="empty"><a class="go" href="https://baf14.vercel.app/#feed" target="_blank" rel="noopener">사이트에서 보기</a></div></div>
     <ol class="see sync" data-for="demo1">
       <li data-t="0"><b>캡처 올리고 분석 시작</b>유튜브 홈 화면 캡처 몇 장이면 돼요. 로그인 없이</li>
       <li data-t="6"><b>분석 전 질문</b>나이대·성별·MBTI를 물어요. 남들과 비교할 때 써요</li>
       <li data-t="16"><b>분석과 뒤집힘</b>AI가 캡처를 읽고 나면 화면이 거꾸로 뒤집혀요</li>
-      <li data-t="32"><b>반대 피드 12칸</b>내 피드와 반대인 영상 12개. 카드마다 고른 이유가 있어요</li>
+      <li data-t="32"><b>반대 피드 12칸</b>내 피드와 반대인 영상과 고른 이유</li>
       <li data-t="44"><b>추천 1~5</b>번호를 누르면 다른 반대 영상 12개씩, 모두 60개</li>
-      <li data-t="58"><b>영상 열기</b>처음 보는 카테고리를 열면 왼쪽 아래 편향 지수가 내려가요</li>
+      <li data-t="58"><b>영상 열기</b>처음 보는 카테고리면 편향 지수가 내려가요</li>
     </ol>
   </div>
   <aside class="notes">발표자: ____  (75초)
 [시연 방법] 오른쪽 위 ‘사이트에서 보기’로 실제 사이트를 열어 보여 준다. 시연용 노트북 브라우저에 미리 분석해 둔 결과로(그 자리에서 새로 분석·‘샘플 보기’ 누르지 않기: API 한도). 와이파이가 안 되면 이 슬라이드의 녹화 영상으로.
-[숫자 주의] 시연을 사이트의 ‘샘플 보기’로 하면 화면 숫자가 슬라이드와 달라요. 샘플은 피드 96개, 편향 지수 44, 닮은 영상 4.3%이고, 슬라이드는 제 피드 21개 기준(35 → 30, 7.8%)이에요. 샘플로 시연할 땐 첫마디에 "이 화면은 샘플 피드입니다"라고 말하기.
+[숫자 주의] 시연을 사이트의 ‘샘플 보기’로 하면 화면 숫자가 슬라이드와 달라요. 샘플은 피드 96개, 편향 지수 44, 닮은 영상 5.5%이고, 슬라이드는 제 피드 21개 기준(35 → 30, 9.4%)이에요. 샘플로 시연할 땐 첫마디에 "이 화면은 샘플 피드입니다"라고 말하기.
+"이제 직접 보여 드리겠습니다. 앞으로 나오는 그림은 모두 올린 사람의 피드로 그려집니다."
 "캡처를 올리면 실제 분석 과정이 그대로 보입니다. 끝나면 올린 캡처가 빠르게 넘어가다 색이 뒤집히고, 반대 피드가 나옵니다. 각 카드에 왜 반대인지 이유가 붙어 있습니다."
 [주의] 녹화 때 분석 버튼은 실제 API를 쓴다. 한도가 끝나면 예비 풀로 바뀌고 로그에 그 문장이 나오니, 그 장면도 써도 됨.
 [녹화 계획, 약 70초. 오른쪽 목록이 이 초에 맞춰 켜짐] 0초 캡처 올리고 분석 시작 → 6초 분석 전 질문(미리 골라 두고 동의만 천천히) → 16초 분석 로그 몇 줄 + 캡처 넘김·색 반전(분석 대기 25~50초는 잘라 내고 “기다리는 시간은 줄였습니다”라고 말하기) → 32초 반대 피드 12칸, 카드 하나에 마우스를 올려 ‘왜 반대일까’ → 44초 추천 칩 2번만 → 58초 영상 하나 열고 편향 지수 내려가는 것(리허설: 44 → 41).
@@ -440,7 +424,7 @@
   <header class="has-live"><a class="live" href="https://baf14.vercel.app/#explore" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 2 · 체험 탭</p><h1>내 알고리즘을 우주와 빙산으로</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo2.mp4 -->
-    <div class="frame wide demo" data-media="demo2"><div class="empty"><b>시연 영상</b><span class="file">assets/demo2.mp4</span></div></div>
+    <div class="frame wide demo" data-media="demo2"><div class="empty"><a class="go" href="https://baf14.vercel.app/#explore" target="_blank" rel="noopener">사이트에서 보기</a></div></div>
     <ol class="see sync" data-for="demo2">
       <li data-t="0"><b>알고리즘 유니버스</b>카테고리 하나가 행성 하나. 클수록 내 피드에 많이 나온 카테고리</li>
       <li data-t="14"><b>행성 살펴보기</b>마우스를 올리면 한국 인기 영상보다 몇 배 많은지 나와요</li>
@@ -461,11 +445,11 @@
   <header class="has-live"><a class="live" href="https://baf14.vercel.app/#recap" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 3 · 리캡 탭</p><h1>카드로 넘겨 보는 내 알고리즘 리캡</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo3.mp4 -->
-    <div class="frame wide demo" data-media="demo3"><div class="empty"><b>시연 영상</b><span class="file">assets/demo3.mp4</span></div></div>
+    <div class="frame wide demo" data-media="demo3"><div class="empty"><a class="go" href="https://baf14.vercel.app/#recap" target="_blank" rel="noopener">사이트에서 보기</a></div></div>
     <ol class="see sync" data-for="demo3">
       <li data-t="0"><b>리캡 카드 11장</b>분석 결과를 카드로 한 장씩 넘겨 봐요</li>
       <li data-t="14"><b>남들과 다른 점</b>한국 인기 영상보다 많이 나온 카테고리, 적게 나온 카테고리</li>
-      <li data-t="24"><b>콘텐츠 지도</b>세계 인기 영상 3,868개를 펼친 지도에서 내 피드가 어디쯤인지</li>
+      <li data-t="24"><b>콘텐츠 지도</b>세계 인기 영상 3,716개를 펼친 지도에서 내 피드가 어디쯤인지</li>
       <li data-t="44"><b>리포트</b>결과를 문장으로 요약하고, 카테고리별로 비교해요</li>
     </ol>
   </div>
@@ -485,7 +469,7 @@
   <header class="has-live"><a class="live" href="https://baf14.vercel.app/#s-spectrum" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 4 · 리캡 탭 아래쪽</p><h1>남들과 비교하고, 내 피드 바꿔 보기</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo4.mp4 -->
-    <div class="frame wide demo" data-media="demo4"><div class="empty"><b>시연 영상</b><span class="file">assets/demo4.mp4</span></div></div>
+    <div class="frame wide demo" data-media="demo4"><div class="empty"><a class="go" href="https://baf14.vercel.app/#s-spectrum" target="_blank" rel="noopener">사이트에서 보기</a></div></div>
     <ol class="see sync" data-for="demo4">
       <li data-t="0"><b>관점의 스펙트럼</b>처음 피드 색과 지금 색. 반대 영상을 볼수록 바뀌어요</li>
       <li data-t="8"><b>다리 놓기</b>낯선 카테고리까지 징검다리 영상 5개를 이어 줘요</li>
@@ -536,32 +520,34 @@
 [참고] 어두운 바탕(유니버스·빙산·지도)은 CAT_NEON, 밝은 카드(리캡·리포트)는 CAT_COLOR. 같은 색상, 밝기만 다름. 위 15색 견본은 CAT_COLOR.</aside>
 </section>
 
-<section class="slide" id="web" data-theme="dark" data-title="웹 구조" data-sec="35" data-stage="설계와 구현">
+<section class="slide" id="web" data-theme="dark" data-title="웹 구조" data-sec="40" data-stage="설계와 구현">
   <header><p class="eyebrow">웹 구조</p><h1>그림은 내 브라우저가 그리고, API 키는 서버가 지켜요</h1><p class="lede">서버는 AI와 유튜브에 <b class="accent">대신 요청해 주는 일만</b> 해요</p></header>
   <div class="body">
     <div class="arch">
       <svg viewBox="0 0 1680 600" aria-hidden="true">
         <path d="M440 220 H620"/><text x="470" y="204">요청</text>
-        <path d="M1060 190 C1150 190 1150 110 1240 110"/>
-        <path d="M1060 310 C1150 310 1150 430 1240 430"/>
+        <path d="M1060 190 C1150 190 1150 165 1240 165"/>
+        <path d="M1060 310 C1150 310 1150 505 1240 505"/>
         <path d="M220 470 V370"/><text x="236" y="430">불러오기</text>
         <path d="M620 530 C520 530 520 340 440 340"/><text x="640" y="452">익명으로 바로 (서버 안 거침)</text>
       </svg>
-      <div class="box me" style="left:0;top:70px;width:440px;height:300px"><b>내 브라우저</b>화면과 그림을 모두 그려요<br>결과도 내 브라우저에만 저장<span class="tag">주소만 있으면 누구나</span></div>
+      <div class="box me" style="left:0;top:70px;width:440px;height:300px"><b>내 브라우저</b>화면과 그림을 모두 그려요<br>결과도 내 브라우저에 저장<span class="tag">주소만 있으면 누구나</span></div>
       <div class="box" style="left:620px;top:70px;width:440px;height:300px"><b>우리 서버</b>API 키를 보관<br>정해 둔 요청만 대신 전달<span class="tag">FastAPI · Vercel</span></div>
-      <div class="box" style="left:1240px;top:20px;width:440px;height:180px"><b>AI (Gemini)</b>캡처 읽기, 반대 기준 정하기</div>
-      <div class="box" style="left:1240px;top:340px;width:440px;height:180px"><b>유튜브</b>채널 정보, 인기 영상, 검색</div>
-      <div class="box" style="left:0;top:470px;width:440px;height:130px"><b>미리 만든 데이터</b>지도, 비상용 영상</div>
+      <div class="box" style="left:1240px;top:70px;width:440px;height:190px"><b>AI (Gemini)</b>캡처 읽기, 반대 검색어,<br>비슷한 영상 거르기</div>
+      <div class="box" style="left:1240px;top:410px;width:440px;height:190px"><b>유튜브</b>채널 정보, 인기 영상, 검색</div>
+      <div class="box" style="left:0;top:470px;width:440px;height:130px"><b>미리 만든 데이터</b>지도, 모아 둔 영상</div>
       <div class="box" style="left:620px;top:470px;width:440px;height:130px"><b>Firebase (공유 저장소)</b>동의한 사람만 익명으로</div>
     </div>
   </div>
-  <p class="foot">누구나 같은 결과를 다시 만들 수 있게, 데이터를 만드는 과정을 코드로 남기고 실행 방법을 적어 뒀어요 (부록 E)</p>
+  <p class="foot" style="font-size:26px;color:#d5d9e6">기능마다 브랜치를 나눠 PR을 40개 가까이 합쳤고, 합치면 사이트에 자동으로 올라가요 (부록 F)</p>
   <aside class="notes">발표자: ____  (평가: 웹 완성도, 구현 이해도. 코드를 짠 사람이 맡는 게 좋음)
 [화면에서 뺀 이름] 브라우저 = HTML·CSS·JS, D3·Three.js, 결과는 localStorage, 배포는 GitHub Pages·Vercel. 서버 = Vercel의 FastAPI(api/index.py), 키는 환경변수, 허용한 경로(/api/gemini, /api/youtube)만 통과. 미리 만든 데이터 = data/atlas.json, data/pool.json. 공유 저장소 = Firebase 실시간 DB, 익명 로그인. 브라우저가 우리 서버를 거치지 않고 바로 읽고 씀(js/people.js).
 [부록 D] 왜 Firebase: 서버에 DB를 따로 만들지 않아도 되고, 익명 로그인과 규칙 파일로 정해 둔 칸만 쓰게 막을 수 있어서. (동훈님 확인 필요)
 "화면과 시각화는 전부 브라우저에서 돕니다. 분석 결과는 브라우저에 저장해서 새로고침해도 API를 다시 부르지 않습니다."
 "처음에는 브라우저가 키를 들고 Gemini와 YouTube를 직접 불렀습니다. 공개 저장소라 키가 보이는 문제가 있어서, FastAPI로 서버를 만들어 Vercel에 올리고 키는 환경변수로 옮겼습니다. 브라우저는 우리 서버의 /api만 부르고, 서버가 키를 붙여 대신 요청합니다."
-"콘텐츠 지도와 예비 풀은 미리 만든 JSON 파일이고, 다른 사람 피드는 분석 전에 동의한 사람만 Firebase에 익명으로 올라갑니다."</aside>
+"콘텐츠 지도와 예비 풀은 미리 만든 JSON 파일이고, 다른 사람 피드는 분석 전에 동의한 사람만 Firebase에 익명으로 올라갑니다."
+"팀 작업은 GitHub에서 기능마다 브랜치를 나눠 PR로 합쳤고, 합치면 Vercel이 사이트를 자동으로 다시 올립니다."
+[세부] 12월 22일 기준 PR 40개 중 38개 합침, 2개는 닫음. 질문이 나오면 부록 F.</aside>
 </section>
 
 <section class="slide" id="choices" data-theme="dark" data-title="구현 과정의 선택" data-sec="45" data-stage="설계와 구현">
@@ -569,9 +555,9 @@
   <div class="body fill">
     <div class="fixes" data-in>
       <div class="card"><p class="p">API 키가 공개 코드에 그대로 노출</p><h3>키는 서버에 두고, 서버가 대신 요청해요</h3><p class="e">코드를 공개해도 키는 안전해요</p></div>
-      <div class="card"><p class="p">유튜브 검색 한도로 하루 분석 6번</p><h3>매일 아침 6시, 영상을 자동으로 모아 둬요</h3><p class="e">검색을 아끼고, 한도가 끝나도 결과가 나와요</p></div>
+      <div class="card"><p class="p">유튜브 검색 한도로 하루 분석 6번</p><h3>매일 아침 영상을 미리 모아 둬요</h3><p class="e">검색을 아끼고, 한도가 끝나도 결과가 나와요</p></div>
       <div class="card"><p class="p">삭제된 영상이 빈 칸으로 표시</p><h3>삭제된 영상은 자동으로 걸러요</h3><p class="e">모아 둘 때와 보여 줄 때 두 번 확인</p></div>
-      <div class="card"><p class="p">영상 3,868개 지도는 실시간 계산이 무거움</p><h3>미리 계산해 두고 불러와요</h3><p class="e">빨리 뜨고, 다시 만들어도 같은 결과</p></div>
+      <div class="card"><p class="p">영상 3,716개 지도는 실시간 계산이 무거움</p><h3>미리 계산해 두고 불러와요</h3><p class="e">빨리 뜨고, 다시 만들어도 같은 결과</p></div>
     </div>
   </div>
   <aside class="notes">발표자: ____  (평가: 결과 해석과 결론 — 구현 이해도. 코드를 짠 사람이 맡는 게 좋음)
@@ -596,20 +582,20 @@
         <p class="big"><span class="from">35</span><span class="arrow">›</span><span class="to">30</span></p></div>
       <div class="card"><p class="k">14기 피드 실험</p>
         <ul class="stats" style="margin-top:22px">
-          <li><span>참여</span><span class="num"><b class="tbd" data-live="started">N</b><i>명</i></span></li>
-          <li><span>완료</span><span class="num"><b class="tbd" data-live="done">D</b><i>명</i></span></li>
-          <li><span>3번째부터 같은 주제</span><span class="num"><b class="tbd" data-live="narrow">M</b><i>명</i></span></li>
+          <li><span>참여</span><span class="num"><b data-live="started">–</b><i>명</i></span></li>
+          <li><span>완료</span><span class="num"><b data-live="done">–</b><i>명</i></span></li>
+          <li><span>3번째부터 같은 주제</span><span class="num"><b data-live="narrow">–</b><i>명</i></span></li>
         </ul>
         </div>
       <div class="card"><p class="k">한계</p>
-        <ul><li>캡처는 피드의 일부, Gemini가 잘못 읽을 수 있음</li><li>AI 요약이 숫자와 어긋나, 실제 비율을 근거로 다시 쓰게 함</li><li>카테고리 단위라 같은 주제 안의 관점 차이는 못 잼. 대신 반대 피드 12칸 중 <b>7칸</b>은 같은 관심사 안에서 다른 걸 꺼내 옴</li><li>지도는 하루치, 게임 38%</li><li>12칸 비율, MBTI 점수는 팀이 정한 값</li></ul></div>
+        <ul><li><b>캡처는 피드의 일부</b>AI가 잘못 읽을 수도 있어요</li><li><b>카테고리만 재요</b>같은 주제 안의 관점 차이는 못 재요. 대신 반대 피드 12칸 중 7칸은 같은 관심사 안에서 다른 걸 꺼내 와요</li><li><b>지도는 하루치</b>그날은 게임이 41%였어요. 이번 일요일부터 매주 새로 만들어요</li><li><b>팀이 정한 값이 있어요</b>12칸 비율, MBTI 점수</li></ul></div>
     </div>
   </div>
   <p class="foot"><span data-live-status></span></p>
   <aside class="notes">발표자: ____  (평가: 결과 해석과 결론 — 결과와 한계, 결론의 근거)
 "결론의 근거부터 말씀드리겠습니다. 제 피드를 분석했더니 21개 영상이 8개 카테고리에 몰려 편향 지수가 35였고, 반대 영상 하나를 열자 30으로 내려갔습니다. 보는 걸 바꾸면 숫자가 바로 움직인다는 걸, 앞에서 본 연구 결과와 같은 방향으로 보여 줍니다."
 "오늘 14기 실험에서는 N명 중 M명이 세 번째부터 같은 주제를 골랐습니다." (숫자가 안 들어오면 이 줄은 건너뜀)
-"한계도 분명합니다. 캡처 몇 장은 피드의 일부이고, Gemini가 잘못 읽을 수 있습니다. AI가 쓴 요약 문장이 실제 숫자와 어긋난 적도 있어서, 카테고리 비율을 근거로 다시 쓰게 했습니다. 카테고리로는 같은 뉴스 안의 관점 차이를 못 잽니다. 그래서 반대 피드 12칸 중 7칸은 같은 관심사 안에서 다른 것, 반대 입장, 마이너 영상을 꺼내 옵니다. 지도는 하루치라 게임이 많습니다. 12칸 비율, MBTI 점수처럼 팀이 정한 값도 숨기지 않고 밝혀 둡니다."
+"한계도 분명합니다. 캡처 몇 장은 피드의 일부이고, Gemini가 잘못 읽을 수 있습니다. AI가 쓴 요약 문장이 실제 숫자와 어긋난 적도 있어서, 카테고리 비율을 근거로 다시 쓰게 했습니다. 카테고리로는 같은 뉴스 안의 관점 차이를 못 잽니다. 그래서 반대 피드 12칸 중 7칸은 같은 관심사 안에서 다른 것, 반대 입장, 마이너 영상을 꺼내 옵니다. 지도는 하루치라 게임이 많습니다. 그래서 매주 일요일 새로 만들도록 해 뒀습니다. 12칸 비율, MBTI 점수처럼 팀이 정한 값도 숨기지 않고 밝혀 둡니다."
 "다음 단계는 시청 기록과 결합해 ‘보여 준 것’과 ‘본 것’을 비교하는 겁니다."
 [부록] 비교 기준 = 지금 한국 인기 영상 50개(+1 스무딩). 인기 차트가 보통 사람의 시청과 같지는 않음. 마이너 기준 2,000회 이하, 빙산 수심·카드 등급·물 위 10%는 연출.
 [검증 못 한 것] Gemini 카테고리 분류 정확도, 반대 영상이 정말 '반대'인지, 영상 수가 적으면 편향 지수가 높게 나오는 점.</aside>
@@ -619,7 +605,7 @@
   <header><p class="eyebrow">결과 더 보기</p><h1>새로운 카테고리를 볼 때만 내려가요</h1><p class="lede">제 피드에서 영상 1개를 더 봤을 때, <b class="accent">어떤 영상이냐에 따라</b> 달라져요</p></header>
   <div class="body fill">
     <div class="card offer" data-in>
-      <p class="lg"><span><i class="a"></i>처음</span><span><i class="b"></i>내려감</span><span><i class="n"></i>그대로</span><span><i class="u"></i>올라감</span><span class="u2">가로: 편향 지수 (0 고르게 ~ 100 한 개만) · 세로 선 = 처음 35</span></p>
+      <p class="lg"><span><i class="a"></i>처음, 그대로</span><span><i class="b"></i>내려감</span><span><i class="u"></i>올라감</span><span class="u2">가로: 편향 지수 (0 고르게 ~ 100 한 개만) · 세로 선 = 처음 35</span></p>
       <svg viewBox="0 0 1400 382" class="chart dp" role="img" aria-label="편향 지수: 처음 35, 처음 보는 카테고리 1개를 보면 30, 조금 있던 카테고리면 35, 이미 많은 카테고리면 40"><line x1="360" x2="360" y1="26" y2="348" class="g"/><text x="360" y="374" class="ax" text-anchor="middle">0</text><line x1="560" x2="560" y1="26" y2="348" class="g"/><text x="560" y="374" class="ax" text-anchor="middle">20</text><line x1="760" x2="760" y1="26" y2="348" class="g"/><text x="760" y="374" class="ax" text-anchor="middle">40</text><line x1="960" x2="960" y1="26" y2="348" class="g"/><text x="960" y="374" class="ax" text-anchor="middle">60</text><line x1="1160" x2="1160" y1="26" y2="348" class="g"/><text x="1160" y="374" class="ax" text-anchor="middle">80</text><line x1="1360" x2="1360" y1="26" y2="348" class="g"/><text x="1360" y="374" class="ax" text-anchor="middle">100</text><text x="0" y="54" class="rt">처음 제 피드</text><text x="0" y="82" class="rs">21개, 엔터테인먼트 9개</text><line x1="360" x2="1360" y1="60" y2="60" class="tr"/><circle cx="714.6" cy="60" r="12" class="a"/><text x="736.6" y="69" class="vv a" text-anchor="start">35</text><text x="0" y="138" class="rt">처음 보는 카테고리 1개를 보면</text><text x="0" y="166" class="rs">예: 교육 (피드에 0개)</text><line x1="360" x2="1360" y1="144" y2="144" class="tr"/><line x1="714.6" x2="714.6" y1="128" y2="160" class="ref"/><circle cx="656.1" cy="144" r="12" class="b"/><text x="634.1" y="153" class="vv b" text-anchor="end">30</text><text x="0" y="222" class="rt">조금 있던 카테고리 1개를 보면</text><text x="0" y="250" class="rs">예: 스포츠 (피드에 2개)</text><line x1="360" x2="1360" y1="228" y2="228" class="tr"/><line x1="714.6" x2="714.6" y1="212" y2="244" class="ref"/><circle cx="707.9" cy="228" r="12" class="n"/><text x="729.9" y="237" class="vv n" text-anchor="start">35</text><text x="0" y="306" class="rt">이미 많은 카테고리 1개를 보면</text><text x="0" y="334" class="rs">엔터테인먼트 (피드에 9개)</text><line x1="360" x2="1360" y1="312" y2="312" class="tr"/><line x1="714.6" x2="714.6" y1="296" y2="328" class="ref"/><circle cx="759.9" cy="312" r="12" class="u"/><text x="781.9" y="321" class="vv u" text-anchor="start">40</text></svg>
     </div>
   </div>
@@ -635,10 +621,10 @@
   <header><p class="eyebrow">정리</p><h1>네 가지 질문에 이렇게 답했어요</h1></header>
   <div class="body fill">
     <div class="sum4" data-in>
-      <div class="card"><p class="k">주제 선정과 문제 정의</p><h3>알고리즘이 ‘보여 준 것’을 재요</h3><div class="viz"><div class="strip" data-strip="24:9,26:3,10:2,17:2,22:2,20:1,23:1,28:1"></div><p class="cap">제 피드엔 카테고리 15개 중 <b>8개</b>만</p></div><ul><li>매일 보지만 쏠림은 모르는 사람</li><li>연구 3편, 14기 실험</li></ul></div>
-      <div class="card"><p class="k">데이터 처리와 분석</p><h3>내 캡처를 네 가지 기준과 비교해요</h3><div class="viz"><dl class="cmp"><div class="me"><dt>내 캡처</dt><dd>21개</dd></div><div><dt>한국 인기 영상</dt><dd>50개</dd></div><div><dt>세계 지도</dt><dd>3,868개</dd></div><div><dt>비상용 영상</dt><dd>5,574개</dd></div><div><dt>또래 설문</dt><dd>1,000명</dd></div></dl></div><ul><li>AI가 읽고, 편향 지수로 요약</li><li>지도 3,868개, 다시 만들어도 같은 결과</li></ul></div>
-      <div class="card"><p class="k">시각화 설계와 완성도</p><h3>한 색, 한 기준, 0부터</h3><div class="viz"><div class="strip" data-strip="all"></div><p class="cap">카테고리 15색, 모든 장에서 같은 색</p></div><ul><li>15색 공통, 막대는 0부터</li><li>2D는 정확히, 3D는 체험</li></ul></div>
-      <div class="card me"><p class="k accent">결과 해석과 결론</p><h3>처음 보는 카테고리 하나로 내려가요</h3><div class="viz"><p class="drop"><span class="from">35</span><span class="arrow">›</span><span class="to">30</span></p><p class="cap">편향 지수, 제 피드 기준</p></div><ul><li>한계 다섯 가지를 함께 공개</li><li>다음은 시청 기록과 비교</li></ul></div>
+      <div class="card"><p class="k">무엇을 쟀나</p><h3>알고리즘이 ‘보여 준 것’을 재요</h3><div class="viz"><div class="strip" data-strip="24:9,26:3,10:2,17:2,22:2,20:1,23:1,28:1"></div><p class="cap">제 피드엔 카테고리 15개 중 <b>8개</b>만</p></div></div>
+      <div class="card"><p class="k">무엇과 비교했나</p><h3>내 캡처를 네 가지 기준과 비교해요</h3><div class="viz"><dl class="cmp"><div class="me"><dt>내 캡처</dt><dd>21개</dd></div><div><dt>한국 인기 영상</dt><dd>50개</dd></div><div><dt>세계 지도</dt><dd>3,716개</dd></div><div><dt>비상용 영상</dt><dd>5,574개</dd></div><div><dt>또래 설문</dt><dd>1,000명</dd></div></dl></div></div>
+      <div class="card"><p class="k">어떻게 그렸나</p><h3>한 색, 한 기준,<br>0부터</h3><div class="viz"><div class="strip" data-strip="all"></div><p class="cap">카테고리 15개, 모든 그림에서 같은 색</p></div></div>
+      <div class="card me"><p class="k accent">무엇이 달라졌나</p><h3>처음 보는 카테고리 하나로 내려가요</h3><div class="viz"><p class="drop"><span class="from">35</span><span class="arrow">›</span><span class="to">30</span></p><p class="cap">편향 지수, 제 피드 기준</p></div></div>
     </div>
   </div>
   <aside class="notes">발표자: ____
@@ -653,20 +639,18 @@
     <div class="why3" data-in>
       <div class="card"><p class="k">영화 추천 사이트, 1,405명의 21개월</p>
         <p class="lg"><span class="nolab">막대 = 본 영화들이 얼마나 다양한지의 변화</span></p><p class="lg"><span class="u">세로: 영화 사이 평균 거리, 처음 10편 대비 마지막 10편</span></p>
-        <svg viewBox="0 0 560 306" class="chart" role="img" aria-label="21개월 동안 본 영화들의 평균 거리 변화: 추천을 따른 사람 286명 -0.37, 따르지 않은 사람 430명 -0.73"><line x1="70" x2="540" y1="40" y2="40" class="g z"/><text x="58" y="46" class="ax" text-anchor="end">0</text><line x1="70" x2="540" y1="96" y2="96" class="g"/><text x="58" y="102" class="ax" text-anchor="end">−0.2</text><line x1="70" x2="540" y1="152" y2="152" class="g"/><text x="58" y="158" class="ax" text-anchor="end">−0.4</text><line x1="70" x2="540" y1="208" y2="208" class="g"/><text x="58" y="214" class="ax" text-anchor="end">−0.6</text><line x1="70" x2="540" y1="264" y2="264" class="g"/><text x="58" y="270" class="ax" text-anchor="end">−0.8</text><rect x="140" y="40" width="120" height="103.6" rx="4" class="m"/><text x="200" y="129.6" class="v" text-anchor="middle">−0.37</text><text x="200" y="292" class="ax" text-anchor="middle">추천을 따른 사람 286명</text><rect x="350" y="40" width="120" height="204.4" rx="4" class="m"/><text x="410" y="230.4" class="v" text-anchor="middle">−0.73</text><text x="410" y="292" class="ax" text-anchor="middle">따르지 않은 사람 430명</text></svg>
+        <svg viewBox="0 0 560 322" class="chart" role="img" aria-label="21개월 동안 본 영화들의 평균 거리 변화: 추천을 따른 사람 286명 -0.37, 따르지 않은 사람 430명 -0.73"><line x1="70" x2="540" y1="40" y2="40" class="g z"/><text x="58" y="46" class="ax" text-anchor="end">0</text><line x1="70" x2="540" y1="96" y2="96" class="g"/><text x="58" y="102" class="ax" text-anchor="end">−0.2</text><line x1="70" x2="540" y1="152" y2="152" class="g"/><text x="58" y="158" class="ax" text-anchor="end">−0.4</text><line x1="70" x2="540" y1="208" y2="208" class="g"/><text x="58" y="214" class="ax" text-anchor="end">−0.6</text><line x1="70" x2="540" y1="264" y2="264" class="g"/><text x="58" y="270" class="ax" text-anchor="end">−0.8</text><rect x="140" y="40" width="120" height="103.6" rx="4" class="m"/><text x="200" y="129.6" class="v" text-anchor="middle">−0.37</text><text x="200" y="292" class="ax xl" text-anchor="middle">추천을 따른 사람<tspan x="200" dy="22">286명</tspan></text><rect x="350" y="40" width="120" height="204.4" rx="4" class="m"/><text x="410" y="230.4" class="v" text-anchor="middle">−0.73</text><text x="410" y="292" class="ax xl" text-anchor="middle">따르지 않은 사람<tspan x="410" dy="22">430명</tspan></text></svg>
         <h3>추천을 안 따라도, 보던 영화만 보게 됐어요</h3><p class="src">Nguyen 외, WWW 2014, 표 3 · 영화 간 거리 표준편차 4.45에 비하면 작은 변화</p></div>
       <div class="card"><p class="k">페이스북 1,010만 명, 다른 관점 뉴스는 어디서 줄까</p>
-        <p class="lg"><span><i class="ln l"></i>진보</span><span><i class="ln c"></i>보수</span></p><p class="lg"><span class="u">세로: 다른 관점 뉴스 비율</span></p>
-        <svg viewBox="0 0 560 306" class="chart" role="img" aria-label="다른 관점 뉴스 비율. 진보 45, 24, 22, 20퍼센트. 보수 40, 35, 33, 29퍼센트"><line x1="60" x2="530" y1="272" y2="272" class="g z"/><text x="48" y="278" class="ax" text-anchor="end">0%</text><line x1="60" x2="530" y1="226" y2="226" class="g"/><text x="48" y="232" class="ax" text-anchor="end">10%</text><line x1="60" x2="530" y1="180" y2="180" class="g"/><text x="48" y="186" class="ax" text-anchor="end">20%</text><line x1="60" x2="530" y1="134" y2="134" class="g"/><text x="48" y="140" class="ax" text-anchor="end">30%</text><line x1="60" x2="530" y1="88" y2="88" class="g"/><text x="48" y="94" class="ax" text-anchor="end">40%</text><line x1="60" x2="530" y1="42" y2="42" class="g"/><text x="48" y="48" class="ax" text-anchor="end">50%</text><line x1="80" x2="80" y1="30" y2="272" class="g"/><line x1="220" x2="220" y1="30" y2="272" class="g"/><line x1="360" x2="360" y1="30" y2="272" class="g"/><line x1="500" x2="500" y1="30" y2="272" class="g"/><text x="150" y="20" class="st" text-anchor="middle">친구</text><text x="290" y="20" class="st" text-anchor="middle">알고리즘</text><text x="430" y="20" class="st" text-anchor="middle">내 선택</text><polyline points="80,88 220,111 360,120.2 500,138.6" class="c"/><circle cx="80" cy="88" r="6" class="c"/><circle cx="220" cy="111" r="6" class="c"/><circle cx="360" cy="120.2" r="6" class="c"/><circle cx="500" cy="138.6" r="6" class="c"/><polyline points="80,65 220,161.6 360,170.8 500,180" class="l"/><circle cx="80" cy="65" r="6" class="l"/><circle cx="220" cy="161.6" r="6" class="l"/><circle cx="360" cy="170.8" r="6" class="l"/><circle cx="500" cy="180" r="6" class="l"/><text x="80" y="51" class="v" text-anchor="middle">45</text><text x="80" y="118" class="v" text-anchor="middle">40</text><text x="514" y="144.6" class="v">29</text><text x="514" y="186" class="v">20</text><text x="80" y="296" class="ax" text-anchor="middle">무작위</text><text x="220" y="296" class="ax" text-anchor="middle">친구가 공유</text><text x="360" y="296" class="ax" text-anchor="middle">피드에 뜸</text><text x="500" y="296" class="ax" text-anchor="middle">내가 클릭</text></svg>
+        <p class="lg"><span><i class="ln l"></i>한쪽 성향 사용자</span><span><i class="ln c"></i>반대쪽 성향 사용자</span></p><p class="lg"><span class="u">세로: 다른 관점 뉴스 비율</span></p>
+        <svg viewBox="0 0 560 322" class="chart" role="img" aria-label="다른 관점 뉴스 비율. 한쪽 성향 45, 24, 22, 20퍼센트. 반대쪽 성향 40, 35, 33, 29퍼센트"><line x1="60" x2="530" y1="272" y2="272" class="g z"/><text x="48" y="278" class="ax" text-anchor="end">0%</text><line x1="60" x2="530" y1="226" y2="226" class="g"/><text x="48" y="232" class="ax" text-anchor="end">10%</text><line x1="60" x2="530" y1="180" y2="180" class="g"/><text x="48" y="186" class="ax" text-anchor="end">20%</text><line x1="60" x2="530" y1="134" y2="134" class="g"/><text x="48" y="140" class="ax" text-anchor="end">30%</text><line x1="60" x2="530" y1="88" y2="88" class="g"/><text x="48" y="94" class="ax" text-anchor="end">40%</text><line x1="60" x2="530" y1="42" y2="42" class="g"/><text x="48" y="48" class="ax" text-anchor="end">50%</text><line x1="80" x2="80" y1="30" y2="272" class="g"/><line x1="220" x2="220" y1="30" y2="272" class="g"/><line x1="360" x2="360" y1="30" y2="272" class="g"/><line x1="500" x2="500" y1="30" y2="272" class="g"/><text x="150" y="20" class="st" text-anchor="middle">친구</text><text x="290" y="20" class="st" text-anchor="middle">알고리즘</text><text x="430" y="20" class="st" text-anchor="middle">내 선택</text><polyline points="80,88 220,111 360,120.2 500,138.6" class="c"/><circle cx="80" cy="88" r="6" class="c"/><circle cx="220" cy="111" r="6" class="c"/><circle cx="360" cy="120.2" r="6" class="c"/><circle cx="500" cy="138.6" r="6" class="c"/><polyline points="80,65 220,161.6 360,170.8 500,180" class="l"/><circle cx="80" cy="65" r="6" class="l"/><circle cx="220" cy="161.6" r="6" class="l"/><circle cx="360" cy="170.8" r="6" class="l"/><circle cx="500" cy="180" r="6" class="l"/><text x="80" y="51" class="v" text-anchor="middle">45</text><text x="80" y="118" class="v" text-anchor="middle">40</text><text x="514" y="144.6" class="v">29</text><text x="514" y="186" class="v">20</text><text x="80" y="296" class="ax" text-anchor="middle">무작위</text><text x="220" y="296" class="ax" text-anchor="middle">친구가 공유</text><text x="360" y="296" class="ax" text-anchor="middle">피드에 뜸</text><text x="500" y="296" class="ax" text-anchor="middle">내가 클릭</text></svg>
         <h3>다른 관점을 가장 많이 가린 건 알고리즘보다 친구 목록이었어요</h3><p class="src">Bakshy 외, Science 2015, 그림 3B · 숫자는 논문 본문과 페이스북 연구 블로그</p></div>
       <div class="card"><p class="k">스포티파이, 골고루 듣게 된 사람은 어디서 들었나</p>
         <p class="lg"><span><i class="o"></i>내가 고른 곳</span><span><i class="p"></i>추천이 고른 곳</span></p><p class="lg"><span class="u">세로: 한쪽만 듣게 된 사람과 비교 (0 = 차이 없음)</span></p>
-        <svg viewBox="0 0 580 306" class="chart" role="img" aria-label="골고루 듣게 된 사람이 한쪽만 듣게 된 사람보다 더 많이(+) 덜(−) 들은 곳, 로그 오즈비 근삿값: 가수·앨범 -0.03, 내 보관함 +0.17, 내 목록 +0.11, 라디오 -0.28, 에디터 추천 -0.23, 차트 -0.28"><line x1="62" x2="570" y1="38" y2="38" class="g"/><text x="50" y="44" class="ax" text-anchor="end">+0.2</text><line x1="62" x2="570" y1="82" y2="82" class="g"/><text x="50" y="88" class="ax" text-anchor="end">+0.1</text><line x1="62" x2="570" y1="126" y2="126" class="g z"/><text x="50" y="132" class="ax" text-anchor="end">0</text><line x1="62" x2="570" y1="170" y2="170" class="g"/><text x="50" y="176" class="ax" text-anchor="end">-0.1</text><line x1="62" x2="570" y1="214" y2="214" class="g"/><text x="50" y="220" class="ax" text-anchor="end">-0.2</text><line x1="62" x2="570" y1="258" y2="258" class="g"/><text x="50" y="264" class="ax" text-anchor="end">-0.3</text><rect x="74" y="126" width="52" height="13.2" rx="4" class="o"/><rect x="154" y="51.2" width="52" height="74.8" rx="4" class="o"/><rect x="234" y="77.6" width="52" height="48.4" rx="4" class="o"/><rect x="344" y="126" width="52" height="123.2" rx="4" class="p"/><rect x="424" y="126" width="52" height="101.2" rx="4" class="p"/><rect x="504" y="126" width="52" height="123.2" rx="4" class="p"/><text x="100" y="296" class="ax" text-anchor="middle">가수·앨범</text><text x="180" y="296" class="ax" text-anchor="middle">내 보관함</text><text x="260" y="296" class="ax" text-anchor="middle">내 목록</text><text x="370" y="296" class="ax" text-anchor="middle">라디오</text><text x="450" y="296" class="ax" text-anchor="middle">에디터 추천</text><text x="530" y="296" class="ax" text-anchor="middle">차트</text></svg>
+        <svg viewBox="0 0 580 322" class="chart" role="img" aria-label="골고루 듣게 된 사람이 한쪽만 듣게 된 사람보다 더 많이(+) 덜(−) 들은 곳, 로그 오즈비 근삿값: 가수·앨범 -0.03, 내 보관함 +0.17, 내 목록 +0.11, 라디오 -0.28, 에디터 추천 -0.23, 차트 -0.28"><line x1="62" x2="570" y1="38" y2="38" class="g"/><text x="50" y="44" class="ax" text-anchor="end">+0.2</text><line x1="62" x2="570" y1="82" y2="82" class="g"/><text x="50" y="88" class="ax" text-anchor="end">+0.1</text><line x1="62" x2="570" y1="126" y2="126" class="g z"/><text x="50" y="132" class="ax" text-anchor="end">0</text><line x1="62" x2="570" y1="170" y2="170" class="g"/><text x="50" y="176" class="ax" text-anchor="end">-0.1</text><line x1="62" x2="570" y1="214" y2="214" class="g"/><text x="50" y="220" class="ax" text-anchor="end">-0.2</text><line x1="62" x2="570" y1="258" y2="258" class="g"/><text x="50" y="264" class="ax" text-anchor="end">-0.3</text><rect x="74" y="126" width="52" height="13.2" rx="4" class="o"/><rect x="154" y="51.2" width="52" height="74.8" rx="4" class="o"/><rect x="234" y="77.6" width="52" height="48.4" rx="4" class="o"/><rect x="344" y="126" width="52" height="123.2" rx="4" class="p"/><rect x="424" y="126" width="52" height="101.2" rx="4" class="p"/><rect x="504" y="126" width="52" height="123.2" rx="4" class="p"/><text x="100" y="296" class="ax xl" text-anchor="middle">가수·<tspan x="100" dy="22">앨범</tspan></text><text x="180" y="296" class="ax xl" text-anchor="middle">내<tspan x="180" dy="22">보관함</tspan></text><text x="260" y="296" class="ax xl" text-anchor="middle">내<tspan x="260" dy="22">목록</tspan></text><text x="370" y="296" class="ax" text-anchor="middle">라디오</text><text x="450" y="296" class="ax xl" text-anchor="middle">에디터<tspan x="450" dy="22">추천</tspan></text><text x="530" y="296" class="ax" text-anchor="middle">차트</text></svg>
         <h3>골고루 듣는 사람일수록, 추천보다 직접 찾아 들었어요</h3><p class="src">Anderson 외, WWW 2020, 그림 9 (로그 오즈비) · 그림에서 읽은 근삿값</p></div>
     </div>
-    </div>
   </div>
-  <p class="foot">다르게 본다고 잃는 건 없어요</p>
   <aside class="notes">발표자: ____  (평가: 결과 해석과 결론 — 결론의 근거)
 "앞에서 추천은 내 취향 쪽으로 기운다고 말씀드렸죠. 그럼 좁아지는 건 알고리즘 혼자 하는 일일까요? 세 연구의 실제 그래프를 다시 그려 왔습니다."
 "첫째, 영화 추천 사이트 사용자 1,405명을 21개월 동안 본 연구입니다. 추천을 따른 사람도, 따르지 않은 사람도 보는 영화의 폭이 조금씩 좁아졌습니다. 오히려 추천을 따르지 않은 사람이 두 배쯤 더 좁아졌습니다. 가만히 두면 좁아진다는 뜻입니다."
@@ -688,9 +672,9 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
   <header><p class="eyebrow">그래서 ebuTuoY는</p><h1>고를 거리를 문 앞에 놓아 둘게요</h1><p class="lede">열어 볼지는 내가 골라요. 반대 피드 12칸 중 <b class="accent">4칸이 거의 안 나온 카테고리</b>예요</p></header>
   <div class="body fill">
     <div class="cage" data-in>
-      <div class="card in"><p class="k">지금 내 피드 · 21개</p><ul><li><span class="nm" data-cat="24"></span><b>9</b></li><li><span class="nm" data-cat="26"></span><b>3</b></li><li><span class="nm" data-cat="10"></span><b>2</b></li><li><span class="nm" data-cat="17"></span><b>2</b></li><li><span class="nm" data-cat="22"></span><b>2</b></li><li><span class="nm" data-cat="20"></span><b>1</b></li><li><span class="nm" data-cat="23"></span><b>1</b></li><li><span class="nm" data-cat="28"></span><b>1</b></li></ul><p class="s">카테고리 8개, 숫자는 영상 수</p></div>
-      <div class="door" aria-hidden="true"><span>문</span></div>
-      <div class="card outc"><p class="k accent">한 번도 안 뜬 카테고리 · 0개</p><ul><li><span class="nm" data-cat="1"></span><b>0</b></li><li><span class="nm" data-cat="2"></span><b>0</b></li><li><span class="nm" data-cat="15"></span><b>0</b></li><li><span class="nm" data-cat="19"></span><b>0</b></li><li><span class="nm" data-cat="25"></span><b>0</b></li><li><span class="nm" data-cat="27"></span><b>0</b></li><li><span class="nm" data-cat="29"></span><b>0</b></li></ul><p class="s">ebuTuoY가 이 카테고리 영상을 골라 와요</p></div>
+      <div class="card in"><p class="k">지금 내 피드 · 카테고리 8개</p><ul><li><span class="nm" data-cat="24"></span><b>9</b></li><li><span class="nm" data-cat="26"></span><b>3</b></li><li><span class="nm" data-cat="10"></span><b>2</b></li><li><span class="nm" data-cat="17"></span><b>2</b></li><li><span class="nm" data-cat="22"></span><b>2</b></li><li><span class="nm" data-cat="20"></span><b>1</b></li><li><span class="nm" data-cat="23"></span><b>1</b></li><li><span class="nm" data-cat="28"></span><b>1</b></li></ul><p class="s">숫자는 영상 수, 모두 21개</p></div>
+      
+      <div class="card outc"><p class="k accent">한 번도 안 뜬 카테고리 · 7개</p><ul><li><span class="nm" data-cat="1"></span></li><li><span class="nm" data-cat="2"></span></li><li><span class="nm" data-cat="15"></span></li><li><span class="nm" data-cat="19"></span></li><li><span class="nm" data-cat="25"></span></li><li><span class="nm" data-cat="27"></span></li><li><span class="nm" data-cat="29"></span></li></ul><p class="s">ebuTuoY가 이 카테고리 영상을 골라 와요</p></div>
     </div>
   </div>
   <p class="foot">다르게 본다고 잃는 건 없어요</p>
@@ -720,10 +704,10 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
   <header><p class="eyebrow">부록 A</p><h1>한도가 끝나면 무엇이 달라지나요?</h1></header>
   <div class="body">
     <div class="qa">
-      <div class="card"><p class="k">유튜브 한도</p><h3>하루 10,000단위, 검색 한 번 100</h3><p class="s">분석 한 번에 검색 13~15번. 인기 목록과 영상 정보는 1단위라 거의 안 써요</p></div>
+      <div class="card"><p class="k">유튜브 한도</p><h3>하루 10,000단위, 검색 한 번 100</h3><p class="s">검색으로만 채우면 분석 한 번에 13~15번. 인기 목록과 영상 정보는 1단위라 거의 안 써요</p></div>
       <div class="card me"><p class="k accent">한도 이후</p><h3>비상용 영상에서 대신 찾아 줘요</h3><p class="s">검색어 단어가 맞는 영상을 찾아 유튜브 대답과 같은 모양으로 돌려줘요. 유튜브 API를 쓰는 분석이 모두 그대로 돼요</p></div>
       <div class="card"><p class="k">달라지는 점</p><h3>‘지금 인기’가 아니라 최근 수집분</h3><p class="s">12월 18일에 모아 둔 영상이에요. 검색어와 맞는 영상이 없으면 같은 카테고리 영상으로 채워요</p></div>
-      <div class="card"><p class="k">Gemini</p><h3>분석 한 번에 2번</h3><p class="s">무료 한도 안. 실패하면 모델 4개를 차례로, 500·503은 다시 시도</p></div>
+      <div class="card"><p class="k">Gemini</p><h3>분석 한 번에 3번</h3><p class="s">캡처 읽기, 반대 검색어 만들기, 비슷한 영상 거르기. 실패하면 모델 4개를 차례로 다시 시도해요</p></div>
     </div>
   </div>
   <aside class="notes">질문: "API 한도는 어떻게 했나요?" / "시연 중에 한도가 끝나면?"
@@ -736,7 +720,7 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
     <div class="card"><p class="formula">편향 지수 = 100 − 100 × H(p) ÷ ln 15</p><p class="s" style="font-size:28px">H(p) = −Σ pᵢ ln pᵢ, pᵢ = 카테고리 i의 비중 (15개 카테고리). 직접 본 반대 영상 1개는 피드 영상 3개만큼 반영</p></div>
     <div class="qa" style="margin-top:24px">
       <div class="card"><p class="k">왜 3배인가요? 제 피드(21개, 지수 35)에 반대 영상 1개를 넣어 보면</p><div class="wrow"><span><b>1배</b>32</span><span class="on"><b>2배</b>30</span><span class="on pick"><b>3배</b>30</span><span class="on"><b>4배</b>30</span><span class="on"><b>5배</b>30</span><span><b>10배</b>33</span></div><p class="s">1배면 변화가 잘 안 보이고, 10배면 그 카테고리로 다시 쏠려요. 2~5배는 결과가 같아서 그 가운데인 3배로 정했어요</p></div>
-      <div class="card"><p class="k">주의할 점</p><h3>영상이 적으면 높게 나와요</h3><p class="s">12칸이 다 달라도 15개 중 12개라 0이 아니라 8. 같은 카테고리 안의 관점 차이는 못 잼</p></div>
+      <div class="card"><p class="k">주의할 점</p><h3>영상이 적으면 높게 나와요</h3><p class="s">12칸이 다 달라도 15개 중 12개라 0이 아니라 8. 같은 카테고리 안의 관점 차이는 못 재요</p></div>
     </div>
   </div>
   <aside class="notes">질문: "편향 지수 공식은?" / "왜 엔트로피인가요?"
@@ -750,19 +734,19 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
   <header><p class="eyebrow">부록 C</p><h1>지도에 게임이 왜 이렇게 많나요?</h1></header>
   <div class="body g66">
     <div class="stack">
-      <div class="card"><p class="k">10개국 인기 영상 3,868개 중</p><p class="big" style="font-size:104px;margin-top:0">38<small>%</small></p><p class="s">게임 1,468개. 그다음 뉴스/정치 520, 음악 444, 일상/브이로그 383, 엔터테인먼트 374</p></div>
-      <div class="card"><p class="k">‘닮은 영상’의 기준</p><h3>무작위면 15%, 제 피드는 7.8%</h3><p class="s">피드 영상마다 반지름이 지도 폭의 약 6%인 원을 그려 그 안의 영상을 세요. 무작위 21개와 비교해 읽어요</p></div>
+      <div class="card"><p class="k">10개국 인기 영상 3,716개 중</p><p class="big" style="font-size:104px;margin-top:0">41<small>%</small></p><p class="s">게임 1,508개. 그다음 음악 487, 일상/브이로그 392, 뉴스/정치 390, 엔터테인먼트 334</p></div>
+      <div class="card"><p class="k">‘닮은 영상’의 기준</p><h3>무작위면 16%, 제 피드는 9.4%</h3><p class="s">피드 영상마다 반지름이 지도 폭의 약 6%인 원을 그려 그 안의 영상을 세요. 무작위 21개와 비교해 읽어요</p></div>
     </div>
     <div class="stack">
-      <div class="card"><p class="k">이유</p><h3>그날 인기 차트가 그랬어요</h3><p class="s">2026-12-10 하루치 스냅숏. 여러 나라 인기 차트에 게임 영상이 많았음</p></div>
-      <div class="card"><p class="k">영향과 대응</p><h3>‘닮은 영상 %’는 지도 기준</h3><p class="s">게임을 보는 사람은 닮은 영상이 많게 나올 수 있어요. 다른 날 다시 모아도 같은 방식으로 만들 수 있어요</p></div>
+      <div class="card"><p class="k">이유</p><h3>그날 인기 차트가 그랬어요</h3><p class="s">2026-12-22 하루치 스냅숏. 여러 나라 인기 차트에 게임 영상이 많았어요</p></div>
+      <div class="card"><p class="k">영향과 대응</p><h3>‘닮은 영상 %’는 지도 기준</h3><p class="s">게임을 보는 사람은 닮은 영상이 많게 나올 수 있어요. 12월 10일에 만들었을 때도 38%로 비슷했어요. 매주 일요일 새로 만들어요</p></div>
     </div>
   </div>
   <aside class="notes">질문: "콘텐츠 지도가 대표성이 있나요?"
-근거: data/atlas.json made=2026-12-10, regions 10개, cat 분포. 한 번 수집한 스냅숏이라는 점을 인정하고, 재생성 방법을 말한다.
-질문: "닮은 영상 7.8%는 기준을 어떻게 잡았나요?"
-"내 피드 영상마다 지도 위에 반지름 7짜리 원(버블)을 그리고, 그 안에 든 영상을 셉니다. 지도 폭이 약 110이라 반지름 7은 폭의 6%쯤입니다. 이 값은 팀이 정한 것이고, 반지름을 키우면 숫자도 커집니다. 그래서 절댓값보다 비교로 읽습니다. 지도에서 무작위로 21개를 골라 같은 원을 그리면 약 15%(12~17%)를 덮는데, 제 피드는 7.8%라 그 절반입니다. 제 피드가 지도 한쪽에 몰려 있다는 뜻입니다."
-[계산 12/21] atlas.json 좌표로 모의실험: 반지름 5 → 무작위 21개가 8.0%, 반지름 7 → 14.6%(10~90%: 12.2~16.7), 반지름 10 → 27.4%. 버블 1개는 중앙값 0.6%. 근거 코드 js/atlas.js BR=7. 내 피드 영상의 위치는 제목이 가장 비슷한 지도 영상 근처에 놓은 근사치(사이트 설명문에도 있음).</aside>
+근거: data/atlas.json made=2026-12-22, regions 10개, cat 분포. 한 번 수집한 스냅숏이라는 점을 인정하고, 재생성 방법을 말한다.
+질문: "닮은 영상 9.4%는 기준을 어떻게 잡았나요?"
+"내 피드 영상마다 지도 위에 반지름 7짜리 원(버블)을 그리고, 그 안에 든 영상을 셉니다. 지도 폭이 약 116이라 반지름 7은 폭의 6%쯤입니다. 이 값은 팀이 정한 것이고, 반지름을 키우면 숫자도 커집니다. 그래서 절댓값보다 비교로 읽습니다. 지도에서 무작위로 21개를 골라 같은 원을 그리면 약 16%(14~19%)를 덮는데, 제 피드는 9.4%라 그보다 훨씬 적습니다. 제 피드가 지도 한쪽에 몰려 있다는 뜻입니다."
+[계산 12/22] atlas.json 좌표로 모의실험: 반지름 5 → 무작위 21개가 9.0%, 반지름 7 → 16.2%(10~90%: 13.6~18.8), 반지름 10 → 29.9%. 버블 1개는 중앙값 0.7%. 이날 지도에는 동물, 사회/비영리 영상이 없음. 옛 지도(12/10)는 3,868개, 301개, 7.8%, 게임 38%. 근거 코드 js/atlas.js BR=7. 내 피드 영상의 위치는 제목이 가장 비슷한 지도 영상 근처에 놓은 근사치(사이트 설명문에도 있음).</aside>
 </section>
 
 <section class="slide" id="qa-privacy" data-theme="dark" data-title="부록 D 개인정보와 익명 공유" data-sec="0" data-stage="부록">
@@ -770,7 +754,7 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
   <div class="body">
     <div class="qa">
       <div class="card"><p class="k">캡처</p><h3>Gemini에 읽기용으로만</h3><p class="s">우리 서버를 거쳐 Gemini로. 사이트에 저장하지 않아요</p></div>
-      <div class="card"><p class="k">분석 결과</p><h3>내 브라우저에만 저장</h3><p class="s">새로고침해도 AI와 유튜브를 다시 부르지 않아요</p></div>
+      <div class="card"><p class="k">분석 결과</p><h3>내 브라우저에 저장</h3><p class="s">새로고침해도 AI와 유튜브를 다시 부르지 않아요</p></div>
       <div class="card me"><p class="k accent">익명 공유</p><h3>분석 전에 물어보고, ‘네’일 때만</h3><p class="s">카테고리 비중, 나이대·성별·MBTI, 다시 그리기용 보고서(피드 영상 제목·채널 이름 포함). 이름·연락처·캡처 원본은 안 올려요</p></div>
       <div class="card"><p class="k">저장 위치</p><h3>구글 Firebase, 익명 로그인</h3><p class="s">브라우저가 서버를 거치지 않고 바로 저장. 규칙으로 정해 둔 항목만 받고, 한 번 올린 기록은 덮어쓸 수 없어요. 카드 목록은 공유한 그 브라우저만 고쳐요</p></div>
     </div>
@@ -784,8 +768,8 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
   <header><p class="eyebrow">부록 E</p><h1>같은 결과를 다시 만들 수 있나요?</h1><p class="lede">데이터를 만드는 과정을 <b class="accent">모두 코드로</b> 남겼어요</p></header>
   <div class="body">
     <div class="qa">
-      <div class="card"><p class="k">콘텐츠 지도</p><h3>tools/build_atlas.py</h3><p class="s">10개국 인기 영상(2026-12-10) → bge-m3 임베딩 → UMAP 3D(난수 7 고정) → HDBSCAN, 이름은 c-TF-IDF. 결과 data/atlas.json</p></div>
-      <div class="card"><p class="k">비상용 영상</p><h3>tools/make_pool.py</h3><p class="s">수집 원본 116,006개 → 조건 통과 26,918개 → 5,574개(2026-12-18). 결과 data/pool.json</p></div>
+      <div class="card"><p class="k">콘텐츠 지도</p><h3>tools/build_atlas.py</h3><p class="s">10개국 인기 영상(2026-12-22) → bge-m3 임베딩 → UMAP 3D(난수 7 고정) → HDBSCAN, 이름은 c-TF-IDF. 결과 data/atlas.json</p></div>
+      <div class="card"><p class="k">비상용 영상</p><h3>tools/make_pool.py</h3><p class="s">수집 원본 116,006개 → 조건 통과 26,918개 → 5,574개 (12월 18일). 결과 data/pool.json</p></div>
       <div class="card"><p class="k">원본 수집</p><h3>outside-the-feed</h3><p class="s">YouTube RSS와 Data API로 GitHub Actions가 매일 수집</p></div>
       <div class="card"><p class="k">사이트 실행</p><h3>README의 실행 방법</h3><p class="s">정적 사이트 + 서버(api/index.py, 키는 환경변수). 생성 날짜와 방법은 각 JSON 파일 안에도 기록</p></div>
     </div>
@@ -794,9 +778,24 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
 코드 저장소(github.com/movvvv100/BAF_14)의 tools 폴더. 지도는 원본 영상 목록만 있으면 같은 지도가 나온다(난수 고정). 비상용 영상은 원본이 매일 바뀌어서 날짜를 함께 밝힌다.</aside>
 </section>
 
+<section class="slide" id="qa-collab" data-theme="dark" data-title="부록 F 협업과 배포" data-sec="0" data-stage="부록">
+  <header><p class="eyebrow">부록 F</p><h1>어떻게 나눠서 만들었나요?</h1><p class="lede">고친 내용은 <b class="accent">네 단계</b>를 거쳐 사이트에 올라가요</p></header>
+  <div class="body">
+    <div class="qa">
+      <div class="card"><p class="k">1. 나누기</p><h3>기능마다 브랜치를 따로</h3><p class="s">반대 피드, 도입부, 카드팩, 모바일 화면처럼 기능별로 나눠서 서로의 코드를 건드리지 않게 했어요</p></div>
+      <div class="card"><p class="k">2. 올리기</p><h3>바뀐 내용을 적어 PR로</h3><p class="s">12월 3일부터 22일까지 40개를 올려 38개를 합치고 2개는 닫았어요</p></div>
+      <div class="card"><p class="k">3. 확인하기</p><h3>합치기 전에 먼저 열어 보기</h3><p class="s">다른 PR과 겹치는 곳이 없는지, 화면이 제대로 나오는지 확인해요</p></div>
+      <div class="card"><p class="k">4. 배포하기</p><h3>합치면 자동으로 사이트에</h3><p class="s">Vercel이 바로 다시 올려요. 매일 아침 영상 수집도 GitHub Actions가 같은 길로 올려요</p></div>
+    </div>
+  </div>
+  <aside class="notes">질문: "팀에서 어떻게 협업했나요?" / "배포는 어떻게 하나요?"
+12월 22일 기준 PR 40개(합침 38, 닫음 2). 저장소 github.com/movvvv100/BAF_14, main에 합쳐지면 Vercel이 baf14.vercel.app을 다시 배포.
+아침 수집: .github/workflows/daily.yml, 매일 06:07 → tools/collect_daily.py → data/pool 커밋 → 자동 배포.</aside>
+</section>
+
 </div>
 <div id="rail"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="deck.js?v=1222w"></script>
+<script src="deck.js?v=1222zk"></script>
 </body>
 </html>
