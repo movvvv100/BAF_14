@@ -2,7 +2,7 @@
 :root{
   color-scheme:dark;
   --bg:#0f0f0f; --surface:#181818; --surface-2:#272727; --hover:#3f3f3f; --line:#303030;
-  --text:#f1f1f1; --text-2:#aaaaaa; --text-3:#717171; --search-btn:#222222; --search-in:#121212;
+  --text:#f1f1f1; --text-2:#aaaaaa; --text-3:#8c8c8c; --search-btn:#222222; --search-in:#121212;
   --accent:#2fb344;
   --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70;
   --seq-0:#1f2630; --seq-1:#1d3f66; --seq-2:#24599a; --seq-3:#3987e5; --seq-4:#8dbcf5; --seq-ink-4:#0f0f0f;
@@ -12,8 +12,8 @@
 :root[data-theme="light"]{
   color-scheme:light;
   --bg:#ffffff; --surface:#f9f9f9; --surface-2:#f2f2f2; --hover:#e5e5e5; --line:#e5e5e5;
-  --text:#0f0f0f; --text-2:#606060; --text-3:#909090; --search-btn:#f8f8f8; --search-in:#ffffff;
-  --accent:#1f9a3a;
+  --text:#0f0f0f; --text-2:#606060; --text-3:#6e6e6e; --search-btn:#f8f8f8; --search-in:#ffffff;
+  --accent:#17802f;
   --series-1:#2a78d6; --series-2:#eb6834; --series-3:#1baf7a;
   --seq-0:#f3f6fa; --seq-1:#d6e6fa; --seq-2:#a9cbf2; --seq-3:#5f9de6; --seq-4:#2a78d6; --seq-ink-4:#ffffff;
   --bubble-fill:rgba(31,154,58,.06);
@@ -48,7 +48,7 @@ header{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:cen
 header svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .create{display:flex;align-items:center;gap:6px;height:36px;padding:0 16px 0 10px;border-radius:18px;background:var(--surface-2);font-weight:500;white-space:nowrap}
 .create:hover{background:var(--hover)}
-.avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-left:8px;flex:none}
+.avatar{width:32px;height:32px;border-radius:50%;background:#17802f;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-left:8px;flex:none}
 @media(max-width:860px){.hl,.hr{width:auto}.create span,.icon-btn.bell{display:none}}
 @media(max-width:640px){.hc{display:none}}
 
@@ -172,7 +172,7 @@ body.collapsed main{margin:0 auto}
 .blind{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 @media(max-width:540px){.blind{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .cell{border-radius:8px;padding:10px 10px 12px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid transparent}
-.cell .n{font-size:13px;font-weight:500;word-break:keep-all}
+.cell .n{font-size:13px;font-weight:500;letter-spacing:-.04em;margin-right:-6px;word-break:keep-all;overflow-wrap:anywhere}
 .cell .p{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 .cell.zero{background:transparent;border:1px dashed var(--text-3)}
 .cell.zero .p{font-size:12px;font-weight:500;color:var(--text-2)}
@@ -450,7 +450,7 @@ main{position:relative;z-index:1}
 .specbar i{min-width:3px;transition:flex .8s cubic-bezier(.2,.7,.2,1)}
 .speclegend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12.5px;color:var(--text-2)}
 .speclegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.speclegend .off{opacity:.4}
+.speclegend .off{opacity:.88}
 .bridge{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:8px 2px 12px}
 .bridge .node{flex:0 0 200px;display:flex;flex-direction:column;gap:6px;opacity:0;animation:nodeIn .6s ease-out forwards;animation-delay:calc(var(--i) * .35s)}
 .bridge .node small{color:var(--text-3);font-size:11.5px}
@@ -484,14 +484,14 @@ html,body{overflow-x:clip}
 /* 밝은 관측 기록지 톤 (6-B): 차가운 흰색 + 남색 글씨 + 보라 강조 (우주 구간과 같은 계열) */
 :root:not([data-theme="light"]) .article{color-scheme:light;
   --bg:#eef1f6; --surface:#ffffff; --surface-2:#e3e8f1; --hover:#d8dfec; --line:rgba(12,19,38,.12);
-  --text:#0c1326; --text-2:#4a5468; --text-3:#8a93a6; --accent:#5a3ff0; --gold:#5a3ff0; --cyan:#0a86a6;
+  --text:#0c1326; --text-2:#4a5468; --text-3:#5f687c; --accent:#5a3ff0; --gold:#5a3ff0; --cyan:#0a86a6;
   --series-1:#2a78d6; --series-2:#c9501c; --series-3:#1b8f66;
   --seq-0:#e3e8f1; --seq-1:#d6e6fa; --seq-2:#a9cbf2; --seq-3:#5f9de6; --seq-4:#2a78d6; --seq-ink-4:#ffffff;
   --bubble-fill:rgba(90,63,240,.06)}
 /* 어두운 탐사 톤 (6-A) — 유니버스·빙산 구간도 이 색 */
 :root[data-theme="light"] .article,.deep-zone,body[data-tab="explore"] .art-cover{color-scheme:dark;
   --bg:#070d1d; --surface:#0c1428; --surface-2:#16223f; --hover:#1f2c4d; --line:rgba(169,155,255,.2);
-  --text:#eef2ff; --text-2:rgba(238,242,255,.68); --text-3:rgba(238,242,255,.44); --accent:#a99bff; --gold:#a99bff; --cyan:#5fd8ff;
+  --text:#eef2ff; --text-2:rgba(238,242,255,.68); --text-3:rgba(238,242,255,.56); --accent:#a99bff; --gold:#a99bff; --cyan:#5fd8ff;
   --series-1:#5b9bf0; --series-2:#e8794a; --series-3:#2fbf8a;
   --seq-0:#1a2440; --seq-1:#1d3f66; --seq-2:#24599a; --seq-3:#3987e5; --seq-4:#8dbcf5; --seq-ink-4:#070d1d;
   --bubble-fill:rgba(169,155,255,.06)}
@@ -971,10 +971,11 @@ body[data-tab] .side>a[data-sec="top"]{display:none}
 
 /* 리캡 강조색: 사이트 로고와 같은 초록 */
 .recap{--rc-me:#3fd068;--rc-hi:#3fd068}
-:root[data-theme="light"] .recap{--rc-me:#1a9a3a;--rc-hi:#1a9a3a}
+:root[data-theme="light"] .recap{--rc-me:#17802f;--rc-hi:#17802f}
 :root:not([data-theme="light"]) .rc-start{color:#06200f}
 .rc-cat{color:var(--cn)}
 :root[data-theme="light"] .rc-cat{color:var(--c)}
+:root[data-theme="light"] #rTiles .rc-cat{color:color-mix(in srgb,var(--c) 74%,#000)}
 .rc-venn+.rc-lg{margin-top:10px;justify-content:center}
 .rc-venn+.rc-lg{margin-bottom:12px}
 .rc-words .rc-nocat{color:var(--rc-2);opacity:.6}
@@ -1003,14 +1004,17 @@ body[data-tab] .side>a[data-sec="top"]{display:none}
    - 제목·큰 숫자는 Wanted Sans, 설명은 Pretendard
    - '나 / 내 피드' 색 = 카드와 같은 초록 (--accent를 이 판 안에서만 초록으로) */
 body[data-tab="recap"] :is(#s-atlas,#s-report,#s-spectrum,#s-others,#s-restore,#s-compare){
-  --rc-bg:#18181d;--rc-ink:#f4f4f7;--rc-2:#a6a9b8;--rc-3:#77798b;--rc-line:rgba(255,255,255,.1);--rc-me:#3fd068;--rc-on-me:#06200f;
+  --rc-bg:#18181d;--rc-ink:#f4f4f7;--rc-2:#a6a9b8;--rc-3:#9092a3;--rc-line:rgba(255,255,255,.1);--rc-me:#3fd068;--rc-on-me:#06200f;
   --rc-display:"Wanted Sans Variable","Wanted Sans","Pretendard Variable",Pretendard,sans-serif;
   --bg:var(--rc-bg);--surface:var(--rc-bg);--surface-2:color-mix(in srgb,var(--rc-ink) 8%,transparent);--hover:color-mix(in srgb,var(--rc-ink) 12%,transparent);
   --line:var(--rc-line);--text:var(--rc-ink);--text-2:var(--rc-2);--text-3:var(--rc-3);--accent:var(--rc-me);
+  /* 판 바탕이 기사 영역과 반대 밝기라, 칸 색도 판에 맞춰 다시 정한다 (안 그러면 연한 칸에 흰 글씨) */
+  --series-1:#5b9bf0;--series-2:#e8794a;--seq-1:#1c3557;--seq-2:#215089;--seq-3:#2b6bc2;--seq-4:#8dbcf5;--seq-ink-4:#0b1526;
   color-scheme:dark;color:var(--rc-ink);background:var(--rc-bg);
   max-width:1040px;margin:40px auto 0;padding:44px 48px 46px;border:1px solid var(--rc-line);border-radius:28px;box-shadow:0 20px 50px rgba(0,0,0,.18);word-break:keep-all}
 :root[data-theme="light"] body[data-tab="recap"] :is(#s-atlas,#s-report,#s-spectrum,#s-others,#s-restore,#s-compare){
-  --rc-bg:#ffffff;--rc-ink:#111118;--rc-2:#5b5f70;--rc-3:#8a8e9c;--rc-line:rgba(12,19,38,.09);--rc-me:#1a9a3a;--rc-on-me:#ffffff;color-scheme:light;
+  --rc-bg:#ffffff;--rc-ink:#111118;--rc-2:#5b5f70;--rc-3:#696d7c;--rc-line:rgba(12,19,38,.09);--rc-me:#17802f;--rc-on-me:#ffffff;color-scheme:light;
+  --series-1:#2a78d6;--series-2:#d9551f;--seq-1:#d6e6fa;--seq-2:#a9cbf2;--seq-3:#5f9de6;--seq-4:#1f66c0;--seq-ink-4:#ffffff;
   box-shadow:0 20px 50px rgba(12,19,38,.08)}
 body[data-tab="recap"] .deep-zone::before{display:none}
 body[data-tab="recap"] .deep-zone>#s-atlas{margin-top:24px}
