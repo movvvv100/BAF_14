@@ -725,7 +725,7 @@ html,body{overflow-x:clip}
   --seq-0:#e3e8f1; --seq-1:#d6e6fa; --seq-2:#a9cbf2; --seq-3:#5f9de6; --seq-4:#2a78d6; --seq-ink-4:#ffffff;
   --bubble-fill:rgba(90,63,240,.06)}
 /* 어두운 탐사 톤 (6-A) — 유니버스·빙산 구간도 이 색 */
-:root[data-theme="light"] .article,.deep-zone{color-scheme:dark;
+:root[data-theme="light"] .article,.deep-zone,body[data-tab="explore"] .art-cover{color-scheme:dark;
   --bg:#070d1d; --surface:#0c1428; --surface-2:#16223f; --hover:#1f2c4d; --line:rgba(169,155,255,.2);
   --text:#eef2ff; --text-2:rgba(238,242,255,.68); --text-3:rgba(238,242,255,.44); --accent:#a99bff; --gold:#a99bff; --cyan:#5fd8ff;
   --series-1:#5b9bf0; --series-2:#e8794a; --series-3:#2fbf8a;
@@ -1914,3 +1914,27 @@ html.ts-lock,html.ts-lock body{overflow:hidden!important}
 :root[data-theme="light"] .yt-snack{background:#0f0f0f;color:#f1f1f1}
 .yt-snack.on{transform:none;opacity:1}
 @media(max-width:640px){.yt-snack{left:12px;right:12px;bottom:calc(68px + env(safe-area-inset-bottom));text-align:center}}
+
+/* 체험 탭: 표지부터 우주까지 한 덩어리 남색 (밝은 표지 → 회색 띠 → 남색으로 끊겨 보이던 문제) */
+body[data-tab="explore"] .art-cover{position:relative;isolation:isolate;color:var(--text)}
+body[data-tab="explore"] .art-cover::before{content:"";position:absolute;top:-400px;bottom:0;left:-100vw;right:-100vw;z-index:-1;background:var(--deepbg)}
+body[data-tab="explore"] .art-cover .rc-cat{color:var(--cn)}
+body[data-tab="explore"] .deep-zone::before{background:var(--deepbg)}
+body[data-tab="explore"] .article::before{background:var(--deepbg)}   /* 체험 탭은 끝까지 남색: 빙산 아래가 회색 → 흰색으로 바뀌던 문제 */
+/* 유니버스 범례: 핵심 두 줄을 굵게, 나머지는 작게 */
+.uni-legend .lg-key{font-weight:700;color:#fff}
+.uni-legend .lg-hd{font-size:11.5px;color:rgba(219,231,255,.55);margin-top:8px;padding-top:6px;border-top:1px solid rgba(127,184,255,.2)}
+.universe .reflab text{fill:rgba(255,210,122,.8)}
+
+/* 사이드 편향 지수: i 단추에 올리거나 누르면 설명 (뜻 · 낮추는 법 · 현재 값) */
+.side-g{position:relative}
+.side-g small{display:flex;align-items:center;gap:6px}
+.sg-i{width:16px;height:16px;border-radius:50%;border:1.3px solid var(--text-3);color:var(--text-3);font:700 10px/1 var(--font);display:inline-grid;place-items:center;padding:0;cursor:help}
+.sg-i:hover,.sg-i:focus-visible{border-color:var(--text);color:var(--text);outline:none}
+.sg-pop{position:absolute;left:0;right:-8px;bottom:calc(100% + 8px);z-index:30;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:12.5px;line-height:1.55;color:var(--text-2);word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .15s,transform .15s,visibility .15s}
+.sg-pop p{margin:0}.sg-pop p+p{margin-top:6px}
+.sg-pop b{font-size:inherit;font-weight:700;color:var(--text)}
+.sg-pop .sg-t{font-size:13px;font-weight:700;color:var(--text)}
+.sg-pop .sg-how{color:var(--text)}
+.side-g .sg-pop .sg-now b{color:var(--accent);font-size:15px;font-weight:800}
+.side-g:has(.sg-i:hover) .sg-pop,.side-g:has(.sg-i:focus-visible) .sg-pop,.side-g.sg-open .sg-pop{opacity:1;visibility:visible;transform:none}
