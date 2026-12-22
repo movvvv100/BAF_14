@@ -429,7 +429,6 @@
 "반대 비중은 평균의 두 배에서 내 비중을 뺀 값입니다. 제 피드는 여행이 21%인데 평범한 시청자는 3%라, 반대 피드에서는 0입니다. 대신 한 번도 안 나온 영화/애니가 15%, 평균보다 훨씬 적게 본 음악이 16%를 받습니다."
 "그리고 엄격하게, 내 피드에 한 번도 없으면 그 분야 인기 영상을, 한 번 나왔으면 중간 인기 영상을 꺼내고, 두 번 이상 나온 카테고리는 사각지대로 치지 않습니다."
 [세부] js/anti.js reflect(). 평균 = js/data.js STEREO.ageGender 10개 그룹(각 그룹 합을 1로 맞춘 뒤 평균). 반대 비중이 0보다 큰 카테고리 중 내 피드 0개 → 1개 순, 비중 큰 순으로 최대 6개. 3개가 안 되면 2개짜리로 채움. 0개 카테고리 영상도 AI 거리 0.6 미만이면 뺌.
-[숫자] 제 피드(19:12,24:8,25:8,26:6,28:6,27:5,17:4,22:3,10:2,2:1,20:1) 기준 나 · 평균 · 반대: 엔터 42.9 · 3.1 · 0.0, 영화/애니 0 · 9.9 · 14.5, 교육 0 · 9.5 · 14.0, 뉴스/정치 0 · 8.3 · 12.1, 게임 4.8 · 9.1 · 9.9 (%). 이 피드의 사각지대 = 영화/애니, 교육, 뉴스/정치, 여행, 자동차, 동물.
 [질문 대비] 설문에 자동차·과학기술·코미디·사회 값이 없어 바닥값 3%. 사용자 본인 나이대가 아니라 10개 그룹 전체 평균.</aside>
 </section>
 
@@ -678,10 +677,10 @@
   <header><p class="eyebrow">정리</p><h1>네 가지 질문에 이렇게 답했어요</h1></header>
   <div class="body fill">
     <div class="sum4" data-in>
-      <div class="card"><p class="k">무엇을 쟀나</p><h3>알고리즘이 ‘보여 준 것’을 재요</h3><div class="viz"><div class="strip" data-strip="19:12,24:8,25:8,26:6,28:6,27:5,17:4,22:3,10:2,2:1,20:1"></div><p class="cap">제 피드엔 카테고리 15개 중 <b>8개</b>만</p></div></div>
+      <div class="card"><p class="k">무엇을 쟀나</p><h3>알고리즘이 ‘보여 준 것’을 재요</h3><div class="viz"><div class="strip" data-strip="19:12,24:8,25:8,26:6,28:6,27:5,17:4,22:3,10:2,2:1,20:1"></div><p class="cap">제 피드엔 카테고리 15개 중 <b>11개</b>만</p></div></div>
       <div class="card"><p class="k">무엇과 비교했나</p><h3>내 캡처를 네 가지 기준과 비교해요</h3><div class="viz"><dl class="cmp"><div class="me"><dt>내 캡처</dt><dd>56개</dd></div><div><dt>한국 인기 영상</dt><dd>50개</dd></div><div><dt>세계 지도</dt><dd>3,716개</dd></div><div><dt>비상용 영상</dt><dd>5,574개</dd></div><div><dt>또래 설문</dt><dd>1,000명</dd></div></dl></div></div>
       <div class="card"><p class="k">어떻게 그렸나</p><h3>한 색, 한 기준,<br>0부터</h3><div class="viz"><div class="strip" data-strip="all"></div><p class="cap">카테고리 15개, 모든 그림에서 같은 색</p></div></div>
-      <div class="card me"><p class="k accent">무엇이 달라졌나</p><h3>처음 보는 카테고리 하나로 내려가요</h3><div class="viz"><p class="drop"><span class="from">35</span><span class="arrow">›</span><span class="to">30</span></p><p class="cap">편향 지수, 제 피드 기준</p></div></div>
+      <div class="card me"><p class="k accent">무엇이 달라졌나</p><h3>처음 보는 카테고리 하나로 내려가요</h3><div class="viz"><p class="drop"><span class="from">19</span><span class="arrow">›</span><span class="to">16</span></p><p class="cap">편향 지수, 제 피드 기준</p></div></div>
     </div>
   </div>
   <aside class="notes">발표자: ____
