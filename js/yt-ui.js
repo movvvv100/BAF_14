@@ -475,7 +475,7 @@
   function initLogoPeel(){
     const logo = $('brandLogo'); if (!logo) return;
     const SLANT = 28;
-    let dragging = false, startX = 0, startY = 0, baseP = 0, curP = 0, moved = false, suppressClick = false, torn = false;
+    let dragging = false, startedOnFlap = false, startX = 0, startY = 0, baseP = 0, curP = 0, moved = false, suppressClick = false, torn = false;
 
     const setP = p => {
       const r = logo.getBoundingClientRect();
@@ -490,7 +490,7 @@
       curP = clamped;
     };
     const resetPeel = () => {
-      dragging = false; torn = false; curP = 0;
+      dragging = false; torn = false; curP = 0; moved = false;
       logo.classList.remove('peel-drag', 'peel-armed', 'is-torn');
       logo.style.removeProperty('--tx'); logo.style.removeProperty('--bx'); logo.style.removeProperty('--ly');
     };
@@ -504,27 +504,36 @@
       setTimeout(() => { location.href = 'https://www.youtube.com'; }, 620);
     };
 
+    // 브라우저 기본 <a> 링크 드래그(URL 미리보기 뜨며 pointercancel 유발) 완전 차단
+    logo.setAttribute('draggable', 'false');
+    logo.addEventListener('dragstart', e => e.preventDefault());
+
     logo.addEventListener('pointerdown', e => {
       if (e.button !== 0 || torn) return;
+      e.preventDefault();   // 네이티브 링크 드래그·텍스트 선택 차단
       const r = logo.getBoundingClientRect();
-      const onFlap = !!e.target.closest?.('.logo-curl') || (e.clientX - r.left <= 42) || logo.classList.contains('peel-armed');
-      if (!onFlap) return;
+      startedOnFlap = !!e.target.closest?.('.logo-curl') || (e.clientX - r.left <= 48) || logo.classList.contains('peel-armed');
       dragging = true; moved = false; startX = e.clientX; startY = e.clientY;
       baseP = logo.classList.contains('peel-armed') ? 0.44 : 0.21;
       curP = baseP;
       try { logo.setPointerCapture(e.pointerId); } catch {}
     });
 
-    logo.addEventListener('pointermove', e => {
+    const onMove = e => {
       if (!dragging || torn) return;
       const dx = e.clientX - startX, dy = e.clientY - startY;
-      if (!moved && Math.hypot(dx, dy) < 6) return;
-      moved = true;
-      logo.classList.add('peel-drag');
+      if (!moved){
+        if (Math.hypot(dx, dy) < 6) return;
+        // 글자 쪽에서 왼쪽으로 잘못 끌린 게 아니라면, 로고 어디서든 오른쪽으로 당기면 뜯기 시작
+        if (!startedOnFlap && dx < 4) return;
+        moved = true;
+        logo.classList.add('peel-drag');
+      }
       const r = logo.getBoundingClientRect();
-      const delta = (dx + dy * 0.35) / Math.max(84, r.width * 0.82);
+      const delta = (dx + dy * 0.3) / Math.max(80, r.width * 0.78);
       setP(baseP + delta);
-    });
+      if (curP >= 0.96) tearOff();   // 끝까지 쭉 당기면 손을 떼기 전에도 즉시 뜯김
+    };
 
     const finishDrag = e => {
       if (!dragging) return;
@@ -533,21 +542,23 @@
       logo.classList.remove('peel-drag');
       if (moved){
         suppressClick = true;
-        setTimeout(() => { suppressClick = false; }, 120);
-        if (curP >= 0.56){ tearOff(); return; }
+        setTimeout(() => { suppressClick = false; }, 160);
+        if (curP >= 0.52){ tearOff(); return; }
         logo.style.removeProperty('--tx'); logo.style.removeProperty('--bx'); logo.style.removeProperty('--ly');
         logo.classList.remove('peel-armed');
         return;
       }
-      // 드래그 없이 접힌 모서리만 클릭한 경우: 1차 클릭 → 반쯤 뜯긴 대기 상태, 2차 클릭 → 완전히 뜯고 YouTube 회귀
+      // 드래그 없이 클릭만 했을 때: 오른쪽 글자는 기본 로고 동작, 접힌 모서리는 반쯤 뜯기/완전 뜯기
+      if (!startedOnFlap) return;
       suppressClick = true;
-      setTimeout(() => { suppressClick = false; }, 120);
+      setTimeout(() => { suppressClick = false; }, 160);
       if (logo.classList.contains('peel-armed')){ tearOff(); return; }
       logo.classList.add('peel-armed');
       showSnack('오른쪽으로 쭉 뜯거나 한 번 더 누르면 원래 YouTube로 돌아가요');
     };
-    logo.addEventListener('pointerup', finishDrag);
-    logo.addEventListener('pointercancel', finishDrag);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
 
     // 뜯기 동작 중에는 tabs.js의 기본 로고 클릭(피드 새로고침) 가로채기
     logo.addEventListener('click', e => {
