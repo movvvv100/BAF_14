@@ -97,6 +97,15 @@ main{margin:0 0 0 240px;padding:0 24px 80px;transition:margin-left .24s cubic-be
 .nav .dot{margin-left:auto;width:4px;height:4px;border-radius:50%;background:#3ea6ff;flex:none}
 .side .foot{padding:12px 12px 4px;font-size:12px;line-height:1.6;color:var(--text-3)}
 .side .foot b{color:var(--text-2);font-weight:500}
+/* 시작 화면 왼쪽 사이드바: 유튜브 비로그인 안내 + 보조 설정 (메인 '먼저 둘러보기'와 중복 제거) */
+.side-promo{padding:4px 12px 6px}
+.side-promo p{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--text-2);word-break:keep-all}
+.side-cta{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent);font-size:13.5px;font-weight:700;transition:background .15s ease,border-color .15s ease}
+.side-cta:hover{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent)}
+.side-cta svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.side-mob-only{display:none}
+.side:has(#sideStart:not(.hidden)) .foot-src{display:none}
+@media(max-width:640px){.side-mob-only{display:block}}
 body.collapsed .side{transform:translateX(-240px);pointer-events:none}
 body.collapsed main{margin-left:0}
 .anchor{scroll-margin-top:124px}

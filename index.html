@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
-<link rel="stylesheet" href="style.css?v=1222aa">
+<link rel="stylesheet" href="style.css?v=1222ab">
 <link rel="stylesheet" href="cardpack.css?v=1218w">
 <link rel="stylesheet" href="mobile.css?v=1222r">
 </head>
@@ -72,13 +72,23 @@
   </div>
   <div id="sideStart">
     <hr>
-    <div class="navh">먼저 둘러보기</div>
-    <a class="nav" id="navIntroSide" href="intro/"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>알고리즘에 갇혀보기</a>
-    <button class="nav" id="btnSampleSide"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>예시 피드 구경</button>
-    <button class="nav" id="btnBrowseSide"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3 20c1-3.2 3.2-5 6-5s5 1.8 6 5"/><path d="M16 15.5c2 .3 3.6 1.6 4.5 4.5"/></svg>다른 사람 피드 엿보기</button>
+    <div class="side-promo">
+      <p>내 유튜브 홈 캡처를 올리면 정반대 피드와 편향 분석이 열려요.</p>
+      <button type="button" class="side-cta" id="btnUploadSide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>캡처 올리기</span></button>
+    </div>
+    <hr>
+    <button type="button" class="nav" id="btnThemeSide"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="sideThemeLbl">어두운 테마</span></button>
+    <button type="button" class="nav" id="btnMethodSideNav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>분석 방법 · 출처</span></button>
+    <div class="side-mob-only">
+      <hr>
+      <div class="navh">먼저 둘러보기</div>
+      <a class="nav" id="navIntroSide" href="intro/"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>알고리즘에 갇혀보기</a>
+      <button class="nav" id="btnSampleSide"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>예시 피드 구경</button>
+      <button class="nav" id="btnBrowseSide"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3 20c1-3.2 3.2-5 6-5s5 1.8 6 5"/><path d="M16 15.5c2 .3 3.6 1.6 4.5 4.5"/></svg>다른 사람 피드 엿보기</button>
+    </div>
   </div>
   <hr>
-  <div class="foot"><b>ebuTuoY</b> · 내가 보지 못하는 유튜브<br>데이터 시각화 과제용 데모<br>YouTube와 관련이 없어요<br><button type="button" class="foot-link" id="btnMethodSide">분석 방법 · 데이터 출처 및 한계</button><br>© 2026 BAF_14</div>
+  <div class="foot"><b>ebuTuoY</b> · 내가 보지 못하는 유튜브<br>데이터 시각화 과제용 데모<br>YouTube와 관련이 없어요<div class="foot-src"><button type="button" class="foot-link" id="btnMethodSide">분석 방법 · 데이터 출처 및 한계</button></div>© 2026 BAF_14</div>
 </nav>
 
 <main id="top">
@@ -585,7 +595,7 @@
 <script src="js/viz.js?v=1222n"></script>
 <script src="js/explore.js?v=1222j"></script>
 <script src="js/taste.js?v=1222i"></script>
-<script src="js/yt-ui.js?v=1222y"></script>
+<script src="js/yt-ui.js?v=1222z"></script>
 <script src="js/tabs.js?v=1222i"></script>
 <script src="js/recap.js?v=1222o"></script>
 <script src="js/viewer.js?v=1222e"></script>

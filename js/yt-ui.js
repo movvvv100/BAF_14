@@ -1145,7 +1145,28 @@
 
     modal.addEventListener('click', e => { if (e.target === modal) close(); });
     $('btnMethodSide')?.addEventListener('click', () => { document.body.classList.remove('open'); openMethodModal('sources'); });
+    $('btnMethodSideNav')?.addEventListener('click', () => { document.body.classList.remove('open'); openMethodModal('sources'); });
     $('btnMethodFoot')?.addEventListener('click', () => openMethodModal('limits'));
+
+    // 시작 화면 사이드바 보조 버튼 (캡처 올리기 · 테마 전환)
+    const syncSideTheme = () => {
+      const el = $('sideThemeLbl');
+      if (el) el.textContent = document.documentElement.dataset.theme === 'light' ? '밝은 테마' : '어두운 테마';
+    };
+    $('btnUploadSide')?.addEventListener('click', () => {
+      document.body.classList.remove('open');
+      $('file')?.click();
+    });
+    $('btnThemeSide')?.addEventListener('click', () => {
+      const nextLight = document.documentElement.dataset.theme !== 'light';
+      if (typeof setTheme === 'function') setTheme(nextLight ? 'light' : 'dark');
+      else if (nextLight) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+      syncSideTheme();
+      if ($('meThemeLbl')) $('meThemeLbl').textContent = nextLight ? '밝은 테마' : '어두운 테마';
+      showSnack(nextLight ? '밝은 테마로 전환했어요' : '어두운 테마로 전환했어요');
+    });
+    new MutationObserver(syncSideTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    syncSideTheme();
   }
 
   /* ───────── 전역 바깥 클릭 / ESC 닫기 ───────── */
