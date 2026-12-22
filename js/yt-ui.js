@@ -74,9 +74,9 @@
         seen.add(t.toLowerCase());
         out.push({ text: t, tag });
       };
-      (P.otherPerspective || []).forEach(x => push(x.q, '다른 관점'));
+      (P.otherPerspective || []).forEach(x => push(x.q, '반대 입장'));
       (P.sameDifferent || []).forEach(x => push(x.q, '같은 관심사 · 다른 결'));
-      if (P.rookie?.q) push(P.rookie.q, '신인 영상');
+      if (P.rookie?.q) push(P.rookie.q, '마이너 · 방금 올라옴');
       if (A?.catCount){
         CAT_IDS.filter(id => !(A.catCount[id] > 0)).slice(0, 4).forEach(id => {
           const kw = (typeof CAT_Q !== 'undefined' && CAT_Q[id]) || (typeof STEREO !== 'undefined' && STEREO.search?.[CAT_IDS.indexOf(id)]) || `${CATS[id]} 다큐`;
@@ -212,13 +212,13 @@
         sub: `${vCat.title}`, meta: `${vCat.channel} · 안전 시식 가능`
       });
       if (vOther && vOther.id !== vCat?.id) rows.push({
-        type: 'video', v: vOther, ava: '관', bg: '#3987e5',
-        title: `다른 시청층이 보는 정반대 시선의 영상이에요`,
-        sub: `${vOther.title}`, meta: `${vOther.channel} · 다른 관점`
+        type: 'video', v: vOther, ava: '입', bg: '#3987e5',
+        title: `평소와 정반대 입장의 영상이 도착했어요`,
+        sub: `${vOther.title}`, meta: `${vOther.channel} · 반대 입장`
       });
       if (vRookie && vRookie.id !== vCat?.id && vRookie.id !== vOther?.id) rows.push({
-        type: 'video', v: vRookie, ava: '신', bg: '#d95926',
-        title: `추천 알고리즘이 아직 밀어주지 않은 신인 영상`,
+        type: 'video', v: vRookie, ava: '마', bg: '#d95926',
+        title: `추천 알고리즘이 아직 밀어주지 않은 마이너 영상`,
         sub: `${vRookie.title}`, meta: `조회수 ${views(vRookie.views)} · ${vRookie.channel}`
       });
       rows.push({
@@ -469,12 +469,320 @@
     }).observe(ask, { attributes: true, attributeFilter: ['class'] });
   }
 
+  /* ═══════════════════════════════════════════════════════════
+     5. 로고 스티커 벗겨짐 인터랙션 (#brandLogo)
+     ═══════════════════════════════════════════════════════════ */
+  function initLogoPeel(){
+    const logo = $('brandLogo'); if (!logo) return;
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    logo.addEventListener('pointerenter', () => {
+      if (reduced()) return;
+      logo.classList.remove('peel-drag');
+      logo.style.setProperty('--px', '42px');
+      logo.style.setProperty('--py', '23px');
+    });
+    logo.addEventListener('pointermove', e => {
+      if (reduced()) return;
+      const r = logo.getBoundingClientRect();
+      const tx = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+      const ty = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
+      // 좌상단에 손을 가까이 댈수록 조금 더 벗겨지되, 끝까지 뒤집히지 않고 살짝 엿보이는 선에서 멈춤
+      const pull = 1 - Math.min(1, Math.hypot(tx * .9, ty * .7));
+      const px = 32 + pull * 24;
+      const py = 18 + pull * 10;
+      logo.classList.add('peel-drag');
+      logo.style.setProperty('--px', px.toFixed(1) + 'px');
+      logo.style.setProperty('--py', py.toFixed(1) + 'px');
+    });
+    logo.addEventListener('pointerleave', () => {
+      logo.classList.remove('peel-drag');
+      logo.style.removeProperty('--px');
+      logo.style.removeProperty('--py');
+    });
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     6. 편향 지수 상세 통계 팝오버 (#biasPop — #sideGauge · #gauge · #navExplored)
+     ═══════════════════════════════════════════════════════════ */
+  let openBiasFrom = null;
+  function initBiasPop(){
+    const pop = $('biasPop'); if (!pop) return;
+    let curAnchor = null;
+    const close = () => {
+      if (pop.classList.contains('hidden')) return;
+      pop.classList.add('hidden');
+      $('sideGauge')?.setAttribute('aria-expanded', 'false');
+      $('gauge')?.setAttribute('aria-expanded', 'false');
+      curAnchor = null;
+    };
+    closers.add(close);
+
+    function syncExpCnt(){
+      const n = getState()?.explored?.length || 0;
+      if ($('navExpCnt')) $('navExpCnt').textContent = String(n);
+    }
+
+    function render(){
+      const S = getState(); if (!S || typeof Explore === 'undefined') return false;
+      const A = S.A, n = A.n || 1;
+      const b = Explore.bias(), b0 = Explore.bias(false), delta = b0 - b;
+      const verdict = b >= 60 ? '강한 쏠림' : b >= 35 ? '한쪽으로 기울어짐' : '비교적 고름';
+      const ranked = CAT_IDS.map(id => ({ id, cnt: A.catCount[id] || 0, p: (A.catCount[id] || 0) / n })).sort((x, y) => y.cnt - x.cnt);
+      const top3 = ranked.filter(x => x.cnt > 0).slice(0, 3);
+      const missing = ranked.filter(x => !x.cnt);
+      const exp = S.explored || [];
+      const tasted = exp.filter(x => x.via === 'taste').length;
+      const planted = exp.filter(x => x.via !== 'taste').length;
+      const openedBlind = new Set(exp.filter(x => !A.catCount[+x.cat]).map(x => +x.cat)).size;
+
+      pop.innerHTML = `
+        <div class="bp-top">
+          <h3>${S.viewing ? `${esc(S.viewing.label)}의 편향 지수` : '내 편향 지수 통계'}</h3>
+          <button type="button" class="bp-x" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="bp-hero">
+          <span class="bp-num">${b}</span>
+          ${delta > 0 ? `<span class="bp-delta">처음 ${b0}에서 −${delta}</span>` : ''}
+          <span class="bp-tag">${verdict}</span>
+        </div>
+        <div class="bp-meter"><i style="width:${Math.max(2, b)}%"></i>${delta > 0 ? `<b style="left:${b0}%" title="처음 편향 지수 ${b0}"></b>` : ''}</div>
+        <div class="bp-scale"><span>0 고루 봄</span><span>50</span><span>100 한 분야 쏠림</span></div>
+        <p class="bp-note">15개 카테고리 분포의 다양성(섀넌 엔트로피)을 0~100으로 환산했어요. 반대 영상을 시식하거나 유튜브에 심을수록 실시간으로 낮아져요.</p>
+
+        <div class="bp-sec">
+          <h4><span>쏠림 원인 TOP 3</span><span>총 ${n}개 영상</span></h4>
+          <div class="bp-bars">${top3.map(x => `
+            <div class="bp-bar">
+              <span>${esc(CATS[x.id])}</span>
+              <div class="bp-tr"><i style="width:${Math.max(4, Math.round(x.p * 100))}%;background:${CAT_NEON[x.id] || 'var(--accent)'}"></i></div>
+              <b>${Math.round(x.p * 100)}%</b>
+            </div>`).join('')}
+          </div>
+        </div>
+
+        <div class="bp-sec">
+          <h4><span>한 번도 안 나온 사각지대</span><span>${missing.length} / ${CAT_IDS.length}개</span></h4>
+          <div class="bp-chips">${missing.length
+            ? missing.slice(0, 6).map(x => `<span>${esc(CATS[x.id])}</span>`).join('') + (missing.length > 6 ? `<span>+${missing.length - 6}개</span>` : '')
+            : '<span>모든 카테고리가 한 번 이상 나왔어요</span>'}
+          </div>
+        </div>
+
+        <div class="bp-sec">
+          <h4><span>반대 영상 탐험 반영</span><span>총 ${exp.length}회</span></h4>
+          <div class="bp-exp">
+            <div><b>${tasted}</b><small>안전 시식</small></div>
+            <div><b>${planted}</b><small>유튜브 심기</small></div>
+            <div><b>${openedBlind}</b><small>개척한 사각지대</small></div>
+          </div>
+        </div>
+
+        <div class="bp-acts">
+          <button type="button" class="pri" data-bp="recap">리캡 편향 카드</button>
+          <button type="button" data-bp="blind">사각지대 지도</button>
+          <button type="button" data-bp="uni">유니버스 보기</button>
+        </div>`;
+
+      pop.querySelector('.bp-x').onclick = close;
+      pop.querySelectorAll('[data-bp]').forEach(btn => {
+        btn.onclick = () => {
+          const act = btn.dataset.bp;
+          close();
+          document.body.classList.remove('open');
+          if (act === 'recap' && typeof Tabs !== 'undefined'){
+            Tabs.show('recap', { scroll: false });
+            setTimeout(() => {
+              const bar = document.querySelector('#recapDeck .rc-bars button[aria-label*="편향 지수"]');
+              if (bar) bar.click();
+              $('recapDeck')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 60);
+          } else if (act === 'blind' && typeof Tabs !== 'undefined'){
+            Tabs.show('recap', { scroll: false });
+            setTimeout(() => $('rBlind')?.closest('.panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+          } else if (act === 'uni' && typeof Tabs !== 'undefined'){
+            Tabs.show('explore', { scroll: false });
+            setTimeout(() => $('s-universe')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+          }
+        };
+      });
+      return true;
+    }
+
+    function place(anchor){
+      const pw = Math.min(352, innerWidth - 24);
+      const ph = pop.offsetHeight || 420;
+      if (!anchor || innerWidth <= 640){
+        pop.style.left = Math.max(12, Math.round((innerWidth - pw) / 2)) + 'px';
+        pop.style.top = '64px';
+        return;
+      }
+      const r = anchor.getBoundingClientRect();
+      // 사이드바(#sideGauge/#navExplored)면 오른쪽에, 우하단(#gauge)이면 위쪽에 깔끔하게 배치
+      if (r.left < 260){
+        const left = Math.min(innerWidth - pw - 12, r.right + 12);
+        const top = Math.max(64, Math.min(innerHeight - ph - 16, r.top - 40));
+        pop.style.left = left + 'px';
+        pop.style.top = top + 'px';
+      } else {
+        const left = Math.max(12, Math.min(innerWidth - pw - 12, r.right - pw));
+        const top = (r.top > ph + 24) ? r.top - ph - 10 : Math.min(innerHeight - ph - 12, r.bottom + 10);
+        pop.style.left = left + 'px';
+        pop.style.top = Math.max(64, top) + 'px';
+      }
+    }
+
+    openBiasFrom = anchor => {
+      if (!pop.classList.contains('hidden') && curAnchor === anchor){ close(); return; }
+      if (!render()) return;
+      closeAllExcept(close);
+      $('sideGauge')?.classList.remove('sg-open');
+      curAnchor = anchor;
+      pop.classList.remove('hidden');
+      if (anchor === $('sideGauge')) anchor.setAttribute('aria-expanded', 'true');
+      if (anchor === $('gauge')) anchor.setAttribute('aria-expanded', 'true');
+      place(anchor);
+    };
+
+    const bindTrigger = el => {
+      if (!el) return;
+      el.addEventListener('click', e => {
+        if (e.target.closest?.('.sg-i, .sg-pop')) return;   // 유빈님 i 설명 단추는 원래대로 유지
+        e.stopPropagation();
+        openBiasFrom(el);
+      });
+      el.addEventListener('keydown', e => {
+        if (e.target.closest?.('.sg-i')) return;
+        if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openBiasFrom(el); }
+      });
+    };
+    bindTrigger($('sideGauge'));
+    bindTrigger($('gauge'));
+    bindTrigger($('navExplored'));
+
+    addEventListener('resize', () => { if (curAnchor && !pop.classList.contains('hidden')) place(curAnchor); });
+    addEventListener('ebutuoy:render', () => { syncExpCnt(); if (!pop.classList.contains('hidden')) render(); });
+    addEventListener('ebutuoy:explore', () => { syncExpCnt(); if (!pop.classList.contains('hidden')) render(); });
+    addEventListener('ebutuoy:reset', () => { close(); syncExpCnt(); });
+    syncExpCnt();
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     7. 내 프로필(나) 유튜브 계정 메뉴 (#meMenu — #avatar · #navMyPage)
+     ═══════════════════════════════════════════════════════════ */
+  function initProfileMenu(){
+    const av = $('avatar'), menu = $('meMenu');
+    if (!av || !menu) return;
+    let curAnchor = null;
+
+    const close = () => {
+      if (menu.classList.contains('hidden')) return;
+      menu.classList.add('hidden');
+      curAnchor = null;
+    };
+    closers.add(close);
+
+    function syncMenu(){
+      const S = getState(), hasRes = !!S;
+      const isLight = document.documentElement.dataset.theme === 'light';
+      $('meSecResult')?.classList.toggle('hidden', !hasRes);
+      $('meSecStart')?.classList.toggle('hidden', hasRes);
+      $('meCopyBtn')?.classList.toggle('hidden', !hasRes || !!S?.viewing);
+      $('btnNew')?.classList.toggle('hidden', !hasRes);
+      if ($('meThemeLbl')) $('meThemeLbl').textContent = isLight ? '밝은 테마' : '어두운 테마';
+
+      if (hasRes){
+        const p = S.A?.profile || {};
+        const who = [p.age, p.gender && p.gender !== '선택 안 함' ? p.gender : '', p.mbti].filter(Boolean).join(' · ');
+        const handle = '@' + ([p.age?.replace(' 이상', '+'), p.gender && p.gender !== '선택 안 함' ? p.gender : '', p.mbti || '내_유튜브'].filter(Boolean).join('_') || '내_유튜브');
+        if ($('meName')) $('meName').textContent = who || (S.A?.sample ? '예시 게이머 A' : '내 유튜브 채널');
+        if ($('meHandle')) $('meHandle').textContent = `${handle} · 분석 영상 ${S.A?.n || 0}개`;
+        if ($('meAva')) $('meAva').textContent = p.mbti ? p.mbti.slice(0, 2) : '나';
+        const b = typeof Explore !== 'undefined' ? Explore.bias?.() : null;
+        if ($('meBiasLink')){
+          $('meBiasLink').textContent = b != null ? `내 편향 지수 ${b} · 상세 통계 보기 ›` : '편향 지수 통계 보기 ›';
+          $('meBiasLink').classList.remove('hidden');
+        }
+        const cntTxt = document.querySelector('#navCardpack [data-cnt]')?.textContent || '';
+        if ($('meCardCnt')) $('meCardCnt').textContent = cntTxt;
+      } else {
+        if ($('meName')) $('meName').textContent = '내 유튜브 채널';
+        if ($('meHandle')) $('meHandle').textContent = '@게스트 · 캡처를 올려 분석해 보세요';
+        if ($('meAva')) $('meAva').textContent = '나';
+        $('meBiasLink')?.classList.add('hidden');
+      }
+    }
+
+    function place(anchor){
+      const mw = Math.min(308, innerWidth - 24);
+      const r = anchor.getBoundingClientRect();
+      if (anchor === $('navMyPage')){
+        menu.style.left = Math.min(innerWidth - mw - 12, r.right + 12) + 'px';
+        menu.style.top = Math.max(64, Math.min(innerHeight - (menu.offsetHeight || 360) - 16, r.top - 10)) + 'px';
+      } else {
+        menu.style.left = Math.max(12, Math.min(innerWidth - mw - 12, r.right - mw)) + 'px';
+        menu.style.top = (r.bottom + 8) + 'px';
+      }
+    }
+
+    function toggle(anchor){
+      if (!menu.classList.contains('hidden') && curAnchor === anchor){ close(); return; }
+      closeAllExcept(close);
+      curAnchor = anchor;
+      syncMenu();
+      menu.classList.remove('hidden');
+      place(anchor);
+    }
+
+    av.addEventListener('click', e => {
+      if (document.body.classList.contains('viewing')) return;   // 다른 사람 볼 땐 viewer.js의 #vwMenu가 처리
+      e.stopPropagation();
+      toggle(av);
+    });
+    $('navMyPage')?.addEventListener('click', e => {
+      e.stopPropagation();
+      if (document.body.classList.contains('viewing')){ $('vwPickBtn')?.click(); return; }
+      toggle($('navMyPage'));
+    });
+
+    $('meBiasLink')?.addEventListener('click', e => {
+      e.stopPropagation();
+      close();
+      openBiasFrom?.($('sideGauge')?.offsetParent ? $('sideGauge') : ($('gauge')?.offsetParent ? $('gauge') : av));
+    });
+
+    menu.addEventListener('click', e => {
+      const btn = e.target.closest?.('[data-me]');
+      if (!btn){ if (e.target.closest?.('#btnNew')) close(); return; }
+      const act = btn.dataset.me;
+      close();
+      document.body.classList.remove('open');
+      if (act === 'browse' && typeof Viewer !== 'undefined') Viewer.open();
+      else if (act === 'cards') window.ebutuoyCardpack?.open();
+      else if (act === 'recap' && typeof Tabs !== 'undefined') Tabs.show('recap');
+      else if (act === 'replay' && typeof replay === 'function') replay();
+      else if (act === 'sample' && typeof runSample === 'function') runSample();
+      else if (act === 'theme'){
+        const nextLight = document.documentElement.dataset.theme !== 'light';
+        if (typeof setTheme === 'function') setTheme(nextLight ? 'light' : 'dark');
+        else if (nextLight) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+        showSnack(nextLight ? '밝은 테마로 전환했어요' : '어두운 테마로 전환했어요');
+      } else if (act === 'copy'){
+        const copyBtn = $('btnCopyCode');
+        if (copyBtn){ copyBtn.click(); showSnack('내 결과 코드를 클립보드에 복사했어요'); }
+      }
+    });
+
+    addEventListener('resize', () => { if (curAnchor && !menu.classList.contains('hidden')) place(curAnchor); });
+    addEventListener('ebutuoy:reset', close);
+  }
+
   /* ───────── 전역 바깥 클릭 / ESC 닫기 ───────── */
   document.addEventListener('click', e => {
-    if (e.target.closest?.('#vwPickBtn,#avatar')) closeAllExcept(null);
+    if (e.target.closest?.('#vwPickBtn')) closeAllExcept(null);
+    if (e.target.closest?.('#avatar') && document.body.classList.contains('viewing')) closeAllExcept(null);
   }, true);
   document.addEventListener('click', e => {
-    if (!e.target.closest?.('#searchForm,#ytNotif,.icon-btn.bell,#ytCardMenu,#grid .more')) closeAllExcept(null);
+    if (!e.target.closest?.('#searchForm,#ytNotif,.icon-btn.bell,#ytCardMenu,#grid .more,#meMenu,#avatar,#navMyPage,#biasPop,#sideGauge,#gauge,#navExplored')) closeAllExcept(null);
   });
   addEventListener('keydown', e => {
     if (e.key === 'Escape') closeAllExcept(null);
@@ -485,6 +793,9 @@
     initBell();
     initCardMenu();
     initAskPreview();
+    initLogoPeel();
+    initBiasPop();
+    initProfileMenu();
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot);
   else boot();

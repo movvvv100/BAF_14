@@ -71,8 +71,8 @@ function mountEntries() {
     b.innerHTML = `${ICON}<span>내 컬렉션</span><span class="cp-entry-cnt" data-cnt></span>`;
     b.addEventListener('click', e => { document.body.classList.remove('open'); openCardpack(viewingOthers() ? 'dex' : undefined, { opener: b, kbd: e.detail === 0 }); });   // 좁은 화면의 사이드바 서랍은 닫고(다른 메뉴와 같게)
     for (const ev of ['pointerenter', 'focus', 'touchstart']) b.addEventListener(ev, warm, { once: true, passive: true });
-    const tabs = side.querySelector('.tabs');   // 피드·체험·리캡 탭과 나란히 항상 보이게
-    if (tabs) tabs.append(b); else side.prepend(b);
+    const slot = side.querySelector('#sideYouSlot') || side.querySelector('.tabs');   // 내 페이지 섹션에 배치
+    if (slot) slot.append(b); else side.prepend(b);
   }
   refreshEntries();
 }

@@ -7,17 +7,24 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
-<link rel="stylesheet" href="style.css?v=1222o">
+<link rel="stylesheet" href="style.css?v=1222p">
 <link rel="stylesheet" href="cardpack.css?v=1218w">
-<link rel="stylesheet" href="mobile.css?v=1222j">
+<link rel="stylesheet" href="mobile.css?v=1222q">
 </head>
 <body>
 <header>
   <div class="hl">
     <button class="burger" id="burger" aria-label="메뉴 열기/닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-    <a class="logo" href="./" aria-label="ebuTuoY 홈" title="거울에 비춘 YouTube">
-      <svg viewBox="0 0 29 20" aria-hidden="true"><rect width="29" height="20" rx="5.5" fill="var(--accent)"/><path d="M18 5.5v9l-7.5-4.5z" fill="#fff"/></svg>
-      <span>ebuTuoY<sup>RK</sup></span>
+    <a class="logo" id="brandLogo" href="./" aria-label="ebuTuoY 홈" title="유튜브를 뒤집은 거울 — ebuTuoY">
+      <span class="logo-under" aria-hidden="true">
+        <svg viewBox="0 0 29 20"><rect width="29" height="20" rx="5.5" fill="#e62117"/><path d="M11 5.5v9l7.5-4.5z" fill="#fff"/></svg>
+        <span>YouTube<sup>KR</sup></span>
+      </span>
+      <span class="logo-over">
+        <svg viewBox="0 0 29 20" aria-hidden="true"><rect width="29" height="20" rx="5.5" fill="var(--accent)"/><path d="M18 5.5v9l-7.5-4.5z" fill="#fff"/></svg>
+        <span>ebuTuoY<sup>RK</sup></span>
+      </span>
+      <span class="logo-curl" aria-hidden="true"></span>
     </a>
   </div>
   <div class="hc">
@@ -39,11 +46,7 @@
   <a class="nav on" href="#top" data-sec="top"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈</a>
   <div class="hidden" id="sideResult">
     <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="화면">
-      <button class="nav tab" role="tab" data-tab="feed" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>피드</button>
-      <div class="tab-sub" data-for="feed">
-        <div id="sideChannels"></div>
-        <button class="nav" id="navMirror"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>분석과 반전 다시 보기</button>
-      </div>
+      <button class="nav tab" role="tab" data-tab="feed" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈 (반대 피드)</button>
       <button class="nav tab" role="tab" data-tab="explore" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/><circle cx="20" cy="6" r="1"/></svg>체험</button>
       <div class="tab-sub" data-for="explore" id="subExplore">
         <a class="nav" href="#s-universe" data-sec="s-universe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/></svg>알고리즘 유니버스</a>
@@ -53,10 +56,19 @@
       <button class="nav tab" role="tab" data-tab="recap" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6"/></svg>리캡<small class="tab-cnt" id="recapCnt"></small></button>
       <ol class="tab-sub rc-toc" data-for="recap" id="recapToc" aria-label="리캡 카드"></ol>
     </div>
-    <div class="side-g" id="sideGauge"><small>편향 지수<button type="button" class="sg-i" aria-label="편향 지수 설명" aria-describedby="sgInfo">i</button></small><div class="sg-pop" id="sgInfo" role="tooltip"><p class="sg-t">편향 지수란?</p><p>0 = 여러 카테고리를 고루 봄<br>100 = 한 카테고리만 봄</p><p class="sg-how">반대 피드의 영상을 열어 볼수록 떨어져요</p><p class="sg-now" id="sgNow"></p></div><b id="sgNum">–</b><em id="sgDelta"></em><div class="bar"><i id="sgBar"></i></div></div>
     <hr>
-    <div class="navh">ebuTuoY 더보기</div>
-    <button class="nav" id="btnNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>새로 분석</button>
+    <div class="side-you" id="sideYou">
+      <button type="button" class="nav navh-row" id="navMyPage"><b>내 페이지</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="side-g" id="sideGauge" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="편향 지수 상세 통계 열기">
+        <small><span>편향 지수</span><button type="button" class="sg-i" aria-label="편향 지수 설명" aria-describedby="sgInfo">i</button><span class="sg-more" aria-hidden="true">통계 ›</span></small>
+        <div class="sg-pop" id="sgInfo" role="tooltip"><p class="sg-t">편향 지수란?</p><p>0 = 여러 카테고리를 고루 봄<br>100 = 한 카테고리만 봄</p><p class="sg-how">반대 피드의 영상을 열어 볼수록 떨어져요</p><p class="sg-now" id="sgNow"></p></div>
+        <b id="sgNum">–</b><em id="sgDelta"></em><div class="bar"><i id="sgBar"></i></div>
+      </div>
+      <div id="sideYouSlot"></div>
+      <button class="nav" id="navExplored" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>탐험 기록</span><small class="tab-cnt" id="navExpCnt">0</small></button>
+      <button class="nav" id="navMirror" type="button"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>분석과 반전 다시 보기</button>
+    </div>
+    <div id="sideChannels"></div>
   </div>
   <div id="sideStart">
     <hr>
@@ -517,6 +529,36 @@
 </div>
 
 <!-- 1·2. 분석 텍스트 → 캡처 넘기기 → 반전 -->
+<!-- 내 프로필(나) 유튜브 계정 메뉴 팝오버 + 편향 지수 통계 팝오버 -->
+<div class="me-menu hidden" id="meMenu" role="dialog" aria-label="내 알고리즘 계정 메뉴">
+  <div class="me-head">
+    <span class="me-ava" id="meAva">나</span>
+    <div class="me-who">
+      <b id="meName">내 유튜브 채널</b>
+      <span id="meHandle">@게스트 · 아직 분석 전</span>
+      <button type="button" class="me-bias-link hidden" id="meBiasLink">편향 지수 통계 보기 ›</button>
+    </div>
+  </div>
+  <div class="me-sec" id="meSecResult">
+    <button type="button" class="me-row" data-me="browse"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>다른 사람 채널로 전환</span><small>익명 피드</small></button>
+    <button type="button" class="me-row" data-me="cards"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="10" height="14" rx="2"/><rect x="10" y="6" width="10" height="14" rx="2"/></svg><span>내 컬렉션 (카드팩)</span><small id="meCardCnt"></small></button>
+    <button type="button" class="me-row" data-me="recap"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6"/></svg><span>내 알고리즘 리캡 보기</span></button>
+    <button type="button" class="me-row" data-me="replay"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/></svg><span>분석과 반전 다시 보기</span></button>
+  </div>
+  <div class="me-sec hidden" id="meSecStart">
+    <button type="button" class="me-row" data-me="browse"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3 20c1-3.2 3.2-5 6-5s5 1.8 6 5"/></svg><span>다른 사람 피드 엿보기</span></button>
+    <button type="button" class="me-row" data-me="sample"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>예시 피드 바로 구경</span></button>
+    <a class="me-row" href="intro/"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>1분 도입부 체험하기</span></a>
+  </div>
+  <div class="me-sec">
+    <button type="button" class="me-row" id="meThemeBtn" data-me="theme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>디자인: <b id="meThemeLbl">어두운 테마</b></span><small>전환</small></button>
+    <button type="button" class="me-row" id="meCopyBtn" data-me="copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>내 결과 코드 복사</span></button>
+    <button type="button" class="me-row" id="btnNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>새 캡처로 다시 분석</span></button>
+  </div>
+</div>
+
+<div class="bias-pop hidden" id="biasPop" role="dialog" aria-label="편향 지수 상세 통계"></div>
+
 <div class="stage hidden" id="stage" aria-live="polite">
   <div class="top"><b>ebuTuoY</b><span id="stStep">알고리즘 분석</span><span class="phase" id="stPhase"></span><button class="skip" id="btnSkip">건너뛰기</button></div>
   <div class="log" id="log"></div>
@@ -525,20 +567,20 @@
 </div>
 <div class="tip hidden" id="tip"></div>
 <div id="tint" aria-hidden="true"></div>
-<div class="gauge hidden" id="gauge" title="편향 지수: 0 = 여러 카테고리가 고루, 100 = 한 카테고리로 쏠림. 반대 영상을 볼수록 내려가요.">
+<div class="gauge hidden" id="gauge" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" title="눌러서 편향 지수 상세 통계 보기">
   <div class="g-tube"><div class="g-fill" id="gFill"></div><div class="g-mark" id="gMark"></div></div>
   <div class="g-txt"><b id="gNum">–</b><small>편향 지수</small><span id="gSub"></span></div>
 </div>
 
 <script src="js/vendor/d3.min.js"></script>
 <script src="js/data.js?v=1222f"></script>
-<script src="js/app.js?v=1222o"></script>
+<script src="js/app.js?v=1222p"></script>
 <script src="js/anti.js?v=1222a"></script>
 <script src="js/people.js"></script>
 <script src="js/viz.js?v=1222m"></script>
 <script src="js/explore.js?v=1222f"></script>
 <script src="js/taste.js?v=1222h"></script>
-<script src="js/yt-ui.js?v=1222o"></script>
+<script src="js/yt-ui.js?v=1222p"></script>
 <script src="js/tabs.js?v=1222h"></script>
 <script src="js/recap.js?v=1222n"></script>
 <script src="js/viewer.js?v=1222e"></script>
@@ -549,6 +591,6 @@
 <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js","three/addons/":"./js/vendor/"}}</script>
 <script type="module" src="js/atlas.js"></script>
 <script type="module" src="js/immersive.js"></script>
-<script type="module" src="js/cardpack/main.js"></script>
+<script type="module" src="js/cardpack/main.js?v=1222q"></script>
 </body>
 </html>

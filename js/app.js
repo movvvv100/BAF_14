@@ -748,7 +748,7 @@ function logPlan(A){
 /* ───────── 화면 그리기 ───────── */
 let STATE = null, current = 0, feedKind = 'all';
 const KIND_ORDER = ['same','cat','other','foreign','rookie'];
-const KIND_CHIP = {all:'전체', same:'같은 관심사', cat:'사각지대', other:'다른 관점', foreign:'해외 인기', rookie:'신인 영상'};
+const KIND_CHIP = {all:'전체', same:'같은 관심사', cat:'사각지대 인기', other:'반대 입장', foreign:'해외 인기', rookie:'마이너 · 신인'};
 const feedIdxKey = s => 'ebutuoy.feedIdx:' + (s?.viewing ? 'v:' + s.viewing.id : String(s?.at || (s?.A?.sample ? 'sample' : '0')));
 function readFeedIdx(s){ try { return Math.max(0, parseInt(sessionStorage.getItem(feedIdxKey(s)) || '0', 10) || 0); } catch { return 0; } }
 function saveFeedIdx(s, i){ try { sessionStorage.setItem(feedIdxKey(s), String(i)); } catch {} }
@@ -814,14 +814,27 @@ function refreshFeed(scrollTop = false){
   renderFeed(); animateCards();
   if (scrollTop) window.scrollTo({top: 0, behavior: 'smooth'});
 }
-// 사이드바 '구독' 자리에 내 알고리즘을 채운 채널
+// 사이드바 '구독' 자리에 내 알고리즘을 채운 채널 (유튜브 데스크톱 구독 섹션 스타일 + 5개 초과 시 더보기)
 function renderSideChannels(){
-  const list = (STATE?.A?.topChannels||[]).slice(0,7);
-  $('sideChannels').innerHTML = list.length ? `<div class="navh">${STATE.viewing ? '이 사람의 알고리즘 채널' : '내 알고리즘의 채널'} <span style="font-weight:400">›</span></div>` + list.map(c => {
+  const list = (STATE?.A?.topChannels||[]).slice(0, 10);
+  const el = $('sideChannels');
+  if (!el) return;
+  if (!list.length){ el.innerHTML = ''; return; }
+  const limit = 5;
+  const rows = list.map((c, idx) => {
     const href = c.id ? `https://www.youtube.com/channel/${encodeURIComponent(c.id)}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(c.name)}`;
     const ava = c.thumb ? `<img src="${esc(c.thumb)}" alt="">` : `<span class="ch-ava" style="background:${avaColor(c.name)}">${esc(c.name.replace(/^\(샘플\)\s*/,'').charAt(0))}</span>`;
-    return `<a class="nav" href="${href}" target="_blank" rel="noopener" title="${esc(c.name)} · 피드에 ${c.count}회">${ava}<span style="overflow:hidden;text-overflow:ellipsis">${esc(c.name.replace(/^\(샘플\)\s*/, '').split(/\s*[:|｜]\s*/)[0].trim() || c.name)}</span><span class="dot"></span></a>`;
-  }).join('') + '<hr>' : '';
+    const nm = c.name.replace(/^\(샘플\)\s*/, '').split(/\s*[:|｜]\s*/)[0].trim() || c.name;
+    return `<a class="nav${idx >= limit ? ' ch-extra hidden' : ''}" href="${href}" target="_blank" rel="noopener" title="${esc(c.name)} · 피드에 ${c.count}회">${ava}<span class="ch-nm">${esc(nm)}</span><span class="dot"></span></a>`;
+  }).join('');
+  const more = list.length > limit
+    ? `<button type="button" class="nav ch-more" id="sideChMore"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span>${list.length - limit}개 더보기</span></button>` : '';
+  el.innerHTML = `<hr><div class="navh">${STATE.viewing ? '이 사람의 구독 채널' : '구독 · 내 알고리즘 채널'}</div>${rows}${more}`;
+  $('sideChMore')?.addEventListener('click', e => {
+    const b = e.currentTarget, open = b.classList.toggle('open');
+    el.querySelectorAll('.ch-extra').forEach(x => x.classList.toggle('hidden', !open));
+    b.querySelector('span').textContent = open ? '간략히 보기' : `${list.length - limit}개 더보기`;
+  });
 }
 function animateCards(){
   document.querySelectorAll('#grid .card').forEach((c,i) => { c.classList.remove('enter'); void c.offsetWidth; c.style.animationDelay = (i*70)+'ms'; c.classList.add('enter'); });

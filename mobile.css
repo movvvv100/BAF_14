@@ -20,7 +20,11 @@
   header { padding: 0 6px 0 12px; gap: 8px; }
   .hl { gap: 8px; }
   .logo { font-size: 21px; padding-right: 2px; }
-  .logo sup, .icon-btn.bell, #avatar { display: none; }
+  .logo-under, .logo-over { padding: 4px 3px; }
+  .logo sup, .icon-btn.bell { display: none; }
+  .hr { gap: 5px; }
+  #avatar { width: 32px; height: 32px; margin-left: 0; }
+  body.m-result #gauge.in-head .g-tube { display: none; }
   .create { width: 40px; height: 40px; padding: 0; justify-content: center; }
   #gauge.in-head { margin-right: 0; }
 
