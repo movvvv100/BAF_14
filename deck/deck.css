@@ -207,7 +207,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 .route .q{display:flex;flex-direction:column;gap:8px;margin-top:22px}
 .route .q span{font-size:21px;font-weight:600;background:var(--card2);border-radius:12px;padding:8px 14px;color:var(--ink)}
 .route .grid12{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:22px}
-.route .grid12 i{aspect-ratio:16/10;border-radius:5px;background:#5fd8ff}   /* 반대 피드 = 하늘색 (사이트와 같게). 칸 종류 색은 다음 장에서 범례와 함께 */
+.route .grid12 i{aspect-ratio:16/10;border-radius:5px;background:#d5d9e6}   /* 반대 피드 칸 = 흰색 계열. 하늘색은 음악 카테고리 색과 겹쳐서 바꿈 */
 .route .vs{display:grid;grid-template-columns:1fr;gap:10px;margin-top:22px}
 .route .vs div{background:var(--card2);border-radius:14px;padding:12px 16px;font-size:20px;color:var(--ink2);line-height:1.35;display:flex;align-items:center;justify-content:space-between;gap:10px}
 /* 범례 기호: 내 피드 = 채운 초록 점, 한국 인기 영상 = 빈 원 (모든 장 공통) */
@@ -337,7 +337,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 .res .live{font-family:var(--display);font-size:30px;font-weight:800;color:var(--ink);margin-top:12px;line-height:1.5}
 .res .live b{font-size:64px;font-weight:900;letter-spacing:-.03em}
 
-/* ── 부록(질문 대비) ── */
+/* ── 부록 ── */
 .qa{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .qa .card{padding:32px 40px}
 .qa .card .s{font-size:24px}
@@ -435,7 +435,7 @@ body.presenter #stage{display:none}
 .map4 .mini .row{grid-template-columns:90px 1fr}
 .map4 .mini .row i{height:40px;border-radius:8px}
 .map4 .grid12{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.map4 .grid12 i{aspect-ratio:16/10;border-radius:5px;background:#5fd8ff}
+.map4 .grid12 i{aspect-ratio:16/10;border-radius:5px;background:#d5d9e6}
 .map4 .planets{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;height:136px;align-content:center}
 .map4 .planets i{width:var(--d);height:var(--d);border-radius:50%;background:var(--c)}
 .map4 .bars0{margin-top:0;gap:8px}
@@ -709,7 +709,7 @@ body.presenter #stage{display:none}
 .p3 .q{margin:22px 0 0;font-size:28px;font-weight:600;color:var(--ink2)}
 .p3 .viz{flex:1;display:flex;flex-direction:column;justify-content:center;margin:20px 0}
 .p3 .grid12{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.p3 .grid12 i{aspect-ratio:16/10;border-radius:5px;background:#5fd8ff}
+.p3 .grid12 i{aspect-ratio:16/10;border-radius:5px;background:#d5d9e6}
 .p3 .planets{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 12px}
 .p3 .planets i{width:var(--d);height:var(--d);border-radius:50%;background:var(--c)}
 .p3 .bars0{margin-top:0;gap:8px}
@@ -732,3 +732,217 @@ body.presenter #stage{display:none}
 .slide header.has-live{position:relative}
 .slide header .live{position:absolute;top:0;right:0;padding:10px 20px;border-radius:999px;border:1.5px solid var(--accent);color:var(--accent);font:700 18px/1 var(--display);text-decoration:none;letter-spacing:-.01em}
 .slide header .live:hover{background:var(--accent);color:#06140b}
+
+/* ═══ 12/22 발표용 다듬기 ═══
+   ① 제목과 본문 사이 숨 쉴 틈  ② 뒷자리에서도 읽히는 글자(최소 22px)와 대비
+   ③ 카드 아랫변을 같은 줄에  ④ 초록은 '나'와 핵심 말에만 */
+.slide{grid-template-rows:228px minmax(0,1fr) auto}
+.slide[data-theme="dark"]{--card:#171a27;--card2:#262a3a;--ink2:#b9bccb;--ink3:#9094a8}
+#cover,#end{grid-template-rows:1fr}
+.foot{font-size:22px;padding-top:18px}
+.lg,.lg2{font-size:22px}
+#rail{font-size:22px}
+/* 2·3 */
+.steps li{padding:34px 0}
+#join .qr{width:420px;height:420px}
+#join .qrbox{padding:32px}
+/* 5 */
+#korea .kpi{font-size:180px;margin-bottom:28px}
+.why1{margin-top:0;font-size:42px}
+/* 6 */
+#research .body{align-items:stretch;height:100%}
+#research .waffles .card{padding:32px 36px}
+#research .stack{gap:20px;grid-auto-rows:1fr}
+#research .stack .card{padding:26px 40px;display:flex;flex-direction:column;justify-content:center}
+#research .stack .s{font-size:24px;margin-top:8px}
+/* 7 */
+.catboard div{height:128px;font-size:25px}
+.diffs{margin-top:26px}.diffs div{font-size:25px;padding:26px 28px}
+/* 8 */
+.p3 .tab{font-size:26px}.p3 .a{font-size:26px}
+.p3 .viz{margin:14px 0}
+.p3 .bars0 div{grid-template-columns:140px 1fr;font-size:22px}.p3 .bars0 b{font-size:22px}
+/* 9 */
+.inputs .mini{flex:1;align-content:space-evenly;margin:22px 0}
+.inputs .mini .row{grid-template-columns:150px 1fr;gap:18px}
+.inputs .mini .row i{height:84px;border-radius:12px}
+.inputs .mini .row span{height:18px;border-radius:9px}
+/* 10 */
+.src2 .card{padding:34px 40px}
+.src2 .rows{margin-top:20px}
+.src2 .rows span{font-size:25px}
+.src2 .card.me .tiles21{margin:22px 0 10px}
+.src2 .card.me .big{font-size:140px}
+/* 11 */
+.route{gap:16px}
+.route .card{padding:28px 24px}
+.route .n{font-size:26px}
+.route .who{font-size:22px}
+.route .lg.two{grid-template-columns:1fr;font-size:22px;gap:1px;margin-top:14px;line-height:1.36}
+.route .q span{font-size:23px;padding:14px 14px}
+.route .vs div{font-size:22px;flex-direction:column;align-items:flex-start;gap:4px;padding:16px 18px}
+.route .vs b{font-size:52px;line-height:1}
+.route .ex{font-size:23px;height:calc(23px * 1.45 * 2 + 21px)}
+.route .shot{height:200px}
+/* 12 */
+#slots .body{align-items:stretch;height:100%}
+#slots .slots{grid-template-rows:repeat(3,1fr)}
+#slots .slots div{aspect-ratio:auto;font-size:25px;background:var(--card2);color:var(--ink)}
+#slots .slots div em{font-size:26px;color:var(--ink3);opacity:1}
+.kinds{grid-auto-rows:1fr;gap:12px}
+.kinds div{grid-template-columns:1fr auto;align-items:center;font-size:24px;padding:10px 30px;line-height:1.35}
+.kinds b{font-size:31px}.kinds em{font-size:52px}
+/* 13 */
+.longtail{padding:26px 40px 18px}
+.longtail .lg .u2{font-size:22px}
+.longtail .chart{flex:1;min-height:0;margin-top:8px}
+.longtail .chart .big.lo,.longtail .chart .lab.acc{fill:var(--ink)}
+/* 14 */
+.feedrows{row-gap:58px;margin-top:0;grid-template-columns:310px 660px 1fr}
+.track,.scale-head{margin-right:200px}.track b{right:-200px;width:170px}
+#metric .lg{margin-top:48px!important}
+/* 15 */
+.how3 li{font-size:23px;padding:12px 22px}.how3 b{font-size:28px}
+#atlas .kpi{font-size:128px!important}
+#atlas .mapcard{padding:14px 24px 20px}
+/* 16 */
+#pool .body.g66{margin-top:0;height:100%}
+#pool .qscale{font-size:22px}#pool .quota{height:110px;font-size:24px}
+#pool .card>.k{font-size:28px}
+#pool .qcap{font-size:24px}
+#pool .sieve span{font-size:26px}
+/* 17 */
+.map4 .tg{font-size:24px}
+.map4 .card{padding:26px 28px 18px}
+.map4 h3{font-size:42px;margin-top:6px}
+.map4 .r{font-size:25px;margin-top:8px}
+.map4 .viz{margin-top:14px}
+.map4 .cap{display:none}
+.map4 .bars0 div{grid-template-columns:134px 1fr;font-size:22px;line-height:1.2}.map4 .bars0 b{font-size:22px}
+/* 18~21: 영상이 없으면 가운데 큰 단추, 있으면 오른쪽 위 작은 단추 */
+.slide:has(.frame.demo) header .live{display:none}
+.frame.demo{border:0;background:var(--card)}
+.frame .go{font-family:var(--display);font-weight:800;font-size:46px;letter-spacing:-.02em;padding:34px 64px;border-radius:999px;background:var(--accent);color:var(--on-accent);text-decoration:none}
+.slide header .live{font-size:24px;padding:14px 26px}
+.see.sync{gap:12px}
+.see.sync li{font-size:23px;padding:14px 22px}.see.sync li b{font-size:28px}
+#demo2 .see.sync,#demo3 .see.sync,#demo4 .see.sync{gap:16px}
+.slide:has(.see.sync){grid-template-rows:170px minmax(0,1fr) auto}
+/* 22 */
+.swatches div{font-size:22px;letter-spacing:-.03em}
+.swatches i{height:72px}
+.rules{margin-top:28px}.rules .card{padding:30px 34px}
+.rules .k{font-size:26px}
+.db .r,.bars0 div,.bars0 b{font-size:23px}
+.db .r{grid-template-columns:166px 1fr 126px}.db .ax em{font-size:20px}
+.rules .bars0 div{grid-template-columns:150px 1fr}
+.twin{grid-template-columns:1fr}.twin div{font-size:24px;padding:18px 24px}
+/* 23 */
+#web .arch{transform:scale(.985);transform-origin:0 0}
+.arch .box{font-size:26px}.arch .box b{font-size:38px}
+.arch .box .tag{font-size:23px;margin-top:18px;padding:6px 16px}
+.arch svg text{font-size:24px}
+/* 24 */
+.fixes .p{font-size:28px}.fixes h3{font-size:48px}.fixes .e{font-size:28px;color:var(--ink2)}
+.fixes .p::before{color:var(--ink);margin-right:8px}
+/* 25 */
+.res .card{padding:34px 38px}
+.res .lg{font-size:22px;gap:2px 18px}
+.res ul:not(.stats){gap:18px}
+.res ul:not(.stats) li{font-size:24px;padding-left:0}
+.res ul:not(.stats) li::before{display:none}
+.res ul:not(.stats) li b{display:block;font-size:29px;color:var(--ink)}
+.res .big{font-size:132px}
+.res .stats li{font-size:27px}.res .stats b{font-size:76px}
+.stats b[data-live]{min-width:.6em;display:inline-block;text-align:right}
+/* 26 */
+.offer .lg,.offer .lg .u2{font-size:22px}
+.offer .chart .vv{paint-order:stroke;stroke:var(--card);stroke-width:12;font-size:36px}
+/* 27 */
+.sum4 .card{padding:36px 32px}
+.sum4 .k{font-size:28px}
+.sum4 h3{font-size:42px;min-height:3.66em}
+.sum4 .viz{margin-top:auto}
+.sum4 .cap{font-size:25px}
+.sum4 .cmp div{font-size:25px;padding:10px 0}
+.sum4 .drop{font-size:120px}
+/* 28 */
+.why3 .card{padding:28px 30px 22px}
+.why3 .card .k{font-size:24px;margin-top:10px}
+.why3 .lg,.why3 .lg .u{font-size:22px}
+.why3 .chart .ax{font-size:21px;fill:var(--ink2)}
+.why3 .chart .st{font-size:21px}.why3 .chart .v{font-size:25px}
+.why3 .chart{margin:6px 0 10px}
+.why3 .src{font-size:20px}
+/* 29 */
+.cage{grid-template-columns:1fr 1fr;gap:28px}
+.cage .k{font-size:28px}
+.cage ul{gap:22px 44px;margin-top:30px}
+.cage li,.cage li b{font-size:33px}
+.cage .nm i{width:22px;height:22px}
+.cage .outc{border:0;box-shadow:inset 0 0 0 3px var(--accent)}
+.cage .in{border:0}
+.cage .s{font-size:25px}
+/* 30 */
+#end h1{font-size:62px;white-space:nowrap}
+#end .mark{font-size:104px}
+#end .links{font-size:32px}
+#end .qr{width:440px;height:440px}
+/* 부록 */
+.qa .card .s,#qa-atlas .card .s{font-size:26px}
+.qa .card h3{font-size:42px}
+.qa .wrow span b{font-size:22px}
+
+.slide{text-wrap:pretty}
+/* 실험 숫자가 들어오기 전에는 옅은 줄표 */
+.stats b[data-live]:not(.filled){position:relative;top:.22em;color:var(--ink3);font-weight:300;opacity:.6}
+/* 5장 막대: 바탕 칸 = 100% */
+.hb::before{content:"";grid-column:2;grid-row:1;height:40px;border-radius:10px;background:var(--card2)}
+.hb>*{grid-row:1}.hb>span{grid-column:1}.hb>i{grid-column:2}.hb>b{grid-column:3}
+/* 11 */
+.route .card{padding:22px 24px 16px}
+.route .who{margin-top:10px}
+.route .tl,.route .shot,.route .vs,.route .q,.route .grid12{margin-top:16px}
+.route .lg.two{line-height:1.22;margin-top:12px}
+/* 12 */
+#slots .body{align-content:stretch;grid-template-rows:minmax(0,1fr)}
+/* 14 */
+.feedrows{row-gap:76px}
+/* 15 */
+#atlas .kpi{font-size:112px!important;margin-top:0}
+#atlas .kpi-label{margin-top:14px!important}#atlas .kpi-label:first-child{margin-top:0!important}
+.how3{margin-top:10px;gap:10px}.how3 li{padding:9px 22px}
+/* 16 */
+#pool .body.g66{align-content:stretch;grid-template-rows:minmax(0,1fr)}
+#pool .quota{height:140px}
+/* 17 */
+.map4 .planets{flex-wrap:nowrap;gap:9px}
+.map4 .planets i{flex:none;width:calc(var(--d)*.66);height:calc(var(--d)*.66)}
+/* 18~21 */
+.see.sync li{font-size:22px}
+/* 23 */
+.arch .box{padding:20px 32px}
+.arch .box b{margin-bottom:2px}
+/* 27 */
+.sum4 .drop{font-size:104px;gap:8px}
+.sum4 h3{font-size:44px}
+.sum4 .strip i{aspect-ratio:1}
+/* 28 */
+.why3 .chart .ax{font-size:20px}.why3 .chart .xl{font-size:19px}
+/* 29 */
+.cage ul{row-gap:36px}
+
+/* 26→25장: 초록은 '나'에만. 내려감 = 흰색, 처음·그대로 = 회색, 올라감 = 빨강 */
+.offer .b,.offer .lg i.b{fill:#fff;background:#fff}.offer .vv.b{fill:#fff}
+.offer .n,.offer .lg i.n{fill:#8a8a96;background:#8a8a96}.offer .vv.n{fill:var(--ink2)}
+
+/* 12장: 칸 종류 다섯 색. 왼쪽 칸과 오른쪽 범례가 같은 색 */
+#slots .slots div{background:var(--kc);color:#fff}
+#slots .slots div em{color:#fff;opacity:.65}
+#slots .kinds div{grid-template-columns:34px 1fr auto;column-gap:20px}
+#slots .kinds i{width:34px;height:34px;border-radius:9px;transform:none}
+/* 칸은 어둡게, 색은 점과 이름과 옅은 바탕에만 */
+#slots .slots div{background:color-mix(in srgb,var(--kc) 13%,#0d1222);color:var(--kc);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--kc) 38%,transparent);font-size:26px;position:relative}
+#slots .slots div em{color:#fff;opacity:.45}
+#slots .slots div::after{content:"";position:absolute;right:18px;top:18px;width:20px;height:20px;border-radius:6px;background:var(--kc)}
+#slots .kinds i{width:26px;height:26px;border-radius:8px}
