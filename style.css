@@ -1409,7 +1409,8 @@ html.touch .vg-go{padding-left:16px}
 body[data-tab="explore"] .art-cover{position:relative;isolation:isolate;color:var(--text)}
 body[data-tab="explore"] .art-cover::before{content:"";position:absolute;top:-400px;bottom:0;left:-100vw;right:-100vw;z-index:-1;background:var(--deepbg)}
 body[data-tab="explore"] .art-cover .rc-cat{color:var(--cn)}
-body[data-tab="explore"] .deep-zone::before{background:linear-gradient(var(--deepbg),var(--deepbg) calc(100% - 220px),var(--artbg))}
+body[data-tab="explore"] .deep-zone::before{background:var(--deepbg)}
+body[data-tab="explore"] .article::before{background:var(--deepbg)}   /* 체험 탭은 끝까지 남색: 빙산 아래가 회색 → 흰색으로 바뀌던 문제 */
 /* 유니버스 범례: 핵심 두 줄을 굵게, 나머지는 작게 */
 .uni-legend .lg-key{font-weight:700;color:#fff}
 .uni-legend .lg-hd{font-size:11.5px;color:rgba(219,231,255,.55);margin-top:8px;padding-top:6px;border-top:1px solid rgba(127,184,255,.2)}
