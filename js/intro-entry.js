@@ -11,7 +11,12 @@
   const box = $('introEntry'); if (!box) return;
   const qs = new URLSearchParams(location.search);
   const arrived = location.hash === '#upload';
-  if (qs.has('nointro')) { box.remove(); return; }
+  if (qs.has('nointro')) {
+    box.remove();
+    $('linkIntro')?.remove();
+    $('navIntroSide')?.remove();
+    return;
+  }
 
   let rec = null;
   try { rec = JSON.parse(store.get('intro') || 'null'); } catch {}
@@ -27,7 +32,7 @@
       + ` <a href="intro/">다시 하기</a>`;
     sum.classList.remove('hidden'); box.querySelector('.ie-ask').classList.add('hidden'); box.classList.add('slim');
     box.classList.remove('hidden');
-  } else if (!(arrived && rec?.skipped)) {
+  } else if (qs.has('intro')) {
     box.classList.remove('hidden');
   }
   $('introSkip').onclick = collapse;

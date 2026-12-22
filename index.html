@@ -7,17 +7,17 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
-<link rel="stylesheet" href="style.css?v=1218ze">
+<link rel="stylesheet" href="style.css?v=1222i">
 <link rel="stylesheet" href="cardpack.css?v=1218w">
-<link rel="stylesheet" href="mobile.css?v=1218s">
+<link rel="stylesheet" href="mobile.css?v=1222h">
 </head>
 <body>
 <header>
   <div class="hl">
     <button class="burger" id="burger" aria-label="메뉴 열기/닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-    <a class="logo" href="./" aria-label="ebuTuoY 홈">
+    <a class="logo" href="./" aria-label="ebuTuoY 홈" title="거울에 비춘 YouTube">
       <svg viewBox="0 0 29 20" aria-hidden="true"><rect width="29" height="20" rx="5.5" fill="var(--accent)"/><path d="M18 5.5v9l-7.5-4.5z" fill="#fff"/></svg>
-      ebuTuoY<sup>RK</sup>
+      <span>ebuTuoY<sup>RK</sup></span>
     </a>
   </div>
   <div class="hc">
@@ -30,7 +30,7 @@
   <div class="hr">
     <button class="create" id="btnCreate"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>새로 분석</span></button>
     <button class="icon-btn bell" aria-label="알림" title="알림은 없어요. 알고리즘도 없어요."><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
-    <span class="avatar" id="avatar" title="나">나</span>
+    <button class="avatar" id="avatar" type="button" title="나">나</button>
   </div>
 </header>
 
@@ -60,8 +60,10 @@
   </div>
   <div id="sideStart">
     <hr>
-    <div class="navh">ebuTuoY 더보기</div>
-    <button class="nav" id="btnSampleSide"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>샘플 결과 보기</button>
+    <div class="navh">먼저 둘러보기</div>
+    <a class="nav" id="navIntroSide" href="intro/"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>알고리즘에 갇혀보기</a>
+    <button class="nav" id="btnSampleSide"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>예시 피드 구경</button>
+    <button class="nav" id="btnBrowseSide"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3 20c1-3.2 3.2-5 6-5s5 1.8 6 5"/><path d="M16 15.5c2 .3 3.6 1.6 4.5 4.5"/></svg>다른 사람 피드 엿보기</button>
   </div>
   <hr>
   <div class="foot"><b>ebuTuoY</b> · 내가 보지 못하는 유튜브<br>데이터 시각화 과제용 데모<br>YouTube와 관련이 없어요<br>© 2026 BAF_14</div>
@@ -70,29 +72,171 @@
 <main id="top">
   <!-- 업로드 -->
   <section class="upload" id="viewUpload">
-    <!-- 도입부 체험 입구 (js/intro-entry.js가 상태에 따라 보여 주거나 접음, ?nointro면 숨김) -->
-    <div class="intro-entry hidden" id="introEntry">
-      <div class="ie-ask">
-        <p class="ie-lede">토요일 아침 10:12, 단톡방 알림에 깼어요.<br>분석 전에 1분만 하루를 보내 보세요.</p>
-        <div class="ie-btns"><a class="btn primary" href="intro/">도입부 체험하기</a><button class="btn" id="introSkip" type="button">바로 분석하기</button></div>
+    <div class="up-desk">
+      <!-- 도입부 체험 결과 한 줄 (체험을 마쳤거나 ?intro=1일 때만 표시, ?nointro면 숨김) -->
+      <div class="intro-entry hidden" id="introEntry">
+        <div class="ie-ask">
+          <p class="ie-lede">토요일 아침 10:12, 단톡방 알림에 깼어요.<br>분석 전에 1분만 하루를 보내 보세요.</p>
+          <div class="ie-btns"><a class="btn primary" href="intro/">도입부 체험하기</a><button class="btn" id="introSkip" type="button">바로 분석하기</button></div>
+        </div>
+        <p class="ie-sum hidden" id="introSum"></p>
       </div>
-      <p class="ie-sum hidden" id="introSum"></p>
+
+      <!-- 유튜브 빈 홈 콘셉트 카드 -->
+      <div class="up-card">
+        <div class="up-mirror" id="upMirror" tabindex="0" role="button" aria-label="ebuTuoY를 세로 거울에 비추면 YouTube가 돼요">
+          <div class="up-mreal" aria-hidden="true">
+            <span class="mc mc-ico" data-p="7"><svg viewBox="0 0 29 20"><rect width="29" height="20" rx="5.5" fill="var(--accent)"/><path d="M18 5.5v9l-7.5-4.5z" fill="#fff"/></svg></span><span class="mc" data-p="6">e</span><span class="mc" data-p="5">b</span><span class="mc" data-p="4">u</span><span class="mc" data-p="3">T</span><span class="mc" data-p="2">u</span><span class="mc" data-p="1">o</span><span class="mc" data-p="0">Y</span>
+          </div>
+          <div class="up-maxis" aria-hidden="true"><i></i></div>
+          <div class="up-mglass" aria-hidden="true">
+            <div class="up-msheen"></div>
+            <div class="up-mref">
+              <span class="mc" data-p="0">Y</span><span class="mc" data-p="1">o</span><span class="mc" data-p="2">u</span><span class="mc" data-p="3">T</span><span class="mc" data-p="4">u</span><span class="mc" data-p="5">b</span><span class="mc" data-p="6">e</span><span class="mc mc-ico" data-p="7"><svg viewBox="0 0 29 20"><path fill="currentColor" fill-rule="evenodd" d="M5.5 0h18A5.5 5.5 0 0 1 29 5.5v9a5.5 5.5 0 0 1-5.5 5.5h-18A5.5 5.5 0 0 1 0 14.5v-9A5.5 5.5 0 0 1 5.5 0ZM11 5.5v9l7.5-4.5Z"/></svg></span>
+            </div>
+          </div>
+        </div>
+        <h1>아직 뒤집을 유튜브가 없어요</h1>
+        <p class="up-desc">내 유튜브 홈 화면을 보여 주면 정반대의 유튜브를 만들어 드려요.<br>캡처는 분석에만 쓰이고 어디에도 저장되지 않아요.</p>
+
+        <div class="up-methods">
+          <button class="up-method up-method--cap hidden" id="btnTabCap" type="button">
+            <span class="up-tag">추천</span>
+            <span class="up-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+            <strong id="tabCapTitle">유튜브 탭 자동 캡처</strong>
+            <span id="tabCapSub">유튜브 탭을 고르고 스크롤하면 자동 저장</span>
+          </button>
+          <div class="up-method up-method--drop drop" id="drop" tabindex="0" role="button" aria-label="캡처 이미지 선택">
+            <span class="up-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></span>
+            <strong>캡처 이미지 올리기</strong>
+            <span>끌어다 놓기 · 클릭 · Ctrl+V (최대 16장)</span>
+          </div>
+        </div>
+        <p class="cap-note hidden" id="capNote" role="status" aria-live="polite"></p>
+      </div>
     </div>
-    <h1>내 유튜브 홈 화면을 올리면<br>정반대의 유튜브를 보여 드려요</h1>
-    <p>PC 유튜브 홈을 새로고침하며 캡처한 화면을 10장 이상 올려주세요. 구독 목록 캡처를 함께 올려도 돼요.<br>캡처는 분석을 위해 Gemini로만 전송되고 어디에도 저장되지 않아요.</p>
-    <div class="drop" id="drop" tabindex="0" role="button" aria-label="캡처 이미지 선택">
-      <strong>여기에 캡처를 끌어다 놓거나 눌러서 선택</strong>
-      <span>붙여넣기(Ctrl+V)도 돼요 · PNG/JPG · 최대 16장</span>
-    </div>
+
     <input type="file" id="file" accept="image/*" multiple class="hidden">
     <div class="thumbs" id="thumbs"></div>
     <div class="count" id="count"></div>
     <div class="actions">
       <button class="btn primary" id="btnRun" disabled>분석 시작</button>
-      <button class="btn hidden" id="btnTabCap" type="button">유튜브 탭 자동 캡처</button>
-      <button class="btn" id="btnSample">샘플 결과 보기</button>
     </div>
-    <p class="cap-note hidden" id="capNote" role="status" aria-live="polite"></p>
+
+    <!-- 먼저 둘러보기: 유튜브 순정 포맷 1:1 매칭 (인라인 프리뷰 영상 + 재생목록 스택 + 실시간 익명 채널 선반) -->
+    <div class="up-shelf">
+      <div class="up-shelf-h">
+        <h2>먼저 둘러보기</h2>
+        <span>캡처를 올리기 전에 바로 체험해 보세요</span>
+      </div>
+
+      <div class="up-grid">
+        <!-- ① 1분 도입부: 호버 시 무음 인라인 프리뷰가 재생되는 유튜브 영상 카드 -->
+        <a class="card up-v up-vid" id="linkIntro" href="intro/">
+          <div class="thumb up-vid-thumb">
+            <div class="up-vid-stage" aria-hidden="true">
+              <!-- 장면 1 (기본 썸네일 & 루프 시작): 10:12 토요일 아침 잠금화면 + 단톡방 알림 -->
+              <div class="uv-scene uv-s1">
+                <div class="uv-sun"></div>
+                <div class="uv-day">토요일 아침</div>
+                <div class="uv-clock">10:12</div>
+                <div class="uv-notif">
+                  <span class="uv-napp">💬</span>
+                  <div class="uv-ntxt">
+                    <b>우리 다섯 <small>방금</small></b>
+                    <span>야 이거 봤어? 유튜브 링크 보냄</span>
+                  </div>
+                </div>
+              </div>
+              <!-- 장면 2 (호버 시 재생): 추천 피드가 한 가지 초록 주제로 좁아지는 과정 -->
+              <div class="uv-scene uv-s2">
+                <div class="uv-phone">
+                  <div class="uv-ptop"><span>10:38</span><b class="uv-pstat">같은 주제 84%</b></div>
+                  <div class="uv-pfeed">
+                    <div class="uv-prow r1"><i></i><div><b></b><s></s></div></div>
+                    <div class="uv-prow r2"><i></i><div><b></b><s></s></div></div>
+                    <div class="uv-prow r3"><i></i><div><b></b><s></s></div></div>
+                  </div>
+                </div>
+              </div>
+              <!-- 장면 3 (호버 시 재생): 11:47 순삭 엔딩 -->
+              <div class="uv-scene uv-s3">
+                <div class="uv-clock uv-clock--end">11:47</div>
+                <p class="uv-endmsg">영상 5개만 골랐을 뿐인데<br><b>오전이 한 주제로 갇혔어요</b></p>
+              </div>
+            </div>
+            <!-- 유튜브 PC 홈 호버 인라인 컨트롤(음소거 · 자막) + 하단 진행바 -->
+            <div class="yt-ihud" aria-hidden="true">
+              <span class="yt-ibtn"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></span>
+              <span class="yt-ibtn"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 10.5a1.8 1.8 0 1 0 0 3M16.5 10.5a1.8 1.8 0 1 0 0 3"/></svg></span>
+            </div>
+            <div class="yt-scrub" aria-hidden="true"><i></i></div>
+            <span class="dur">1:00</span>
+          </div>
+          <div class="details">
+            <span class="ava yt-ava-eb" aria-hidden="true"><svg viewBox="0 0 29 20"><rect width="29" height="20" rx="5.5" fill="var(--accent)"/><path d="M18 5.5v9l-7.5-4.5z" fill="#fff"/></svg></span>
+            <div class="meta">
+              <h3 class="title">토요일 아침 10:12, 단톡방 링크 하나로 피드가 한 주제로 잠식되기까지</h3>
+              <div class="sub yt-chline"><span>ebuTuoY</span><svg class="yt-verified" viewBox="0 0 24 24" aria-label="인증됨"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.4 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7z"/></svg></div>
+              <div class="sub">1분 체험 시뮬레이션 · 마우스를 올려 미리보기</div>
+            </div>
+            <span class="more" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></svg></span>
+          </div>
+        </a>
+
+        <!-- ② 예시 피드(게이머 A): 유튜브 순정 재생목록(Mix) 2단 스택 카드 -->
+        <button class="card up-v up-plist" id="btnSample" type="button">
+          <div class="yt-pl-stack" aria-hidden="true"><i class="s2"></i><i class="s1"></i></div>
+          <div class="thumb yt-pl-thumb">
+            <img id="samplePlThumb" src="https://i.ytimg.com/vi/HNoz-Yf9JL4/mqdefault.jpg" alt="게이머 A의 정반대 유튜브 피드 대표 썸네일" loading="eager">
+            <div class="yt-pl-grad" aria-hidden="true"></div>
+            <span class="yt-pl-cnt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M15 13.5v6l5-3z" fill="currentColor"/></svg>동영상 60개</span>
+            <div class="yt-pl-hover" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+              <span>전체 피드 보기</span>
+            </div>
+          </div>
+          <div class="details">
+            <span class="ava" style="background:#5c6bc0">게</span>
+            <div class="meta">
+              <h3 class="title">롤·축구·IT만 보던 사람의 정반대 유튜브 피드</h3>
+              <div class="sub">게이머 A · 원본 영상 96개 분석</div>
+              <div class="sub yt-pl-link">전체 재생목록 보기</div>
+            </div>
+            <span class="more" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></svg></span>
+          </div>
+        </button>
+      </div>
+
+      <!-- ③ 다른 사람 피드: 유튜브 순정 '추천 채널' 선반 (실제 익명 공유 데이터 연동) -->
+      <div class="up-chshelf">
+        <div class="up-chhead">
+          <div class="up-chtitle">
+            <h3>다른 사람들의 유튜브 채널</h3>
+            <span id="browseStartSub">익명으로 공유된 실제 피드</span>
+          </div>
+          <button class="up-chall" id="btnBrowseStart" type="button">전체 채널 보기</button>
+        </div>
+        <div class="up-chgrid" id="upChList" aria-live="polite">
+          <button class="yt-chcard is-skel" type="button" data-open-viewer="1">
+            <div class="yt-chtop"><span class="yt-chava" style="background:#7a4aba">게</span><div class="yt-chwho"><b>20대 · 남 · INTP</b><span>@20대_남_INTP</span></div></div>
+            <div class="yt-chmeta"><div class="yt-chbar"><i style="width:46%;background:#a572f0"></i><i style="width:24%;background:#57cd78"></i><i style="width:30%;background:#adb4ff"></i></div><span>채널 불러오는 중…</span></div>
+            <span class="yt-sub-pill">피드 보기</span>
+          </button>
+          <button class="yt-chcard is-skel" type="button" data-open-viewer="1">
+            <div class="yt-chtop"><span class="yt-chava" style="background:#30add6">음</span><div class="yt-chwho"><b>20대 · 여 · ENFP</b><span>@20대_여_ENFP</span></div></div>
+            <div class="yt-chmeta"><div class="yt-chbar"><i style="width:38%;background:#5adcff"></i><i style="width:28%;background:#f7cd36"></i><i style="width:34%;background:#f87ce0"></i></div><span>채널 불러오는 중…</span></div>
+            <span class="yt-sub-pill">피드 보기</span>
+          </button>
+          <button class="yt-chcard is-skel" type="button" data-open-viewer="1">
+            <div class="yt-chtop"><span class="yt-chava" style="background:#2171cc">뉴</span><div class="yt-chwho"><b>30대 · 남 · ISTJ</b><span>@30대_남_ISTJ</span></div></div>
+            <div class="yt-chmeta"><div class="yt-chbar"><i style="width:42%;background:#479cff"></i><i style="width:26%;background:#b9e363"></i><i style="width:32%;background:#57cd78"></i></div><span>채널 불러오는 중…</span></div>
+            <span class="yt-sub-pill">피드 보기</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div class="error hidden" id="error" role="alert"></div>
   </section>
 
@@ -120,6 +264,29 @@
   </div>
 
   <section class="hidden" id="viewResult">
+    <!-- 다른 사람 보고서 보기: 유튜브 채널 프로필 헤더 (하단 플로팅 바 대체) -->
+    <div class="vw-head hidden" id="vwHead" role="region" aria-label="보고 있는 익명 유튜브 채널">
+      <div class="vw-prof">
+        <span class="vw-ava" id="vwAva">익</span>
+        <div class="vw-info">
+          <div class="vw-title-row">
+            <h2 id="vwName">익명 채널</h2>
+            <span class="vw-badge" id="vwPos"></span>
+          </div>
+          <div class="vw-meta" id="vwMeta"></div>
+          <div class="vw-spec" id="vwSpec" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="vw-ctrl" role="toolbar" aria-label="익명 채널 전환">
+        <div class="vw-stepper">
+          <button class="vw-icon-btn" id="vwPrev" type="button" aria-label="이전 채널" title="이전 채널 (Alt+←)"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <button class="vw-pick-btn" id="vwPickBtn" type="button" aria-haspopup="dialog" aria-expanded="false"><span id="vwPickLbl">다른 채널</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button class="vw-icon-btn" id="vwNext" type="button" aria-label="다음 채널" title="다음 채널 (Alt+→)"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+        </div>
+        <button class="vw-home-btn" id="vwHome" type="button">내 피드로</button>
+      </div>
+    </div>
+
     <!-- 3. 반대 피드 -->
     <div class="anchor" id="s-feed">
       <div class="chips" id="chips"></div>
@@ -320,23 +487,33 @@
   </section>
 </main>
 
-<!-- 다른 사람 보고서: 전환 카드와 넘기기 바 -->
+<!-- 다른 사람 보고서: 전환 카드와 유튜브 계정 전환 스타일 팝오버 -->
 <div class="vw-card hidden" id="vwCard" role="status" aria-live="polite">
   <div class="vw-idx" id="vwIdx"></div>
   <div class="vw-who" id="vwWho"></div>
   <div class="vw-sub" id="vwSub"></div>
 </div>
-<div class="vw-bar hidden" id="vwBar" role="toolbar" aria-label="다른 사람 보고서 넘기기">
-  <button class="btn" id="vwPrev" aria-label="이전 보고서">이전</button>
-  <select class="input" id="vwFilter" aria-label="보고서 고르기">
-    <option value="all">모든 사람</option>
-    <option value="same">나와 같은 나이대·성별</option>
-    <option value="mbti">나와 같은 MBTI</option>
-    <option value="far">나와 가장 다른 사람부터</option>
-  </select>
-  <span class="vw-pos" id="vwPos"></span>
-  <button class="btn" id="vwHome">내 보고서로</button>
-  <button class="btn primary" id="vwNext">다음 보고서</button>
+<div class="vw-menu hidden" id="vwMenu" role="dialog" aria-label="익명 채널 전환">
+  <div class="vw-mhead">
+    <div class="vw-mtitle">
+      <b>익명 채널 전환</b>
+      <span id="vwMenuCnt"></span>
+    </div>
+    <button class="vw-mx" id="vwMenuX" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="vw-mfilters hidden" id="vwFilters" role="tablist" aria-label="채널 필터">
+    <button type="button" data-f="all" aria-pressed="true">전체</button>
+    <button type="button" data-f="same">같은 나이·성별</button>
+    <button type="button" data-f="mbti">같은 MBTI</button>
+    <button type="button" data-f="far">정반대 취향순</button>
+  </div>
+  <div class="vw-mlist" id="vwList" role="listbox" aria-label="공유된 익명 채널 목록"></div>
+  <div class="vw-mfoot">
+    <button class="vw-mhome" id="vwMenuHome" type="button">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      <span id="vwMenuHomeLbl">내 피드로 돌아가기</span>
+    </button>
+  </div>
 </div>
 
 <!-- 1·2. 분석 텍스트 → 캡처 넘기기 → 반전 -->
@@ -355,13 +532,15 @@
 
 <script src="js/vendor/d3.min.js"></script>
 <script src="js/data.js"></script>
-<script src="js/app.js?v=1218t"></script>
+<script src="js/app.js?v=1222e"></script>
 <script src="js/people.js"></script>
 <script src="js/viz.js"></script>
 <script src="js/explore.js?v=1218z"></script>
+<script src="js/taste.js?v=1222h"></script>
+<script src="js/yt-ui.js?v=1222i"></script>
 <script src="js/tabs.js?v=1218r"></script>
 <script src="js/recap.js?v=1218zd"></script>
-<script src="js/viewer.js"></script>
+<script src="js/viewer.js?v=1222e"></script>
 <script src="js/intro-entry.js"></script>
 <script src="js/hint.js"></script>
 <script src="js/touch.js"></script>

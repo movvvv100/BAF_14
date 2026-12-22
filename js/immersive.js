@@ -236,7 +236,7 @@ const V = {
     new IntersectionObserver(es => { this.visible = es[0].isIntersecting; if (this.visible){ this.loop(); this.loadBerg(); } }, {threshold: .01}).observe(stage);
     addEventListener('keydown', e => {
       if (e.defaultPrevented || e.isComposing) return;
-      if (document.documentElement.classList.contains('cp-lock')) return;
+      if (document.documentElement.classList.contains('cp-lock') || document.documentElement.classList.contains('ts-lock')) return;
       const isOpen = id => { const el = $(id); return !!el && !el.classList.contains('hidden'); };
       if (isOpen('ask') || isOpen('stage') || isOpen('vwCard')) return;
       // 우주 모드에선 02 무대가 화면 가운데를 차지할 때만 Enter를 받는다 (03장으로 내려간 뒤 Enter를 누르면 행성 진입이 다시 시작되던 문제)

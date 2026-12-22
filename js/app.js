@@ -663,7 +663,6 @@ function renderFeed(){
   const kinds = ['all', ...KIND_ORDER.filter(k => all.some(v => v && v.kind === k))];
   if (!kinds.includes(feedKind)) feedKind = 'all';
   const tags = [];
-  if (STATE.viewing) tags.push(`<b>${esc(STATE.viewing.label)}</b>의 반대 피드`);
   if (STATE.A.sample) tags.push('샘플');
   if (!STATE.live) tags.push('YouTube 한도 초과 · 검색 링크만 표시돼요');
   else if (STATE.pool) tags.push('YouTube 한도가 끝나 미리 모아 둔 영상으로 채웠어요');
@@ -671,6 +670,7 @@ function renderFeed(){
   const note = tags.length ? `<span class="note">${tags.join(' · ')}</span>` : '';
   $('chips').innerHTML = kinds.map(k => `<button class="chip" type="button" aria-pressed="${k===feedKind}" data-kind="${k}">${KIND_CHIP[k]}</button>`).join('') + fresh + note;
   $('grid').innerHTML = feedItems().map(v => cardHTML(v)).join('');
+  if (typeof Taste !== 'undefined') Taste.markCards();
 }
 function refreshFeed(scrollTop = false){
   if (!STATE || !STATE.sets?.length) return;
@@ -704,11 +704,11 @@ function show(state, opt = {}){
   setTheme(STATE.A.siteTheme || 'dark');
   if (!STATE.viewing){
     document.body.classList.remove('viewing'); delete document.documentElement.dataset.viewing;
-    $('vwBar')?.classList.add('hidden');
+    $('vwHead')?.classList.add('hidden'); $('vwMenu')?.classList.add('hidden');
+    const av = $('avatar');
+    if (av){ av.classList.remove('is-viewing'); av.style.removeProperty('--vw-c'); av.textContent = '나'; av.title = '나'; }
   }
   renderFeed(); renderSideChannels(); window.scrollTo(0,0); setNav('top');
-  $('avatar').textContent = STATE.viewing ? '익' : '나';
-  $('avatar').title = STATE.viewing ? STATE.viewing.label : '나';
   try { Viz.render(STATE); } catch(e){ console.error('시각화 오류', e); }
   try { Explore.render(STATE); } catch(e){ console.error('탐험 시각화 오류', e); }
 }
@@ -824,6 +824,7 @@ function refreshThumbs(){
   $('thumbs').innerHTML = images.map((im,i)=>`<div><img src="${im.url}" alt="캡처 ${i+1}"><button data-i="${i}" aria-label="캡처 ${i+1} 삭제">×</button></div>`).join('');
   $('count').textContent = images.length ? `${images.length}장 선택됨` + (images.length<10 ? ' · 10장 이상이면 분석이 더 정확해요' : '') : '';
   $('btnRun').disabled = !images.length;
+  $('btnRun').textContent = images.length ? `분석 시작 (${images.length}장)` : '분석 시작';
 }
 async function addFiles(files){
   for (const f of files){ if (!f.type.startsWith('image/') || images.length>=CONFIG.MAX_IMAGES) continue; try { images.push(await fileToJpeg(f)); } catch(e){ console.warn(e); } }
@@ -849,10 +850,13 @@ const TabCap = {
     return true;
   },
   syncUI(note){
-    const btn = $('btnTabCap'), el = $('capNote');
+    const btn = $('btnTabCap'), el = $('capNote'), ttl = $('tabCapTitle'), sub = $('tabCapSub');
     if (btn){
       btn.classList.toggle('rec', this.on);
-      btn.textContent = this.on ? `캡처 중지 (${images.length}/${CONFIG.MAX_IMAGES})` : '유튜브 탭 자동 캡처';
+      const tag = btn.querySelector('.up-tag');
+      if (tag) tag.textContent = this.on ? '캡처 중' : '추천';
+      if (ttl) ttl.textContent = this.on ? `캡처 중지 (${images.length}/${CONFIG.MAX_IMAGES})` : '유튜브 탭 자동 캡처';
+      if (sub) sub.textContent = this.on ? '유튜브 탭에서 스크롤하거나 새로고침하세요' : '유튜브 탭을 고르고 스크롤하면 자동 저장';
     }
     if (el){
       if (note){ el.textContent = note; el.classList.remove('hidden'); }
@@ -945,7 +949,7 @@ $('btnMic').onclick = () => {
 $('btnCreate').onclick = () => { if (STATE) $('btnNew').click(); else { window.scrollTo({top:0, behavior:'smooth'}); $('drop').focus(); } };
 $('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
 $('chips').onclick = e => {
-  if (e.target.closest?.('button.chip[data-fresh]')) return refreshFeed(false);
+  if (e.target.closest?.('button.chip[data-fresh]')){ refreshFeed(false); if (typeof Taste !== 'undefined') Taste.onFreshSkip(); return; }
   const b = e.target.closest?.('button.chip[data-kind]');
   if (!b) return;
   const k = b.dataset.kind;
@@ -958,10 +962,12 @@ $('btnNew').onclick = () => {
   STATE = null; setTheme('dark'); Explore.reset();
   document.body.classList.remove('viewing', 'vg-on'); delete document.documentElement.dataset.viewing;
   document.documentElement.classList.remove('vg-lock');
-  $('vwBar')?.classList.add('hidden'); $('s-compare')?.classList.add('hidden');
+  $('vwHead')?.classList.add('hidden'); $('vwMenu')?.classList.add('hidden'); $('s-compare')?.classList.add('hidden');
   $('viewResult').classList.add('hidden'); $('viewUpload').classList.remove('hidden');
   $('sideResult').classList.add('hidden'); $('sideStart').classList.remove('hidden');
-  $('avatar').textContent = '나'; $('avatar').title = '나';
+  if (typeof Viewer !== 'undefined') Viewer.watchStartShelf?.();
+  const av = $('avatar');
+  if (av){ av.classList.remove('is-viewing'); av.style.removeProperty('--vw-c'); av.textContent = '나'; av.title = '나'; }
   setNav('top'); window.scrollTo(0,0);
 };
 
@@ -986,9 +992,10 @@ addEventListener('scroll', () => {
   setNav(cur);
 }, {passive:true});
 
-// 반대 영상 카드를 누르면 '탐험'으로 기록 (유니버스·게이지·색이 같이 반응)
+// 반대 영상 카드를 누르면 '안전 시식 모달'(피드) 또는 '탐험'으로 기록
 document.addEventListener('click', e => {
   const c = e.target.closest?.('a.card[data-id]'); if (!c || !STATE) return;
+  if (typeof Taste !== 'undefined' && Taste.intercept(e, c)) return;
   Explore.add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});
 });
 const tip = $('tip');
@@ -1030,4 +1037,65 @@ addEventListener('load', e => {
   let q = 0;
   new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; scan(document); }); }).observe(document.body, {childList: true, subtree: true});
   scan(document);
+})();
+
+// 시작 화면 세로 거울 엠블럼: 커서 각도 반사 + 대칭 글자 쌍(Y↔Y … ◀↔▶) 동시 발광
+(() => {
+  const m = $('upMirror'); if (!m) return;
+  const card = m.closest('.up-card') || m;
+  const pairs = Array.from({length: 8}, (_, i) => [...m.querySelectorAll(`.mc[data-p="${i}"]`)]);
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timers = [], hoveringChar = false;
+  const clearLit = () => pairs.forEach(p => p.forEach(el => el.classList.remove('lit')));
+  const litPair = idx => {
+    clearLit();
+    if (idx != null && pairs[idx]) pairs[idx].forEach(el => el.classList.add('lit'));
+  };
+  const stopWave = () => { timers.forEach(clearTimeout); timers = []; m.classList.remove('waving'); };
+  const playWave = () => {
+    if (reduced()) return;
+    stopWave(); clearLit();
+    void m.offsetWidth;
+    m.classList.add('waving');
+    pairs.forEach((p, i) => {
+      timers.push(setTimeout(() => { if (!hoveringChar) p.forEach(el => el.classList.add('lit')); }, i * 62));
+      timers.push(setTimeout(() => { if (!hoveringChar) p.forEach(el => el.classList.remove('lit')); }, i * 62 + 340));
+    });
+    timers.push(setTimeout(() => m.classList.remove('waving'), 960));
+  };
+  card.addEventListener('pointermove', e => {
+    if (reduced()) return;
+    const r = card.getBoundingClientRect();
+    const t = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+    m.style.setProperty('--mx', ((t - 0.5) * 44).toFixed(1) + '%');
+    m.style.setProperty('--tilt', (-22 + t * 14).toFixed(1) + 'deg');
+  });
+  card.addEventListener('pointerleave', () => {
+    m.style.setProperty('--mx', '0%');
+    m.style.setProperty('--tilt', '-16deg');
+  });
+  m.addEventListener('pointermove', e => {
+    const ch = e.target.closest?.('.mc[data-p]');
+    if (!ch) return;
+    hoveringChar = true; stopWave();
+    litPair(+ch.dataset.p);
+  });
+  m.addEventListener('pointerleave', () => { hoveringChar = false; clearLit(); });
+  m.addEventListener('click', () => { hoveringChar = false; playWave(); });
+  m.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); hoveringChar = false; playWave(); } });
+  setTimeout(playWave, 520);
+})();
+
+// 시작 화면 예시 재생목록 카드: 대표 실사 썸네일이 삭제됐을 경우 예비 풀 ID로 자동 교체
+(() => {
+  const img = $('samplePlThumb'); if (!img) return;
+  const ids = ['HNoz-Yf9JL4', 'FtZFkrLOSxM', 'xaFUU-xo4Xc', 'iOjJvfxZfTw'];
+  (async () => {
+    for (const id of ids){
+      if (await thumbOk(id)){
+        if (!img.src.includes('/' + id + '/')) img.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+        return;
+      }
+    }
+  })();
 })();

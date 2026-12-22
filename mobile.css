@@ -1,5 +1,5 @@
 /* ═════════ 모바일 (폭 640px 이하) — js/mobile.js가 붙이는 요소와 함께 씀 ═════════ */
-.m-up, .m-chips, .m-mbti, #mNav, #mStory { display: none; }
+.m-up, #mNav, #mStory { display: none; }
 
 @media (max-width: 640px) {
   :root { --m-link: #3ea6ff; }
@@ -7,7 +7,7 @@
   main { padding: 0 12px 120px; }
   header { padding: 0 6px 0 12px; gap: 8px; }
   .hl { gap: 8px; }
-  .logo { font-size: 21px; }
+  .logo { font-size: 21px; padding-right: 2px; }
   .logo sup, .icon-btn.bell, #avatar { display: none; }
   .create { width: 40px; height: 40px; padding: 0; justify-content: center; }
 
@@ -22,7 +22,7 @@
 
   /* 1. 업로드: 유튜브 앱의 빈 홈 화면처럼 */
   .upload { margin: 0 auto 24px; }
-  .upload > h1, .upload > p, .upload > .drop, .upload > .intro-entry, #btnSample, #btnTabCap, #capNote { display: none !important; }
+  .up-desk, .up-shelf { display: none !important; }
   .m-up { display: block; }
   .m-tabs { display: flex; gap: 26px; height: 50px; margin: 0 -12px; padding: 0 16px; border-bottom: 1px solid var(--line); }
   .m-tabs > * { display: flex; align-items: center; font-size: 16px; color: var(--text-2); border-bottom: 3px solid transparent; }
@@ -85,10 +85,10 @@
   .badge { left: 10px; bottom: 10px; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
   .dur { right: 10px; bottom: 10px; padding: 2px 8px; border-radius: 10px; font-size: 13px; }
 
-  /* 다른 사람 보고서 넘기기 바: 아래 메뉴 위로 */
-  .vw-bar { bottom: 100px; gap: 6px; padding: 6px; }
-  .vw-bar .btn { height: 38px; padding: 0 12px; font-size: 13px; }
-  .vw-bar select { display: none; }
+  /* 다른 사람 채널 보기: 좁은 화면 머리말에서도 아바타 알약을 노출하되 아이콘만 남겨 편향 지수와 안 겹치게 */
+  #avatar.is-viewing { display: inline-flex; margin-left: 0; padding: 0 7px 0 4px; gap: 3px; height: 34px; }
+  .avatar.is-viewing .av-lbl { display: none; }
+  body.viewing #gauge.in-head .g-tube, body.viewing #btnCreate { display: none; }
 
   /* 아래에 떠 있는 메뉴 */
   body.m-result #mNav { display: grid; }

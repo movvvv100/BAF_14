@@ -32,8 +32,17 @@ const Explore = (() => {
 
   /* ───────── 기록 ───────── */
   function add(v){
-    if (!S || !v?.id || isExplored(v.id)) return;
-    S.explored = explored().concat([{id:v.id, cat:catOf(v.cat), kind:v.kind||'', title:v.title||'', at:Date.now()}]);
+    if (!S || !v?.id) return;
+    const prev = explored().find(x => x.id === v.id);
+    if (prev){
+      if (v.via === 'plant' && prev.via !== 'plant'){
+        prev.via = 'plant';
+        if (v.sec) prev.sec = v.sec;
+        save(); updateAll(v.id);
+      }
+      return;
+    }
+    S.explored = explored().concat([{id:v.id, cat:catOf(v.cat), kind:v.kind||'', title:v.title||'', via:v.via||'plant', ...(v.sec ? {sec:v.sec} : {}), at:Date.now()}]);
     save();
     updateAll(v.id);
   }
@@ -807,7 +816,7 @@ JSON만 출력:
       dispatchEvent(new Event('ebutuoy:render'));
     },
     state: () => S, videos: () => allVideos(), bias: (w = true) => S ? bias(w) : null,
-    add, reset(){ S = null; document.body.classList.remove('in-article','deep','vg-on'); document.documentElement.classList.remove('vg-lock'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); if (window.Voyage && window.Voyage.mode !== 'space') window.Voyage.exit(true); },
+    add, reset(){ S = null; document.body.classList.remove('in-article','deep','vg-on'); document.documentElement.classList.remove('vg-lock'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); if (window.Voyage && window.Voyage.mode !== 'space') window.Voyage.exit(true); dispatchEvent(new Event('ebutuoy:reset')); },
     resize(){ if (S){ Universe.render(); Iceberg.layout(); Iceberg.onScroll(); } }
   };
 })();
