@@ -6,7 +6,7 @@
    - 관점의 스펙트럼 + 다리 놓기
    ═════════════════════════════════════════════════════════════ */
 const Explore = (() => {
-  let S = null;
+  let S = null, dirtyExplore = false, dirtyRecap = false;
   const W_EXPLORE = 3;                  // 탐험한 영상 1개 = 피드 영상 3개만큼의 무게
                                         // 왜 3: 샘플 피드(21개, 지수 35)에 새 카테고리 영상 1개를 넣으면 1배 32, 2~5배 30, 10배 33.
                                         //        1배는 변화가 안 보이고 10배는 그 카테고리로 다시 쏠림 → 결과가 같은 2~5배의 가운데
@@ -49,8 +49,9 @@ const Explore = (() => {
     updateAll(v.id);
   }
   function updateAll(newId){
-    Gauge.update(); Tint.update(); Spectrum.update();
-    Universe.onExplore(newId); Iceberg.mark(); Article.mark();
+    Gauge.update(); Tint.update();
+    if (!dirtyRecap) Spectrum.update();
+    if (!dirtyExplore){ Universe.onExplore(newId); Iceberg.mark(); Article.mark(); }
     dispatchEvent(new Event('ebutuoy:explore'));
   }
   // 비교 기준(한국 인기 영상) 대비 내 비중의 배수 — 유니버스 거리와 표지 제목이 같이 씀
@@ -874,16 +875,29 @@ JSON만 출력:
     }
   };
 
+  function flushTab(tab){
+    if (!S) return;
+    if (tab === 'explore' && dirtyExplore){
+      dirtyExplore = false;
+      Universe.render(); Iceberg.render(); Article.render();
+    } else if (tab === 'recap' && dirtyRecap){
+      dirtyRecap = false;
+      Spectrum.update(); Bridge.render();
+    }
+  }
+  addEventListener('ebutuoy:tab', e => flushTab(e.detail));
+
   return {
     render(state){
       S = state; S.explored = S.explored || [];
-      Gauge.depth = null; Gauge.update(); Tint.update(); Spectrum.update();
-      Universe.played = false; Universe.render(); Iceberg.render(); Bridge.render(); Article.render();
+      Gauge.depth = null; Gauge.update(); Tint.update();
+      Universe.played = false; dirtyExplore = true; dirtyRecap = true;
       dispatchEvent(new Event('ebutuoy:render'));
+      flushTab(document.body.dataset.tab);
     },
     state: () => S, videos: () => allVideos(), bias: (w = true) => S ? bias(w) : null,
-    add, reset(){ S = null; document.body.classList.remove('in-article','deep','vg-on'); document.documentElement.classList.remove('vg-lock'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); if (window.Voyage && window.Voyage.mode !== 'space') window.Voyage.exit(true); dispatchEvent(new Event('ebutuoy:reset')); },
-    resize(){ if (S){ Universe.render(); Iceberg.layout(); Iceberg.onScroll(); } }
+    add, reset(){ S = null; dirtyExplore = false; dirtyRecap = false; document.body.classList.remove('in-article','deep','vg-on'); document.documentElement.classList.remove('vg-lock'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); if (window.Voyage && window.Voyage.mode !== 'space') window.Voyage.exit(true); dispatchEvent(new Event('ebutuoy:reset')); },
+    resize(){ if (S && !dirtyExplore && document.body.dataset.tab === 'explore'){ Universe.render(); Iceberg.layout(); Iceberg.onScroll(); } }
   };
 })();
 let exRz; addEventListener('resize', () => { clearTimeout(exRz); exRz = setTimeout(() => Explore.resize(), 250); });

@@ -2382,3 +2382,9 @@ body[data-tab="explore"] .dcard .dk{color:var(--c,#7ee8ff)}
   .col-stamps{grid-template-columns:repeat(2,minmax(0,1fr))}
   .col-feats{grid-template-columns:1fr}
 }
+
+/* 사이드바 '내 컬렉션' 버튼 기본 스타일 (cardpack.css 비동기 로드 중 FOUC 방지) */
+.cp-entry-nav{font-size:15px;font-weight:600}
+.cp-entry-nav span:first-of-type{overflow:hidden;text-overflow:ellipsis}
+.cp-entry-nav[hidden]{display:none}
+.cp-entry-cnt{margin-left:auto;flex:none;font:500 12px/1 var(--font);color:var(--text-3);font-variant-numeric:tabular-nums}

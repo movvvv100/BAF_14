@@ -3,7 +3,7 @@
    ebuTuoY 시각화: 4. 필터 버블 · 리포트 상세 · 5. 다른 사람들 · 6. 복원
    ═════════════════════════════════════════════════════════════ */
 const Viz = (() => {
-  let S = null;                       // 현재 결과 (STATE)
+  let S = null, dirty = false;        // 현재 결과 (STATE), 리캡 탭 지연 렌더 플래그
   const C = {mine:'var(--accent)', other:'var(--series-1)', pred:'var(--text-3)', accent:'var(--accent)', muted:'var(--text-3)'};
 
   /* ───────── 공통 계산 ───────── */
@@ -472,14 +472,23 @@ JSON만 출력:
     }
   };
 
-  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S) return; drawCloud(); Others.map(); }, 200); });
+  function flush(){
+    if (!S || !dirty || document.body.dataset.tab !== 'recap') return;
+    dirty = false;
+    renderReport();
+    Others.render();
+    Restore.render();
+  }
+  addEventListener('ebutuoy:tab', e => { if (e.detail === 'recap') flush(); });
+  addEventListener('ebutuoy:render', () => flush());
+
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S || dirty || document.body.dataset.tab !== 'recap') return; drawCloud(); Others.map(); }, 200); });
 
   return {
     render(state){
       S = state;
-      renderReport();
-      Others.render();
-      Restore.render();
+      dirty = true;
+      flush();
     },
     share: (age, gender, mbti) => Others.share(age, gender, mbti)
   };
