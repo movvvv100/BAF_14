@@ -475,7 +475,17 @@
   function initLogoPeel(){
     const logo = $('brandLogo'); if (!logo) return;
     const SLANT = 28;
+    const YT_URL = 'https://www.youtube.com';
     let dragging = false, startedOnFlap = false, startX = 0, startY = 0, baseP = 0, curP = 0, moved = false, suppressClick = false, torn = false;
+    let unfurlTimer = null, unfurlRaf = null, navTimer = null;
+
+    const cleanupUnfurl = () => {
+      clearTimeout(unfurlTimer); unfurlTimer = null;
+      clearTimeout(navTimer); navTimer = null;
+      if (unfurlRaf){ cancelAnimationFrame(unfurlRaf); unfurlRaf = null; }
+      $('ytUnfurl')?.remove();
+      $('ytUnfurlEdge')?.remove();
+    };
 
     const setP = p => {
       const r = logo.getBoundingClientRect();
@@ -490,18 +500,185 @@
       curP = clamped;
     };
     const resetPeel = () => {
+      cleanupUnfurl();
       dragging = false; torn = false; curP = 0; moved = false;
       logo.classList.remove('peel-drag', 'peel-armed', 'peel-ready', 'is-torn');
       logo.style.removeProperty('--tx'); logo.style.removeProperty('--bx'); logo.style.removeProperty('--ly');
     };
+
+    const launchYoutubeUnfurl = startDelay => {
+      cleanupUnfurl();
+      const r = logo.getBoundingClientRect();
+      const under = logo.querySelector('.logo-under');
+      const ucs = under ? getComputedStyle(under) : null;
+      const vw = innerWidth, vh = innerHeight;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const rx0 = Math.max(46, r.width * 0.54);
+      const ry0 = Math.max(15, r.height * 0.62);
+      const maxR = Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy)) * 1.12;
+      const sideOff = document.body.classList.contains('collapsed') || vw <= 1100;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const wrap = document.createElement('div');
+      wrap.id = 'ytUnfurl';
+      wrap.className = 'yt-unfurl';
+      wrap.setAttribute('aria-hidden', 'true');
+      wrap.style.setProperty('--ux', cx.toFixed(1) + 'px');
+      wrap.style.setProperty('--uy', cy.toFixed(1) + 'px');
+      wrap.innerHTML = `
+        <div class="yt-u-glow"></div>
+        <div class="yt-u-prog" id="ytUProg"></div>
+        <div class="yt-u-logo" id="ytULogo">
+          <svg viewBox="0 0 29 20"><rect width="29" height="20" rx="5.5" fill="#ff0033"/><path d="M11 5.5v9l7.5-4.5z" fill="#fff"/></svg>
+          <span>YouTube<sup>KR</sup></span>
+        </div>
+        <div class="yt-u-head">
+          <div class="yt-u-hl">
+            <span class="yt-u-ico"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></span>
+            <span style="width:${Math.ceil(r.width)}px;flex:none"></span>
+          </div>
+          <div class="yt-u-hc">
+            <div class="yt-u-search"><span>검색</span><i><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></i></div>
+            <span class="yt-u-mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+          </div>
+          <div class="yt-u-hr">
+            <span class="yt-u-mk"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>만들기</span></span>
+            <span class="yt-u-ico yt-u-bell"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
+            <span class="yt-u-ava">나</span>
+          </div>
+        </div>
+        <div class="yt-u-body">
+          <aside class="yt-u-side${sideOff ? ' is-off' : ''}">
+            <div class="yt-u-nav on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈</div>
+            <div class="yt-u-nav"><svg viewBox="0 0 24 24"><path d="M16.5 4.5c1.5.9 2 2.8 1.1 4.3l-1 1.7 1.3.8c1.5.9 2 2.8 1.1 4.3-.6 1-1.6 1.6-2.7 1.6-.6 0-1.1-.2-1.6-.5l-7.2-4.2c-1.5-.9-2-2.8-1.1-4.3l1-1.7-1.3-.8c-1.5-.9-2-2.8-1.1-4.3.9-1.5 2.8-2 4.3-1.1l7.2 4.2z"/><path d="M10.5 9.5v5l4.2-2.5z" fill="currentColor" stroke="none"/></svg>Shorts</div>
+            <div class="yt-u-nav"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M7 5h10M9 2h6"/><path d="M10 11.5v5l4.5-2.5z" fill="currentColor" stroke="none"/></svg>구독</div>
+            <hr>
+            <div class="yt-u-sh">내 페이지</div>
+            ${Array.from({ length: 4 }, () => '<div class="yt-u-srow"><i></i><b></b></div>').join('')}
+          </aside>
+          <div class="yt-u-main">
+            <div class="yt-u-chips">
+              <span class="on">전체</span><span>음악</span><span>게임</span><span>실시간</span><span>믹스</span><span>뉴스</span><span>최근에 업로드된 동영상</span><span>감상한 동영상</span>
+            </div>
+            <div class="yt-u-grid">
+              ${Array.from({ length: 9 }, () => '<div class="yt-u-card"><div class="yt-u-th"></div><div class="yt-u-meta"><i></i><div class="yt-u-lines"><b></b><s></s></div></div></div>').join('')}
+            </div>
+          </div>
+        </div>`;
+
+      // 뜯겨진 #brandLogo .logo-under 위치·크기에 1px 오차 없이 고정
+      const uLogo = wrap.querySelector('#ytULogo');
+      uLogo.style.left = r.left + 'px';
+      uLogo.style.top = r.top + 'px';
+      if (ucs){
+        uLogo.style.padding = ucs.padding;
+        uLogo.style.fontSize = ucs.fontSize;
+        uLogo.style.letterSpacing = ucs.letterSpacing;
+      }
+
+      if (reduced){
+        wrap.style.opacity = '0';
+        wrap.style.transition = 'opacity .16s ease';
+        document.body.appendChild(wrap);
+        requestAnimationFrame(() => { wrap.style.opacity = '1'; });
+        navTimer = setTimeout(() => { location.href = YT_URL; }, 190);
+        return;
+      }
+
+      const setClip = v => { wrap.style.clipPath = v; wrap.style.webkitClipPath = v; };
+      setClip(`ellipse(${rx0.toFixed(1)}px ${ry0.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`);
+
+      // 펼쳐지는 경계선을 따라 흐르는 입체 빨강·광택 리플 SVG
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.id = 'ytUnfurlEdge';
+      svg.setAttribute('class', 'yt-unfurl-edge');
+      svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+      svg.setAttribute('aria-hidden', 'true');
+      const mkE = (stroke, sw, op) => {
+        const el = document.createElementNS(NS, 'ellipse');
+        el.setAttribute('cx', cx.toFixed(1));
+        el.setAttribute('cy', cy.toFixed(1));
+        el.setAttribute('rx', rx0.toFixed(1));
+        el.setAttribute('ry', ry0.toFixed(1));
+        el.setAttribute('fill', 'none');
+        el.setAttribute('stroke', stroke);
+        el.setAttribute('stroke-width', String(sw));
+        el.setAttribute('opacity', String(op));
+        svg.appendChild(el);
+        return el;
+      };
+      const eShadow = mkE('rgba(0,0,0,0.48)', 26, 0);
+      const eWash   = mkE('rgba(255,0,51,0.22)', 44, 0);
+      const eRim    = mkE('#ff0033', 4, 0);
+      const eSpec   = mkE('rgba(255,255,255,0.82)', 2, 0);
+
+      unfurlTimer = setTimeout(() => {
+        document.body.appendChild(wrap);
+        document.body.appendChild(svg);
+        const prog = wrap.querySelector('#ytUProg');
+        const body = wrap.querySelector('.yt-u-body');
+        const DUR = 650;
+        const t0 = performance.now();
+
+        const step = now => {
+          const t = Math.min(1, (now - t0) / DUR);
+          // 뜯겨진 로고에서 또렷하게 피어나 화면 끝까지 쭉 펴지는 곡선
+          const eIO = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const eOut = 1 - Math.pow(1 - t, 2);
+          const k = 0.86 * eIO + 0.14 * eOut;
+          const kX = Math.pow(k, 0.9);
+          const kY = Math.pow(k, 1.05);
+          const rx = rx0 + (maxR - rx0) * kX;
+          const ry = ry0 + (maxR - ry0) * kY;
+
+          setClip(`ellipse(${rx.toFixed(1)}px ${ry.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`);
+          if (prog) prog.style.transform = `scaleX(${(0.05 + 0.87 * k).toFixed(4)})`;
+          if (body) body.style.transform = `scale(${(0.972 + 0.028 * k).toFixed(4)})`;
+
+          const fadeIn = Math.min(1, t / 0.1);
+          const fadeOut = t > 0.72 ? Math.max(0, 1 - (t - 0.72) / 0.28) : 1;
+          const edgeOp = fadeIn * fadeOut;
+
+          eShadow.setAttribute('rx', (rx + 12).toFixed(1));
+          eShadow.setAttribute('ry', (ry + 12).toFixed(1));
+          eShadow.setAttribute('opacity', (edgeOp * 0.8).toFixed(3));
+
+          eWash.setAttribute('rx', Math.max(2, rx - 18).toFixed(1));
+          eWash.setAttribute('ry', Math.max(2, ry - 18).toFixed(1));
+          eWash.setAttribute('opacity', (edgeOp * 0.92).toFixed(3));
+
+          eRim.setAttribute('rx', rx.toFixed(1));
+          eRim.setAttribute('ry', ry.toFixed(1));
+          eRim.setAttribute('opacity', (edgeOp * 0.98).toFixed(3));
+
+          eSpec.setAttribute('rx', Math.max(2, rx - 2.5).toFixed(1));
+          eSpec.setAttribute('ry', Math.max(2, ry - 2.5).toFixed(1));
+          eSpec.setAttribute('opacity', (edgeOp * 0.9).toFixed(3));
+
+          if (t < 1){
+            unfurlRaf = requestAnimationFrame(step);
+          } else {
+            unfurlRaf = null;
+            setClip('none');
+            if (body) body.style.transform = '';
+            wrap.classList.add('settled');
+            svg.remove();
+            navTimer = setTimeout(() => { location.href = YT_URL; }, 30);
+          }
+        };
+        unfurlRaf = requestAnimationFrame(step);
+      }, startDelay);
+    };
+
     const tearOff = () => {
       if (torn) return;
+      const startDelay = curP >= 0.88 ? 40 : 110;
       torn = true; dragging = false; suppressClick = true;
       logo.classList.remove('peel-drag', 'peel-armed', 'peel-ready');
       logo.style.removeProperty('--tx'); logo.style.removeProperty('--bx'); logo.style.removeProperty('--ly');
       logo.classList.add('is-torn');
-      showSnack('ebuTuoY 스티커를 뜯었어요 · 원래 YouTube로 돌아갑니다');
-      setTimeout(() => { location.href = 'https://www.youtube.com'; }, 620);
+      launchYoutubeUnfurl(startDelay);
     };
 
     // 브라우저 기본 <a> 링크 드래그(URL 미리보기 뜨며 pointercancel 유발) 완전 차단
@@ -554,7 +731,6 @@
       setTimeout(() => { suppressClick = false; }, 160);
       if (logo.classList.contains('peel-armed')){ tearOff(); return; }
       logo.classList.add('peel-armed');
-      showSnack('오른쪽으로 쭉 뜯거나 한 번 더 누르면 원래 YouTube로 돌아가요');
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', finishDrag);

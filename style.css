@@ -41,10 +41,11 @@ header{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:cen
 .logo:hover:not(.peel-drag):not(.peel-armed):not(.is-torn){--tx:32px;--bx:4px;--ly:26px}
 .logo.peel-armed{--tx:72px;--bx:44px;--ly:30px}
 .logo.peel-drag .logo-over,.logo.peel-drag .logo-curl{transition:none}
-.logo.is-torn .logo-over{clip-path:polygon(120% 0,120% 0,120% 100%,115% 100%,115% 100%);transition:clip-path .32s cubic-bezier(.35,0,.6,1)}
-.logo-curl{position:absolute;left:var(--bx);top:0;z-index:3;width:calc(var(--tx) - var(--bx));height:var(--ly);cursor:grab;filter:drop-shadow(2px 3px 4px rgba(0,0,0,.52));transition:left .34s cubic-bezier(.22,.85,.28,1),width .34s cubic-bezier(.22,.85,.28,1),height .34s cubic-bezier(.22,.85,.28,1),transform .38s ease,opacity .32s ease}
+.logo.is-torn .logo-over{clip-path:polygon(120% 0,120% 0,120% 100%,115% 100%,115% 100%);transition:clip-path .2s cubic-bezier(.25,.85,.3,1)}
+.logo-curl{position:absolute;left:var(--bx);top:0;z-index:3;width:calc(var(--tx) - var(--bx));height:var(--ly);cursor:grab;filter:drop-shadow(2px 3px 4px rgba(0,0,0,.52));transition:left .34s cubic-bezier(.22,.85,.28,1),width .34s cubic-bezier(.22,.85,.28,1),height .34s cubic-bezier(.22,.85,.28,1),transform .24s ease,opacity .2s ease}
 .logo.peel-drag .logo-curl{cursor:grabbing}
-.logo.peel-ready .logo-under{filter:drop-shadow(0 0 8px rgba(230,33,23,.45))}
+.logo.peel-ready .logo-under{filter:drop-shadow(0 0 8px rgba(255,0,51,.5))}
+.logo.is-torn .logo-under{filter:drop-shadow(0 0 12px rgba(255,0,51,.55))}
 .logo-curl::before{content:"";position:absolute;inset:0;clip-path:polygon(100% 0,0 100%,94% 96%);border-bottom-right-radius:5px;background:linear-gradient(146deg,rgba(255,255,255,.42) 28%,rgba(47,179,68,.55) 54%,rgba(16,26,18,.94) 82%)}
 :root[data-theme="light"] .logo-curl::before{background:linear-gradient(146deg,#ffffff 32%,#c3eccb 58%,#94b69b 86%)}
 .logo.peel-armed .logo-curl::before,.logo.peel-drag .logo-curl::before{clip-path:polygon(100% 0,0 100%,100% 100%);border-bottom-right-radius:4px}
@@ -2029,3 +2030,67 @@ body[data-tab="explore"] .article::before{background:var(--deepbg)}   /* 체험 
 .bp-acts button:hover{background:var(--hover)}
 .bp-acts button.pri{background:var(--accent);color:#06200f;font-weight:700}
 :root[data-theme="light"] .bp-acts button.pri{color:#fff}
+
+/* 로고 뜯기 완료 → 뜯겨진 YouTube 로고에서 시작해 화면 전체로 쭉 펴지며 전환 (#ytUnfurl) */
+.yt-unfurl{position:fixed;inset:0;z-index:9998;background:var(--bg);color:var(--text);overflow:hidden;pointer-events:auto;will-change:clip-path;user-select:none}
+.yt-u-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--ux,130px) var(--uy,28px),rgba(255,0,51,.16) 0%,rgba(255,0,51,.05) 34%,transparent 68%);opacity:1;transition:opacity .45s ease}
+.yt-unfurl.settled .yt-u-glow{opacity:0}
+.yt-u-prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:5;background:linear-gradient(90deg,#ff0033 0%,#ff3b5c 85%,#ff8095 100%);box-shadow:0 0 12px rgba(255,0,51,.65);transform-origin:left center;transform:scaleX(.04);will-change:transform}
+.yt-u-head{position:relative;height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 16px;background:var(--bg);z-index:2}
+.yt-u-logo{position:fixed;z-index:4;display:inline-flex;align-items:center;gap:5px;font:700 20px/1 "Roboto","Arial",sans-serif;letter-spacing:-1.2px;color:var(--text);white-space:nowrap}
+.yt-u-logo svg{width:29px;height:20px;flex:none}
+.yt-u-logo span{position:relative}
+.yt-u-logo sup{position:absolute;right:-17px;top:-3px;font-size:10px;font-weight:500;letter-spacing:0;color:var(--text-2)}
+.yt-u-hl{display:flex;align-items:center;gap:16px;width:200px;flex:none}
+.yt-u-ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text);flex:none}
+.yt-u-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.yt-u-hc{flex:0 1 732px;display:flex;align-items:center;gap:16px;min-width:0}
+.yt-u-search{flex:1;height:40px;display:flex;align-items:center;border:1px solid var(--line);border-radius:40px;background:var(--search-in);overflow:hidden}
+.yt-u-search span{flex:1;padding:0 16px;font-size:15px;color:var(--text-3)}
+.yt-u-search i{width:64px;height:100%;display:grid;place-items:center;background:var(--search-btn);border-left:1px solid var(--line);color:var(--text)}
+.yt-u-search svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.yt-u-mic{width:40px;height:40px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;flex:none;color:var(--text)}
+.yt-u-mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.yt-u-hr{display:flex;align-items:center;gap:10px;justify-content:flex-end;min-width:200px;flex:none}
+.yt-u-mk{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 10px;border-radius:18px;background:var(--surface-2);font-size:13.5px;font-weight:500;color:var(--text)}
+.yt-u-mk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.yt-u-ava{width:32px;height:32px;border-radius:50%;background:#ff0033;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;flex:none}
+
+.yt-u-body{display:flex;height:calc(100dvh - 56px);overflow:hidden;transform-origin:var(--ux,130px) 0;will-change:transform}
+.yt-u-side{width:240px;flex:none;padding:12px;background:var(--bg)}
+.yt-u-side.is-off{display:none}
+.yt-u-nav{display:flex;align-items:center;gap:22px;height:40px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--text)}
+.yt-u-nav.on{background:var(--surface-2);font-weight:600}
+.yt-u-nav svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.yt-u-side hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.yt-u-sh{padding:6px 12px;font-size:15px;font-weight:700;color:var(--text)}
+.yt-u-srow{display:flex;align-items:center;gap:18px;height:38px;padding:0 12px}
+.yt-u-srow i{width:22px;height:22px;border-radius:50%;background:var(--surface-2);flex:none}
+.yt-u-srow b{height:12px;border-radius:6px;background:var(--surface-2);flex:1;max-width:118px}
+
+.yt-u-main{flex:1;min-width:0;padding:12px 24px 32px;overflow:hidden}
+.yt-u-chips{display:flex;gap:10px;margin-bottom:20px;overflow:hidden}
+.yt-u-chips span{height:32px;padding:0 12px;border-radius:8px;background:var(--surface-2);color:var(--text);font-size:13.5px;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+.yt-u-chips span.on{background:var(--text);color:var(--bg);font-weight:600}
+.yt-u-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 16px}
+.yt-u-card{display:flex;flex-direction:column;gap:10px}
+.yt-u-th{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(110deg,var(--surface) 28%,var(--surface-2) 48%,var(--surface) 68%);background-size:220% 100%;animation:ytSkel 1.15s ease-in-out infinite}
+.yt-u-meta{display:flex;gap:12px;align-items:flex-start}
+.yt-u-meta i{width:36px;height:36px;border-radius:50%;background:var(--surface-2);flex:none}
+.yt-u-lines{flex:1;display:grid;gap:8px;padding-top:3px}
+.yt-u-lines b{display:block;height:13px;width:86%;border-radius:6px;background:var(--surface-2)}
+.yt-u-lines s{display:block;height:11px;width:54%;border-radius:6px;background:var(--surface);text-decoration:none}
+@keyframes ytSkel{from{background-position:100% 0}to{background-position:-100% 0}}
+
+.yt-unfurl-edge{position:fixed;inset:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;overflow:visible}
+
+@media(max-width:1100px){.yt-u-side{display:none}.yt-u-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.yt-u-hl,.yt-u-hr{width:auto;min-width:0}.yt-u-mk span,.yt-u-bell{display:none}}
+@media(max-width:640px){
+  .yt-u-head{padding:0 6px 0 12px;gap:8px}
+  .yt-u-hc{display:none}
+  .yt-u-logo sup{display:none}
+  .yt-u-main{padding:10px 14px 24px}
+  .yt-u-grid{grid-template-columns:1fr;gap:20px}
+}
+@media(prefers-reduced-motion:reduce){.yt-u-th{animation:none}}
