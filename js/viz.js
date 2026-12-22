@@ -56,7 +56,7 @@ const Viz = (() => {
     $('rBlind').innerHTML = ids.slice().sort((a,b)=>share(b)-share(a)).map(id => {
       const s = share(id); if(!s) return `<div class="cell zero" data-tip="${esc(CATS[id])}: 피드에 0개"><span class="n">${esc(CATS[id]).replace('/','/<wbr>')}</span><span class="p">0%</span></div>`;
       const step = Math.min(4, 1+Math.floor(s/mx*3.999));
-      return `<div class="cell" style="background:var(--seq-${step});color:${step>=4?'var(--seq-ink-4)':'var(--text)'}" data-tip="${esc(CATS[id])}: ${A.catCount[id]}개 (${pct(s)}%)"><span class="n">${esc(CATS[id]).replace('/','/<wbr>')}</span><span class="p">${pct(s)}%</span></div>`;
+      return `<div class="cell" data-step="${step}" style="background:var(--seq-${step});color:var(--seq-ink-${step},var(--text))" data-tip="${esc(CATS[id])}: ${A.catCount[id]}개 (${pct(s)}%)"><span class="n">${esc(CATS[id]).replace('/','/<wbr>')}</span><span class="p">${pct(s)}%</span></div>`;
     }).join('');
 
     if (A.trend && Object.values(A.trend).some(v => +v > 0)){
@@ -209,6 +209,7 @@ const Viz = (() => {
       if (viewing) $('pplMsg').textContent = '';
       else if (sample) $('pplMsg').textContent = '샘플 데이터는 공유할 수 없어요. 내 캡처로 분석하면 올릴 수 있어요.';
       else if (done) $('pplMsg').textContent = '이 피드는 이미 모두의 지도에 올렸어요. 고마워요!';
+      else $('pplMsg').textContent = '이름, 구독 목록, 캡처 이미지는 올라가지 않아요. 올린 보고서는 이 사이트를 보는 모든 사람이 이름 없이 넘겨 볼 수 있어요.';
       $('pplOk').onchange = () => this.shareUI();
       $('btnShare').onclick = async () => {
         $('btnShare').disabled = true; $('pplMsg').textContent = '올리는 중…';
@@ -274,29 +275,33 @@ const Viz = (() => {
       G.filter(d=>d.far).append('circle').attr('r', 15).attr('fill','none').attr('stroke','var(--text-3)').attr('stroke-dasharray','3 3');
       G.filter(d => d.kind !== 'people').append('text').attr('class','pt-label').attr('x', d=>d.far?18:10).attr('y', 4).text(d => d.name + (d.far?' (지도 밖, 아주 멀리)':''))
         .style('font-weight', d => d.kind==='me'||d.hi ? 700 : 400).style('fill', d => d.kind==='me' ? 'var(--text)' : null);
-      placeLabels(svg, G, W);
+      placeLabels(svg, G, W, H);
     }
   };
   // 피드 지도의 '나' 색: 설명 문구('초록 점이 나')와 사이트의 '나' 색(유니버스 가운데 행성)에 맞춘 초록. 테마와 상관없이 고정
   const ME_COLOR = 'var(--accent)';   // 색 규칙: 나 = 보라(강조색), 비교 대상 = 회색
-  // 점 라벨 겹침 피하기: 중요한 것(나 → 인기 영상 → 내 MBTI → 나머지)부터 오른쪽·왼쪽·위·아래 중 빈 자리에 놓는다
-  function placeLabels(svg, G, W){
-    const boxes = svg.selectAll('text.axis').nodes().map(n => n.getBBox());
-    G.each(d => boxes.push({x:d.x-6, y:d.y-6, width:12, height:12}));   // 점 자리
+  // 점 라벨 겹침 피하기: 중요한 것(나 → 인기 영상 → 내 MBTI → 나머지)부터 8방향 빈 자리에 여백을 두고 놓는다
+  function placeLabels(svg, G, W, H = 460){
+    const boxes = svg.selectAll('text.axis').nodes().map(n => { const b = n.getBBox(); return {x:b.x-3, y:b.y-2, width:b.width+6, height:b.height+4}; });
+    G.each(d => boxes.push({x:d.x-7, y:d.y-7, width:14, height:14}));   // 점 자리
     const hit = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
     const rank = d => d.kind==='me' ? 0 : d.kind==='trend' ? 1 : d.hi ? 2 : 3;
     const items = [];
     G.each(function(d){ const t = this.querySelector('text.pt-label'); if (t) items.push({d, t}); });
     items.sort((a, b) => rank(a.d) - rank(b.d));
     for (const {d, t} of items){
-      const w = t.getComputedTextLength(), h = 14, off = d.far ? 18 : 10;
+      const w = Math.max(t.getComputedTextLength() || 0, (t.textContent || '').length * 7.2), h = 15, off = d.far ? 18 : 11;
       const cands = [
-        {x:off, y:4, a:'start', bx:d.x+off},
-        {x:-off, y:4, a:'end', bx:d.x-off-w},
-        {x:0, y:-off-2, a:'middle', bx:d.x-w/2, dy:-off-14},
-        {x:0, y:off+12, a:'middle', bx:d.x-w/2, dy:off}
-      ].map(c => ({...c, box:{x:c.bx, y:d.y + (c.dy ?? -10), width:w, height:h}}));
-      const fits = c => c.box.x >= 2 && c.box.x + w <= W - 2;
+        {x:off, y:4, a:'start', bx:d.x+off, dy:-11},
+        {x:-off, y:4, a:'end', bx:d.x-off-w, dy:-11},
+        {x:0, y:-off-2, a:'middle', bx:d.x-w/2, dy:-off-15},
+        {x:0, y:off+12, a:'middle', bx:d.x-w/2, dy:off-1},
+        {x:off, y:-off+2, a:'start', bx:d.x+off, dy:-off-12},
+        {x:-off, y:-off+2, a:'end', bx:d.x-off-w, dy:-off-12},
+        {x:off, y:off+10, a:'start', bx:d.x+off, dy:off-3},
+        {x:-off, y:off+10, a:'end', bx:d.x-off-w, dy:off-3}
+      ].map(c => ({...c, box:{x:c.bx-3, y:d.y+c.dy-2, width:w+6, height:h+4}}));
+      const fits = c => c.box.x >= 4 && c.box.x + c.box.width <= W - 4 && c.box.y >= 12 && c.box.y + c.box.height <= H - 10;
       const free = cands.find(c => fits(c) && !boxes.some(b => hit(c.box, b)));
       // 빈 자리가 없으면: 덜 중요한 MBTI 이름표는 숨긴다(점에 마우스를 올리면 이름이 나옴). 나·인기 영상·내 MBTI는 겹쳐도 표시
       if (!free && rank(d) === 3){ d3.select(t).attr('display', 'none'); continue; }
@@ -353,8 +358,10 @@ const Viz = (() => {
 
   /* ───────── 6. 복원: 추구미 경로 ───────── */
   const Restore = {
-    pick: '',
+    pick: '', _timer: null, _io: null,
+    stopAnim(){ clearInterval(this._timer); this._timer = null; this._io?.disconnect(); this._io = null; },
     render(){
+      this.stopAnim();
       $('aspi').innerHTML = ASPIRATIONS.map(a => `<button aria-pressed="${a===this.pick}">${esc(a)}</button>`).join('');
       $('aspi').onclick = e => { const b = e.target.closest('button'); if (!b) return; this.pick = b.textContent; $('inAspi').value = ''; this.render(); };
       $('btnAspi').onclick = () => this.make(($('inAspi').value.trim() || this.pick));
@@ -396,10 +403,15 @@ JSON만 출력:
         if (vids.length){ const V = await videoDetails([...new Set(vids)]); res.videos = Object.values(V).filter(v => !v.short).slice(0,8); }
         S.restore = S.restore || {}; S.restore[asp] = res; save();
         this.draw(asp, res);
-      } catch(e){ console.error(e); $('restoreOut').innerHTML = `<div class="error">${esc(e.message||String(e))}</div>`; }
+      } catch(e){
+        console.error(e);
+        $('restoreOut').innerHTML = `<div class="error">${esc(e.message||String(e))}<button type="button" class="err-retry">다시 시도</button></div>`;
+        $('restoreOut').querySelector('.err-retry')?.addEventListener('click', () => this.make(asp));
+      }
       finally { $('btnAspi').disabled = false; }
     },
     draw(asp, R){
+      this.stopAnim();
       const cur = shares(S.A);
       $('restoreOut').innerHTML = `
         <div class="panels">
@@ -441,11 +453,22 @@ JSON만 출력:
         document.querySelectorAll('#routine li').forEach(li => li.classList.toggle('on', +li.dataset.d <= d));
         $('dayO').textContent = d ? `${d}일차` : '오늘';
       };
-      $('dayR').oninput = e => set(+e.target.value);
+      $('dayR').oninput = e => { this.stopAnim(); set(+e.target.value); };
       set(0);
       // 스크롤해서 보이면 0→7일 자동 재생 한 번
-      const io = new IntersectionObserver(es => { if (es[0].isIntersecting){ io.disconnect(); let d = 0; const t = setInterval(() => { d++; $('dayR').value = d; set(d); if (d>=7) clearInterval(t); }, 450); } }, {threshold:.4});
-      io.observe($('restBars'));
+      this._io = new IntersectionObserver(es => {
+        if (es[0].isIntersecting){
+          this._io?.disconnect(); this._io = null;
+          let d = 0;
+          this._timer = setInterval(() => {
+            const el = $('dayR');
+            if (!el || !S || $('viewResult')?.classList.contains('hidden')){ this.stopAnim(); return; }
+            d++; el.value = d; set(d);
+            if (d>=7) this.stopAnim();
+          }, 450);
+        }
+      }, {threshold:.4});
+      this._io.observe($('restBars'));
     }
   };
 

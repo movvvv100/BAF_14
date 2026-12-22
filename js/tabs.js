@@ -50,7 +50,8 @@ const Tabs = (() => {
   $('side').addEventListener('click', e => {
     const b = e.target.closest('.tab'); if (!b) return;
     document.body.classList.remove('open');
-    show(b.dataset.tab);
+    if (b.dataset.tab === 'feed' && cur === 'feed' && typeof refreshFeed === 'function') refreshFeed(true);
+    else show(b.dataset.tab);
   });
   // 다른 탭의 장으로 가는 링크
   document.addEventListener('click', e => {
@@ -64,10 +65,12 @@ const Tabs = (() => {
     requestAnimationFrame(() => $(id)?.scrollIntoView({behavior: 'smooth'}));
   }, true);
 
-  // 로고: 새로고침 없이 메인(피드 탭 맨 위)으로. '새로 분석' 화면이면 저장된 결과의 피드로, 결과가 없으면 첫 화면 맨 위로
+  // 로고: 피드 탭에서 누르면 다음 12개로 갱신, 다른 탭에서는 피드 탭으로, '새로 분석' 화면이면 저장된 피드로 복귀
   document.querySelector('.logo')?.addEventListener('click', e => {
     e.preventDefault(); document.body.classList.remove('open');
-    if (cur) show('feed'); else if (!showSaved()) window.scrollTo({top: 0, behavior: 'smooth'});
+    if (!cur){ if (typeof showSaved === 'function' && showSaved()) return; return window.scrollTo({top: 0, behavior: 'smooth'}); }
+    if (cur === 'feed' && typeof refreshFeed === 'function') refreshFeed(true);
+    else show('feed');
   });
 
   // 결과가 그려지면 탭 모드 시작 (주소의 #탭 이름을 따른다)
@@ -89,10 +92,15 @@ const Tabs = (() => {
   function gauge(){
     const b = Explore.bias?.(), b0 = Explore.bias?.(false); if (b == null) return;
     $('sgNum').textContent = b;
-    $('sgDelta').textContent = b < b0 ? `−${b0 - b}` : '';
+    $('sgDelta').textContent = b < b0 ? `−${b0 - b}` : b > b0 ? `+${b - b0}` : '';
+    $('sgDelta').classList.toggle('up', b > b0);
     $('sgBar').style.width = Math.max(2, b) + '%';
     const n = Explore.state?.()?.explored?.length || 0;
-    $('sgNow').innerHTML = `현재 <b>${b}</b>` + (n ? ` · 처음 ${b0}에서 반대 영상 ${n}개로 ${b0 - b} 낮아짐` : ' · 아직 연 반대 영상 없음');
+    const diff = !n ? ' · 아직 체험한 영상 없음'
+      : b < b0 ? ` · 처음 ${b0}에서 ${n}개 체험으로 ${b0 - b} 낮아짐`
+      : b > b0 ? ` · 처음 ${b0}에서 ${n}개 체험으로 ${b - b0} 높아짐`
+      : ` · 처음 ${b0}에서 ${n}개 체험 (변동 없음)`;
+    $('sgNow').innerHTML = `현재 <b>${b}</b>${diff}`;
   }
 
   return {show, current: () => cur};

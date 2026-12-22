@@ -110,9 +110,9 @@
     nav.innerHTML = TABS.map(([k, label, d]) => `<button type="button" data-k="${k}">${svg(d)}<span>${label}</span></button>`).join('');
     nav.addEventListener('click', e => {
       const k = e.target.closest('button')?.dataset.k; if (!k) return;
-      if (k === 'cards') return document.querySelector('.cp-promo-btn')?.click();
+      if (k === 'cards') return window.ebutuoyCardpack?.open();
       const T = typeof Tabs !== 'undefined' ? Tabs : null;
-      if (T && T.current() === k) window.scrollTo({ top: 0, behavior: 'smooth' });   // 같은 탭을 또 누르면 맨 위로
+      if (T && T.current() === k){ if (k === 'feed' && typeof refreshFeed === 'function') refreshFeed(true); else window.scrollTo({ top: 0, behavior: 'smooth' }); }   // 피드 탭을 또 누르면 다음 묶음으로, 다른 탭은 맨 위로
       else if (T) T.show(k);
       syncNav();
     });

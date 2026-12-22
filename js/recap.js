@@ -99,7 +99,7 @@ const Recap = (() => {
         <h2 class="t">${title}</h2>
         <p class="sub">한국 인기 영상 ${tn}개와 카테고리 비중을 비교했어요. 막대 길이가 비중 차이(%p)예요.</p>
         <div class="rc-diff">
-          <div class="r ax"><span class="nm"></span><div class="tr"><em style="left:0">${mx}</em><em style="left:25%">${mx / 2}</em><em style="left:50%">0</em><em style="left:75%">${mx / 2}</em><em style="left:100%">${mx}</em></div><span class="v"><b>차이(%p)</b><small>내 피드 · 인기</small></span></div>
+          <div class="r ax"><span class="nm"></span><div class="tr"><em style="left:0">−${mx}</em><em style="left:25%">−${mx / 2}</em><em style="left:50%">0</em><em style="left:75%">+${mx / 2}</em><em style="left:100%">+${mx}</em></div><span class="v"><b>차이(%p)</b><small>내 피드 · 인기</small></span></div>
           <div class="r dir"><span class="nm"></span><div class="tr"><span>← 인기 영상에<br>더 많음</span><span>내 피드에<br>더 많음 →</span></div><span class="v"></span></div>
           <div class="rows">${rows.map(row).join('')}</div>
           ${all.length > rows.length ? `<p class="nt">차이가 큰 ${rows.length}개만 보여요. 나머지 ${all.length - rows.length}개는 차이가 ${Math.max(...all.filter(r => !rows.includes(r)).map(r => Math.abs(r.d)))}%p 이하예요.</p>` : ''}
@@ -108,11 +108,14 @@ const Recap = (() => {
 
     // 5. 채널
     const ch = (A.topChannels || []).filter(c => c?.name && shortName(c.name)).slice(0, 5);
-    if (ch.length) out.push({name: '자주 나온 채널', sec: 's-report', html: `
+    if (ch.length){
+      const chMax = Math.max(1, ...ch.map(c => c.count || 0));
+      out.push({name: '자주 나온 채널', sec: 's-report', html: `
             <span class="k">자주 나온 채널</span>
       <h2 class="t">알고리즘이 가장 자주<br>보여 준 채널</h2>
-      <div class="rc-rank">${ch.map((c, i) => `<div><b>${i + 1}</b><span title="${esc(c.name)}">${esc(shortName(c.name))}</span><span>${c.count ? c.count + '번' : ''}</span></div>`).join('')}</div>
+      <div class="rc-rank">${ch.map((c, i) => `<div><b>${i + 1}</b><span title="${esc(c.name)}">${esc(shortName(c.name))}</span><span>${c.count ? c.count + '번' : ''}</span><i class="rc-rbar" style="--w:${Math.max(12, Math.round((c.count || 0) / chMax * 100))}%"></i></div>`).join('')}</div>
       ${A.mainCountryShare != null ? `<p class="foot">피드 ${n}개 중 ${pc(A.mainCountryShare)}%가 ${esc(COUNTRY[A.mainCountry] || A.mainCountry || '한 나라')} 영상이에요.</p>` : ''}`});
+    }
 
     // 6. 키워드: Gemini가 뽑은 관심사 키워드. 크기 = 중요도, 색 = 카테고리
     const kw = (A.keywords || []).filter(k => String(k?.w || '').trim()).slice().sort((a, b) => (b.n || 1) - (a.n || 1)).slice(0, 10);   // 중요도 높은 10개
@@ -137,12 +140,21 @@ const Recap = (() => {
         <p class="foot">글자 크기는 AI가 매긴 중요도(1~10)에 비례하고, 색은 카테고리예요.${kc.some(c => c == null) ? ' 회색은 카테고리를 정하기 어려운 단어예요.' : ''}</p>`});
     }
 
-    // 7. 스펙트럼: 색 몇 가지
+    // 7. 스펙트럼: 색 몇 가지 + 빠진 카테고리 이름 직접 표시
+    const missing = ids.filter(id => !A.catCount[id]);
+    const missHtml = missing.length
+      ? `<div class="rc-miss">${missing.slice(0, 6).map(id => `<span>${esc(nameOf(id))}</span>`).join('')}${missing.length > 6 ? `<span class="more">외 ${missing.length - 6}개</span>` : ''}</div>`
+      : '';
     out.push({name: '한 번도 안 나온 카테고리', sec: 's-spectrum', html: `
-      <div class="art rc-stripes">${order.map(id => `<i style="flex:${A.catCount[id]};background:${CAT_COLOR[id]}"></i>`).join('')}</div>
+      <div class="art rc-stripes">${order.map(id => {
+        const p = pc(share(id));
+        const darkInk = lum(CAT_COLOR[id]) > .27;
+        return `<i style="flex:${A.catCount[id]};background:${CAT_COLOR[id]};color:${darkInk ? '#111118' : '#fff'}" title="${esc(nameOf(id))} ${p}%">${p >= 14 ? `<em>${esc(nameOf(id).split('/')[0])}<small>${p}%</small></em>` : ''}</i>`;
+      }).join('')}</div>
       <span class="k">한 번도 안 나온 카테고리</span>
       <h2 class="t">${order.length < ids.length ? `유튜브 ${ids.length}개 카테고리 중<br>내 피드엔 ${order.length}개만 있어요` : `유튜브 ${ids.length}개 카테고리가<br>내 피드에 다 나왔어요`}</h2>
-      <p class="sub">${order.length < ids.length ? `${ids.length - order.length}개 카테고리는 한 번도 안 나왔어요. 띠 너비는 카테고리별 영상 수예요.` : '그래도 몇 카테고리에 몰려 있는지는 아래 띠 너비로 보여요.'}</p>
+      <p class="sub">${order.length < ids.length ? `${missing.length}개 카테고리는 한 번도 안 나왔어요. 아래 띠 너비가 피드 비중이에요.` : '그래도 몇 카테고리에 몰려 있는지는 아래 띠 너비로 보여요.'}</p>
+      ${missHtml}
       <button class="rc-chip" data-go="s-spectrum">빠진 카테고리 채우러 가기</button>`});
 
     // 8. 다른 사람들 (고정관념 예측과 겹치는 정도: 07장 숫자를 그대로)
@@ -161,18 +173,31 @@ const Recap = (() => {
     out.push({name: '7일 루틴', sec: 's-restore', html: `
       <span class="k">7일 루틴</span>
       <h2 class="t">되고 싶은 모습을 고르면<br>7일 루틴을 짜 드려요</h2>
-      <div class="rc-days">${[1, 2, 3, 4, 5, 6, 7].map(d => `<div>${d}</div>`).join('')}</div>
-      <p class="sub">하루에 몇 개씩 보면, 7일 뒤 피드가 달라져요.</p>
+      <ul class="rc-rplan">
+        <li><b>Day 1–2</b><span>새 관심사 채널 1~2개 구독하기</span></li>
+        <li><b>Day 3–5</b><span>반대 영상 매일 10분씩 끝까지 보기</span></li>
+        <li><b>Day 6–7</b><span>달라진 홈 피드 색깔 확인하기</span></li>
+      </ul>
+      <div class="rc-days">${[1, 2, 3, 4, 5, 6, 7].map(d => `<div style="--p:${Math.round(14 + d * 12)}%"><span>${d}일</span></div>`).join('')}</div>
+      <p class="sub">하루에 몇 개씩만 바꿔 봐도, 7일 뒤 피드가 달라져요.</p>
       <button class="rc-chip" data-go="s-restore">7일 루틴 만들기</button>`});
 
     // 10. 편향 지수
     const b = Explore.bias(), b0 = Explore.bias(false), ex = (S.explored || []).length;
+    const bLabel = b >= 60 ? '한쪽으로 강하게 쏠린 상태' : b >= 35 ? '몇 개 카테고리에 기울어진 상태' : '비교적 고루 퍼진 상태';
+    const bTitle = !ex
+      ? '처음 보는 카테고리 영상을 열면<br>편향 지수가 내려가요'
+      : b < b0 ? `반대 영상 ${ex}개를 봤더니<br>편향 지수가 ${b0 - b} 내려갔어요`
+      : b > b0 ? `반대 영상 ${ex}개를 봤더니<br>편향 지수가 ${b - b0} 올라갔어요`
+      : `반대 영상 ${ex}개를 봤지만<br>편향 지수는 ${b} 그대로예요`;
     out.push({name: '편향 지수 변화', html: `
       <span class="k">편향 지수 변화</span>
-      <h2 class="t">${ex ? `반대 영상 ${ex}개를 봤더니<br>편향 지수가 ${b0 - b} 내려갔어요` : '반대 영상을 하나 볼 때마다<br>편향 지수가 내려가요'}</h2>
-      <div class="huge sm">${ex && b < b0 ? `${b0}<small>→</small>${b}` : b}</div>
+      <h2 class="t">${bTitle}</h2>
+      <span class="rc-btag">${bLabel}</span>
+      <div class="huge sm">${ex && b !== b0 ? `${b0}<small>→</small>${b}` : b}</div>
       <div class="rc-meter"><i style="width:${b}%"></i>${ex ? `<b style="left:${b0}%"></b>` : ''}</div>
       <div class="rc-scale"><span>0 여러 카테고리가 고루</span><span>100 한 카테고리로 쏠림</span></div>
+      <p class="sub">새 카테고리를 열수록 내려가고, 이미 많이 보던 분야를 더 보면 올라갈 수도 있어요.</p>
       <button class="rc-chip" data-tabgo="feed">반대 피드 보러 가기</button>`});
 
     // 11. 직접 해 보기: 아래 장에서 손으로 만져 볼 수 있는 것들 모음
@@ -212,7 +237,7 @@ const Recap = (() => {
       if (c.onfill && c.inkdark) el.classList.add('inkdark');
       el.setAttribute('aria-label', `${i + 1} / ${cards.length} ${c.name}`);
       el.querySelectorAll('.rc-tlg span').forEach((x, j) => x.style.setProperty('--i', j));
-      el.querySelectorAll('.rc-tiles i, .rc-rank div, .rc-words span, .rc-db .r, .rc-stripes i, .rc-days div, .rc-how li, .rc-act').forEach((x, j) => x.style.setProperty('--i', j));
+      el.querySelectorAll('.rc-tiles i, .rc-rank div, .rc-words span, .rc-db .r, .rc-stripes i, .rc-days div, .rc-how li, .rc-act, .rc-rplan li').forEach((x, j) => x.style.setProperty('--i', j));
       deck.appendChild(el); return el;
     });
     $('recapToc').innerHTML = cards.map((c, i) => `<li><button data-i="${i}"><i></i>${esc(c.name)}</button></li>`).join('');
@@ -310,7 +335,7 @@ const Recap = (() => {
       // 뒤 카드는 불투명하게(반투명이면 그 뒤 카드 색이 비쳐 잔상처럼 보임), 대신 살짝 어둡게
       el.style.setProperty('--dim', d > 0 ? (d === 1 ? .1 : .2) : 0);
       el.inert = d !== 0;
-      if (d === 0 && !el.classList.contains('live')) { clearTimeout(el._rv); el._rv = setTimeout(() => at === i && reveal(el), anim && !reduce ? 260 : 0); }
+      if (d === 0 && !el.classList.contains('live')) { clearTimeout(el._rv); el._rv = setTimeout(() => at === i && reveal(el), anim && !reduce ? 110 : 0); }
       if (d > 0) el.classList.remove('live');   // 뒤에 쌓인 카드만 비운다 (날아가는 카드는 내용을 들고 나간다)
     });
     box.querySelectorAll('.rc-bars button').forEach((b, i) => { b.className = i < at ? 'done' : i === at ? 'now' : ''; b.setAttribute('aria-selected', i === at); });
@@ -431,6 +456,20 @@ const Recap = (() => {
     back.hidden = true;
     if (PHONE.matches) lock(true); else box.scrollIntoView({behavior: 'smooth', block: 'start'});
   });
+  // 리캡 탭 맨 끝 '표지로 돌아가기'가 숨겨진 artCover 대신 리캡 카드 덱으로 올라가게 (tabs.js보다 먼저 window 캡처에서 가로챔)
+  const syncEndBtn = () => {
+    const a = $('artEnd')?.querySelector('a[href="#article"], a[href="#artCover"]');
+    if (a) a.textContent = Tabs.current() === 'recap' ? '↑ 리캡 카드로 돌아가기' : '↑ 표지로 돌아가기';
+  };
+  addEventListener('ebutuoy:tab', syncEndBtn);
+  addEventListener('ebutuoy:render', () => setTimeout(syncEndBtn, 0));
+  window.addEventListener('click', e => {
+    if (Tabs.current() !== 'recap') return;
+    const btn = e.target.closest?.('#artEnd a, #artEnd button');
+    if (!btn || !/표지|돌아가기|맨 위/.test(btn.textContent || '')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (PHONE.matches) lock(true); else box.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }, true);
   $('recapToc').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     document.body.classList.remove('open');

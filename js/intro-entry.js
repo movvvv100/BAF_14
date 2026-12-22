@@ -11,7 +11,12 @@
   const box = $('introEntry'); if (!box) return;
   const qs = new URLSearchParams(location.search);
   const arrived = location.hash === '#upload';
-  if (qs.has('nointro')) { box.remove(); return; }
+  if (qs.has('nointro')) {
+    box.remove();
+    $('linkIntro')?.remove();
+    $('navIntroSide')?.remove();
+    return;
+  }
 
   let rec = null;
   try { rec = JSON.parse(store.get('intro') || 'null'); } catch {}
@@ -21,13 +26,27 @@
   function collapse(){ box.classList.add('hidden'); window.scrollTo({top: 0, behavior: 'instant'}); focusDrop(); }
 
   if (done && !qs.has('intro')) {
-    const n = rec.picks.length, sum = $('introSum');
+    const n = rec.picks.length;
     const m = Math.round(+rec.minutes || 0), t = m >= 60 ? `${Math.floor(m/60)}시간 ${m%60}분` : `${m}분`;
-    sum.innerHTML = `도입부 체험에서 다음 영상 ${n-1}번 중 <b>${+rec.same || 0}번</b> 같은 주제를 골랐어요 · 주제 ${+rec.topics || 0}개${m ? ' · ' + t : ''}`
-      + ` <a href="intro/">다시 하기</a>`;
-    sum.classList.remove('hidden'); box.querySelector('.ie-ask').classList.add('hidden'); box.classList.add('slim');
-    box.classList.remove('hidden');
-  } else if (!(arrived && rec?.skipped)) {
+    const card = $('linkIntro'), thumb = card?.querySelector('.thumb'), sub = $('introCardSub');
+    if (card && thumb) {
+      card.classList.add('is-done');
+      if (!thumb.querySelector('.w-pill')) {
+        const pill = document.createElement('span');
+        pill.className = 'w-pill';
+        pill.textContent = '✓ 체험 완료';
+        thumb.appendChild(pill);
+      }
+      if (!thumb.querySelector('.w-bar')) {
+        const bar = document.createElement('span');
+        bar.className = 'w-bar';
+        bar.innerHTML = '<i></i>';
+        thumb.appendChild(bar);
+      }
+      if (sub) sub.textContent = `${n - 1}번 중 ${+rec.same || 0}번 같은 주제 · 주제 ${+rec.topics || 0}개${m ? ' · ' + t : ''} · 다시 하기`;
+    }
+    box.classList.add('hidden');
+  } else if (qs.has('intro')) {
     box.classList.remove('hidden');
   }
   $('introSkip').onclick = collapse;

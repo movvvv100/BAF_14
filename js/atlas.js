@@ -222,6 +222,17 @@ const A = {
   },
   open(h){
     if (!h.id) return;
+    const T = window.Taste;
+    if (T?.open){
+      const v = T.findVideo?.(h.id) || {
+        id: h.id, title: h.t || '', channel: h.ch || '',
+        cat: +h.cat || 22, kind: h.kind === 'atlas' ? 'foreign' : (h.kind || 'cat'),
+        views: h.v || 0, tag: h.where || '',
+        reason: h.kind === 'atlas' ? `${h.where || '세계 인기 영상'} 지도에서 고른 영상이에요.` : '반대 피드에 포함된 영상이에요.'
+      };
+      T.open(v);
+      return;
+    }
     window.open('https://www.youtube.com/watch?v=' + encodeURIComponent(h.id), '_blank', 'noopener');
     EX()?.add?.({id: h.id, cat: h.cat, kind: h.kind === 'atlas' ? 'atlas' : h.kind, title: h.t});
   },

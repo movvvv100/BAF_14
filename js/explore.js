@@ -34,8 +34,17 @@ const Explore = (() => {
 
   /* ───────── 기록 ───────── */
   function add(v){
-    if (!S || !v?.id || isExplored(v.id)) return;
-    S.explored = explored().concat([{id:v.id, cat:catOf(v.cat), kind:v.kind||'', title:v.title||'', at:Date.now()}]);
+    if (!S || !v?.id) return;
+    const prev = explored().find(x => x.id === v.id);
+    if (prev){
+      if (v.via === 'plant' && prev.via !== 'plant'){
+        prev.via = 'plant';
+        if (v.sec) prev.sec = v.sec;
+        save(); updateAll(v.id);
+      }
+      return;
+    }
+    S.explored = explored().concat([{id:v.id, cat:catOf(v.cat), kind:v.kind||'', title:v.title||'', via:v.via||'plant', ...(v.sec ? {sec:v.sec} : {}), at:Date.now()}]);
     save();
     updateAll(v.id);
   }
@@ -64,14 +73,15 @@ const Explore = (() => {
       const big = rows.filter(r => r.s >= .05 && !r.zero).sort((a,b) => b.k - a.k)[0] || top;
       this.blind = rows.filter(r => !r.s).map(r => CATS[r.id]);
       const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+      const who = S.viewing ? `${esc(S.viewing.label)}의` : '당신의';
       const title = big.k >= 1.3 && !big.zero
-        ? `당신의 알고리즘은<br><span class="rc-cat" style="--c:${CAT_COLOR[big.id]};--cn:${CAT_NEON[big.id]}">${esc(CATS[big.id])}</span> 쪽으로 ${big.k.toFixed(1)}배 기울어 있어요`
-        : `내 피드의 ${pct(top.s)}%는<br><span class="rc-cat" style="--c:${CAT_COLOR[top.id]};--cn:${CAT_NEON[top.id]}">${esc(CATS[top.id])}</span>예요`;
+        ? `${who} 알고리즘은<br><span class="rc-cat" style="--c:${CAT_COLOR[big.id]};--cn:${CAT_NEON[big.id]}">${esc(CATS[big.id])}</span> 쪽으로 ${big.k.toFixed(1)}배 기울어 있어요`
+        : `${S.viewing ? who : '내'} 피드의 ${pct(top.s)}%는<br><span class="rc-cat" style="--c:${CAT_COLOR[top.id]};--cn:${CAT_NEON[top.id]}">${esc(CATS[top.id])}</span>예요`;
       this.big = big;
       // 표지 숫자를 01장 그림으로 잇는 한 줄 (표지 제목이 '몇 배'일 때만)
       const br = $('uniBridge'); if (br) br.innerHTML = big.k >= 1.3 && !big.zero ? `표지의 <b>${esc(CATS[big.id])} ${big.k.toFixed(1)}배</b>는 '${esc(B.short)}만큼(1배)' 고리보다 안쪽에 있어요. ` : '';
       $('artCover').innerHTML = `
-        <div class="kick">탐사 기록 · ${date} · 영상 ${A.n}개 분석</div>
+        <div class="kick">탐사 기록 · ${date} · 영상 ${A.n}개 분석${S.viewing ? ` · ${esc(S.viewing.label)}` : ''}</div>
         <h1>${title}</h1>
         <p class="dek">홈 피드 영상 ${A.n}개를 읽고 ${B.name}${B.n ? ` ${B.n}개` : ''}와 비교했어요.</p>
         <div class="art-stats">
@@ -81,7 +91,7 @@ const Explore = (() => {
           <div><small>한 번도 안 나온 카테고리</small><b>${this.blind.length}개</b><span>${this.blind.length ? esc(this.blind.slice(0,3).join(' · ')) + (this.blind.length > 3 ? ` 외 ${this.blind.length - 3}개` : '') : '모든 카테고리가 한 번은 나옴'}</span></div>
         </div>`;
       // 진행 막대: 기사 안 챕터들
-      const sub = {'s-universe':'내 피드의 태양계','s-voyage':'나 행성에서 올려다보기','s-iceberg':'알고리즘 아래로 잠수','s-atlas':'수천 개 영상 속 내 자리','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'목표 피드까지 7일'};
+      const sub = {'s-universe':'내 피드의 태양계','s-voyage':'나 행성에서 올려다보기','s-iceberg':'알고리즘 아래로 잠수','s-atlas':'수천 개 영상 속 내 자리','s-report':'키워드와 채널','s-spectrum':'관점의 분포','s-others':'나와 비슷한 피드','s-restore':'목표 피드까지 7일','s-compare':'이 사람과 내 알고리즘'};
       $('artRail').innerHTML = `<div class="rail-g"><small>편향 지수</small><b id="railBias"></b><em id="railDelta"></em><div class="bar"><i id="railBar"></i></div></div>
         <ol class="rail-ch">${secs.map((sec, i) => `<li><a href="#${sec.id}" data-id="${sec.id}"><i></i><span>${String(i+1).padStart(2,'0')} ${esc((sec.querySelector('.eyebrow')?.textContent || '').split('·').pop().trim())}<small>${sub[sec.id] || ''}</small></span></a></li>`).join('')}</ol>`;
       $('artEnd').innerHTML = `<div class="kick">탐사 끝</div><p>탐사를 마쳤어요. 지금 편향 지수 <b id="endBias"></b></p>
@@ -92,8 +102,12 @@ const Explore = (() => {
       if (!S || !$('artBias')) return;
       const b = bias(), b0 = bias(false), cnt = explored().length;
       $('artBias').textContent = b0 === b ? `${b}` : `${b0} → ${b}`;
-      $('artBiasSub').textContent = cnt ? `영상 ${cnt}개를 열어 ${b0 - b} 낮아짐` : '반대 영상을 열면 내려가요';
-      $('railBias').textContent = b; $('railDelta').textContent = b < b0 ? `▼ ${b0 - b}` : '';
+      $('artBiasSub').textContent = !cnt ? '처음 보는 카테고리를 열면 내려가요'
+        : b < b0 ? `영상 ${cnt}개 체험으로 ${b0 - b} 낮아짐`
+        : b > b0 ? `영상 ${cnt}개 체험으로 ${b - b0} 높아짐`
+        : `영상 ${cnt}개 체험 · 지수 변동 없음`;
+      $('railBias').textContent = b;
+      $('railDelta').textContent = b < b0 ? `▼ ${b0 - b}` : b > b0 ? `▲ ${b - b0}` : '';
       $('railBar').style.width = Math.max(2, b) + '%'; $('endBias').textContent = b;
     },
     onScroll(){
@@ -121,7 +135,7 @@ const Explore = (() => {
       $('gFill').style.background = 'var(--accent)';   // 색은 한 가지(값에 따라 색을 바꾸면 범례 없는 색 단계가 생김)
       $('gMark').style.left = b0 + '%';
       $('gMark').title = `처음 ${b0}`;
-      $('gSub').textContent = this.depth != null ? `수심 ${this.depth.toLocaleString()}m` : n ? `처음 ${b0} → 지금 ${b} · 체험 ${n}개` : '반대 영상을 눌러 낮춰 보세요';
+      $('gSub').textContent = this.depth != null ? `수심 ${this.depth.toLocaleString()}m` : n ? `처음 ${b0} → 지금 ${b} · 체험 ${n}개` : '처음 보는 카테고리 영상으로 낮춰 보세요';
     }
   };
 
@@ -303,7 +317,15 @@ const Explore = (() => {
         .attr('class','star').attr('transform', d => `translate(${d.x},${d.y})`)
         .attr('data-tip', d => `${d.v.title} · ${KIND[d.v.kind]||''}${d.v.tag?' · '+d.v.tag:''}`)
         .style('cursor','pointer')
-        .on('click', (e, d) => { window.open('https://www.youtube.com/watch?v='+encodeURIComponent(d.v.id), '_blank', 'noopener'); add(d.v); });
+        .on('click', (e, d) => {
+          if (typeof Taste !== 'undefined' && d.v?.id){
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) Taste.plant(d.v);
+            else Taste.open(d.v, e.currentTarget);
+            return;
+          }
+          window.open('https://www.youtube.com/watch?v='+encodeURIComponent(d.v.id), '_blank', 'noopener');
+          add(d.v);
+        });
       st.append('circle').attr('r', 9).attr('fill','transparent');
       st.append('circle').attr('class','core').attr('r', 2.2).attr('fill','#a9d8ff');
       st.append('g').attr('class','pin slabel');
@@ -633,7 +655,7 @@ const Explore = (() => {
           <section class="dstep bed"><div class="dcard">
             <div class="dk">해저 도착</div>
             <h3>여기까지 내려온 지금, 편향 지수 <b id="bedBias"></b></h3>
-            <p>영상을 하나 열어 볼 때마다 편향 지수가 내려가고, 체험한 영상은 빙산 위에서 초록빛 점으로 바뀌어요. 수면 위의 세계만 보던 알고리즘에게 이 깊이를 알려 주세요.</p>
+            <p>처음 보는 카테고리 영상을 열수록 편향 지수가 내려가고, 체험한 영상은 빙산 위에서 초록빛 점으로 바뀌어요. 이미 많은 분야를 열면 오를 수도 있어요.</p>
             <p class="bed-cards">지나온 깊이의 반대 영상이 카드팩에 들어 있어요. 깊은 층일수록 희귀한 카드예요.</p>
             <div class="bed-act"><button type="button" class="up go" id="btnCards">카드팩 열기</button><button type="button" class="up" id="btnSurface">↑ 다시 수면으로</button></div>
           </div></section>
@@ -651,7 +673,7 @@ const Explore = (() => {
       this.pick = {};
       oc.onclick = e => {
         if (e.target.closest('#btnSurface')) return $('s-iceberg').scrollIntoView({behavior:'smooth'});
-        if (e.target.closest('#btnCards')) return document.querySelector('.cp-promo-btn')?.click();
+        if (e.target.closest('#btnCards')) return window.ebutuoyCardpack?.open();
         const step = e.target.closest('.nav2 button'), ping = e.target.closest('.ping');
         if (step || ping){
           e.preventDefault();
@@ -662,9 +684,20 @@ const Explore = (() => {
           return this.select(li, next);
         }
         const c = e.target.closest('a.creature'); if (!c) return;
+        if (typeof Taste !== 'undefined' && c.dataset.id){
+          const v = Taste.findVideo(c.dataset.id) || {
+            id: c.dataset.id, cat: +c.dataset.cat, kind: c.dataset.kind, title: c.dataset.title,
+            channel: (c.querySelector('span')?.textContent || '').split(' · ')[0],
+            thumb: c.querySelector('img')?.src || '', reason: c.dataset.tip || ''
+          };
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1){ Taste.startTrip(v); return; }
+          e.preventDefault();
+          Taste.open(v, c);
+          return;
+        }
         add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});
       };
-      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('seen'); }), {threshold:.3});
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('seen'); }), {threshold:.08});
       oc.querySelectorAll('.dstep').forEach(l => io.observe(l));
       this.ok = true; this.layout(); this.mark(); this.onScroll();
     },
@@ -695,7 +728,7 @@ const Explore = (() => {
       });
       const b = bias(), b0 = bias(false);
       const bb = $('bedBias'); if (bb) bb.textContent = b;
-      if ($('bsBias')){ $('bsBias').innerHTML = `${b}<i> / 100</i>`; $('bsBias0').textContent = `처음 ${b0}${b < b0 ? ` → ${b0 - b} 낮아짐` : ''}`; }
+      if ($('bsBias')){ $('bsBias').innerHTML = `${b}<i> / 100</i>`; $('bsBias0').textContent = `처음 ${b0}${b < b0 ? ` → ${b0 - b} 낮아짐` : b > b0 ? ` → ${b - b0} 높아짐` : ''}`; }
     },
     onScroll(){
       const oc = $('ocean'); if (!oc || !S || !this.ok) return;
@@ -733,10 +766,18 @@ const Explore = (() => {
       if (Gauge.depth !== gd){ Gauge.depth = gd; Gauge.update(); }
     }
   };
-  // 섹션 제목이 스크롤로 떠오르게
+  // 섹션 제목이 스크롤로 떠오르게 (탭 전환 직후 화면에 보이는 장은 즉시 표시)
+  const revealVisible = () => {
+    document.querySelectorAll('.sec.rv:not(.in):not(.tab-off)').forEach(sec => {
+      const r = sec.getBoundingClientRect();
+      if (r.height > 0 && r.top < innerHeight * 0.98) sec.classList.add('in');
+    });
+  };
   if ('IntersectionObserver' in window){
-    const rv = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); rv.unobserve(e.target); } }), {threshold:0, rootMargin:'0px 0px -12% 0px'});   // 섹션 전체의 12%가 아니라, 섹션 윗부분이 화면 아래 12% 선을 넘으면 (긴 장에서 제목이 늦게 뜨던 문제)
+    const rv = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); rv.unobserve(e.target); } }), {threshold:0, rootMargin:'0px 0px -2% 0px'});
     document.querySelectorAll('.sec').forEach(sec => { sec.classList.add('rv'); rv.observe(sec); });
+    addEventListener('ebutuoy:tab', () => requestAnimationFrame(revealVisible));
+    addEventListener('ebutuoy:render', () => requestAnimationFrame(revealVisible));
   }
   let ticking = false, uTick = false, aTick = false;
   addEventListener('scroll', () => { if (aTick) return; aTick = true; requestAnimationFrame(() => { aTick = false; Article.onScroll(); }); }, {passive:true});
@@ -804,7 +845,11 @@ JSON만 출력:
         })};
         S.bridges = S.bridges || {}; S.bridges[key] = res; save();
         this.draw(res);
-      } catch(e){ console.error(e); $('bridgeOut').innerHTML = `<div class="error">${esc(e.message||String(e))}</div>`; }
+      } catch(e){
+        console.error(e);
+        $('bridgeOut').innerHTML = `<div class="error">${esc(e.message||String(e))}<button type="button" class="err-retry">다시 시도</button></div>`;
+        $('bridgeOut').querySelector('.err-retry')?.addEventListener('click', () => this.make(a, z));
+      }
       finally { $('btnBridge').disabled = false; }
     },
     draw(R){
@@ -827,7 +872,7 @@ JSON만 출력:
       dispatchEvent(new Event('ebutuoy:render'));
     },
     state: () => S, videos: () => allVideos(), bias: (w = true) => S ? bias(w) : null,
-    add, reset(){ S = null; document.body.classList.remove('in-article','deep'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); },
+    add, reset(){ S = null; document.body.classList.remove('in-article','deep','vg-on'); document.documentElement.classList.remove('vg-lock'); $('gauge').classList.add('hidden'); Tint.clear(); Universe.timer?.stop(); if (window.Voyage && window.Voyage.mode !== 'space') window.Voyage.exit(true); dispatchEvent(new Event('ebutuoy:reset')); },
     resize(){ if (S){ Universe.render(); Iceberg.layout(); Iceberg.onScroll(); } }
   };
 })();

@@ -39,8 +39,12 @@ async function gemini(parts){
         try { return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g,'')); }
         catch { last = new Error('Gemini 응답을 해석하지 못했어요. 다시 시도해 주세요.'); continue; }
       }
-      last = new Error(`Gemini 오류 (${m}, ${r.status}): ${j.error?.message||'알 수 없는 오류'}`);
-      if (r.status===400 || r.status===401 || r.status===403) throw last;
+      last = r.status===413
+        ? new Error('캡처 용량이 너무 커요. 장수를 줄이거나 다시 시도해 주세요.')
+        : (r.status===404 || r.status===501)
+          ? new Error('백엔드(/api/gemini)가 연결되지 않았어요. Vercel 배포 주소나 백엔드 서버에서 실행해 주세요.')
+          : new Error(`Gemini 오류 (${m}, ${r.status}): ${j.error?.message||'알 수 없는 오류'}`);
+      if (j.error?.code==='MISSING_KEY' || r.status===400 || r.status===401 || r.status===403 || r.status===404 || r.status===413 || r.status===501) throw last;
       if (r.status===500 || r.status===503){ await sleep(2000*(attempt+1)); continue; }
       break;
     }
@@ -73,30 +77,32 @@ const ytTry = (path, params) => yt(path, params).catch(e => { console.warn(e.mes
 
 /* ───────── 1단계: 캡처 읽기 + 성향 분석 ───────── */
 const images = []; // {b64, url} — 이번 접속 중에만 메모리에 둠
+function sourceToShot(src, w, h){
+  const s = Math.min(1, 1280/Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w*s); c.height = Math.round(h*s);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  // 평균 밝기(0~1): 흰 화면이면 높고 다크모드면 낮다
+  const t = document.createElement('canvas'); t.width = 64; t.height = 36;
+  const tc = t.getContext('2d'); tc.drawImage(c, 0, 0, 64, 36);
+  const px = tc.getImageData(0, 0, 64, 36).data; let L = 0;
+  for (let i=0;i<px.length;i+=4) L += (0.2126*px[i] + 0.7152*px[i+1] + 0.0722*px[i+2]) / 255;
+  const data = c.toDataURL('image/jpeg', 0.75);
+  return {b64: data.split(',')[1], url: data, w, h, lum: L/(px.length/4)};
+}
 function fileToJpeg(file){
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => {
-      const s = Math.min(1, 1600/Math.max(img.width, img.height));
-      const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      // 평균 밝기(0~1): 흰 화면이면 높고 다크모드면 낮다
-      const t = document.createElement('canvas'); t.width = 64; t.height = 36;
-      const tc = t.getContext('2d'); tc.drawImage(c, 0, 0, 64, 36);
-      const px = tc.getImageData(0, 0, 64, 36).data; let L = 0;
-      for (let i=0;i<px.length;i+=4) L += (0.2126*px[i] + 0.7152*px[i+1] + 0.0722*px[i+2]) / 255;
-      const data = c.toDataURL('image/jpeg', 0.82);
-      res({b64: data.split(',')[1], url: data, w: img.width, h: img.height, lum: L/(px.length/4)});
-    };
+    img.onload = () => { const shot = sourceToShot(img, img.width, img.height); URL.revokeObjectURL(url); res(shot); };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지를 읽지 못했어요: '+file.name)); };
     img.src = url;
   });
 }
 async function readScreens(){
-  const prompt = `다음 이미지들은 한 사용자의 PC 유튜브 홈 화면(추천 피드) 캡처다. 구독 목록 캡처가 섞여 있을 수 있다.
+  const catSpec = Object.entries(CATS).map(([k,v])=>k+'='+v).join(', ');
+  if (images.length <= 4){
+    const prompt = `다음 이미지들은 한 사용자의 PC 유튜브 홈 화면(추천 피드) 캡처다. 구독 목록 캡처가 섞여 있을 수 있다.
 1) 추천 피드에 보이는 모든 영상의 제목과 채널명을 빠짐없이 읽어라. 같은 영상은 한 번만. 광고는 제외. 글자가 잘려 있으면 보이는 만큼만 적는다. 없는 영상을 지어내지 마라.
-2) 각 영상에 유튜브 카테고리 ID 하나를 붙여라. 가능한 ID: ${Object.entries(CATS).map(([k,v])=>k+'='+v).join(', ')}
+2) 각 영상에 유튜브 카테고리 ID 하나를 붙여라. 가능한 ID: ${catSpec}
 3) 각 영상의 제작 국가를 ISO 2자리 코드로 추정하라(한국어 영상이면 KR).
 4) 구독 목록 캡처가 있으면 채널명을 subscriptions에 적어라(없으면 빈 배열).
 5) 전체를 보고 이 사용자의 관심사를 분석하라.
@@ -109,14 +115,63 @@ JSON만 출력:
  "mainCountry":"가장 많은 제작 국가 코드",
  "politics":{"detected":시사·정치 영상이 3개 이상이면 true,"note":"detected일 때만: 어떤 관점의 채널이 많은지 중립적으로 한 문장, '~로 추정'으로 끝낼 것"}}
 keywords는 30~40개.`;
-  const parts = [{text: prompt}, ...images.map(i => ({inline_data:{mime_type:'image/jpeg', data:i.b64}}))];
-  const r = await gemini(parts);
-  if(!Array.isArray(r.videos) || !r.videos.length) throw new Error('캡처에서 영상을 찾지 못했어요. 유튜브 홈 화면 캡처가 맞는지 확인해 주세요.');
-  return r;
+    const parts = [{text: prompt}, ...images.map(i => ({inline_data:{mime_type:'image/jpeg', data:i.b64}}))];
+    const r = await gemini(parts);
+    if(!Array.isArray(r.videos) || !r.videos.length) throw new Error('캡처에서 영상을 찾지 못했어요. 유튜브 홈 화면 캡처가 맞는지 확인해 주세요.');
+    return r;
+  }
+  // 5장 이상: Vercel 서버리스 요청 크기 한도(4.5MB)를 넘지 않게 4장씩 나눠 판독 후 텍스트로 종합
+  const batchPrompt = `다음 이미지들은 한 사용자의 PC 유튜브 홈 화면(추천 피드) 캡처다. 구독 목록 캡처가 섞여 있을 수 있다.
+1) 추천 피드에 보이는 모든 영상의 제목과 채널명을 빠짐없이 읽어라. 같은 영상은 한 번만. 광고는 제외. 글자가 잘려 있으면 보이는 만큼만 적는다. 없는 영상을 지어내지 마라.
+2) 각 영상에 유튜브 카테고리 ID 하나를 붙여라. 가능한 ID: ${catSpec}
+3) 각 영상의 제작 국가를 ISO 2자리 코드로 추정하라(한국어 영상이면 KR).
+4) 구독 목록 캡처가 있으면 채널명을 subscriptions에 적어라(없으면 빈 배열).
+JSON만 출력:
+{"videos":[{"t":"제목","ch":"채널명","cat":20,"cc":"KR"}],"subscriptions":["채널명"]}`;
+  const seenV = new Map(), seenS = new Set(), subs = [];
+  for (let i = 0; i < images.length; i += 4){
+    const chunk = images.slice(i, i + 4);
+    LOG(`캡처 ${i+1}~${i+chunk.length}/${images.length}장 판독 중…`, 'dim');
+    const r = await gemini([{text: batchPrompt}, ...chunk.map(x => ({inline_data:{mime_type:'image/jpeg', data:x.b64}}))]);
+    for (const v of (r.videos || [])){
+      if (!v || !v.t) continue;
+      const k = norm(v.t); if (!k) continue;
+      const prev = seenV.get(k);
+      if (!prev || (!prev.ch && v.ch)) seenV.set(k, v);
+    }
+    for (const s of (r.subscriptions || [])){
+      const k = norm(s); if (k && !seenS.has(k)){ seenS.add(k); subs.push(s); }
+    }
+  }
+  const videos = [...seenV.values()];
+  if (!videos.length) throw new Error('캡처에서 영상을 찾지 못했어요. 유튜브 홈 화면 캡처가 맞는지 확인해 주세요.');
+  LOG(`전체 ${videos.length}개 영상 종합 분석 중…`, 'dim');
+  const lines = videos.slice(0, 180).map(v => `[${CATS[v.cat]||CATS[22]}|${(v.cc||'KR').toUpperCase()}] ${v.t}${v.ch ? ' — ' + v.ch : ''}`).join('\n');
+  const sumPrompt = `다음은 한 사용자의 유튜브 홈 화면 캡처에서 읽어 낸 영상 ${videos.length}개 목록이다.
+${lines}${subs.length ? `\n[구독 채널] ${subs.slice(0, 80).join(', ')}` : ''}
+
+가능한 카테고리 ID: ${catSpec}
+전체를 보고 이 사용자의 관심사를 분석하라.
+JSON만 출력:
+{"keywords":[{"w":"관심사 키워드(명사, 채널명 제외)","n":1에서 10 사이 중요도,"c":이 키워드가 가장 잘 맞는 유튜브 카테고리 ID(위 목록 중 하나)}],
+ "summary":"이 사용자의 알고리즘이 어떤 모습인지 2~3문장. '당신의 피드는'으로 시작.",
+ "traits":["짧은 특징 태그 4~6개 (예: 게임 실황 위주, 국내 영상 편중)"],
+ "mainCountry":"가장 많은 제작 국가 코드",
+ "politics":{"detected":시사·정치 영상이 3개 이상이면 true,"note":"detected일 때만: 어떤 관점의 채널이 많은지 중립적으로 한 문장, '~로 추정'으로 끝낼 것"}}
+keywords는 30~40개.`;
+  const meta = await gemini([{text: sumPrompt}]);
+  return {...meta, videos, subscriptions: subs};
 }
 function summarize(raw){
-  const vids = raw.videos.filter(v => v && v.t);
-  const n = vids.length, catCount = {}, chCount = {}, ccCount = {};
+  const seen = new Map();
+  for (const v of (raw.videos || [])){
+    if (!v || !v.t) continue;
+    const k = norm(v.t) || v.t;
+    const prev = seen.get(k);
+    if (!prev || (!prev.ch && v.ch)) seen.set(k, v);
+  }
+  const vids = [...seen.values()];
+  const n = vids.length || 1, catCount = {}, chCount = {}, ccCount = {};
   for (const v of vids){
     const c = CATS[v.cat] ? v.cat : 22; v.cat = c; catCount[c] = (catCount[c]||0)+1;
     if (v.ch) chCount[v.ch] = (chCount[v.ch]||0)+1;
@@ -495,25 +550,58 @@ function placeholderFeed(A){
 
 /* ───────── 1·2. 분석 텍스트 → 캡처 넘기기 → 반전 ───────── */
 const Stage = {
-  on:false, skip:false, q:[], timer:null, beat:null,
+  on:false, skip:false, q:[], timer:null, beat:null, prep:null,
+  // 발표 화면에 보일 필요 없는 개발용 집계 줄 (js/anti.js는 그대로 두고 여기서만 거른다)
+  HIDE: [/^반대 피드 v2: 검색/, /^채점 \d+개 · 품질 탈락/],
   open(){
-    this.on = true; this.skip = false; this.q = []; clearTimeout(this.timer); this.timer = null; this.stopBeat();
+    this.on = true; this.skip = false; this.q = []; this.prep = null; clearTimeout(this.timer); this.timer = null; this.stopBeat();
+    $('btnSkip').onclick = () => { Stage.skip = true; };
     const st = $('stage'); st.style.transition = ''; st.style.opacity = 1;
+    this.fx();
     $('log').innerHTML = ''; $('log').classList.remove('hidden');
-    $('slides').classList.add('hidden'); $('slides').classList.remove('inv'); $('slides').innerHTML = '';
+    const sl = $('slides'); sl.getAnimations?.().forEach(a => a.cancel());
+    sl.classList.add('hidden'); sl.classList.remove('inv', 'mirror'); sl.innerHTML = ''; sl.style.transition = '';
+    $('stSeam').classList.remove('on'); $('stMark').classList.remove('on');
+    $('stProg').classList.remove('flip'); $('stProg').style.width = '0';
     $('stPhase').textContent = ''; this.step('알고리즘 분석'); st.classList.remove('sliding');
     st.classList.remove('hidden'); document.body.style.overflow = 'hidden';
   },
-  step(t){ $('stStep').textContent = t; },
-  log(text, cls){ if (!this.on) return; this.q.push([String(text), cls||'']); this.pump(); },
+  // 진행 막대 · 거울 축 · 반전 끝 로고 (처음 한 번만 만든다)
+  fx(){
+    if ($('stProg')) return;
+    $('stage').insertAdjacentHTML('beforeend', `<i class="st-prog" id="stProg" aria-hidden="true"></i>
+      <div class="st-seam" id="stSeam" aria-hidden="true"></div>
+      <div class="st-mark" id="stMark" aria-hidden="true">
+        <div class="st-mk"><svg viewBox="0 0 29 20"><rect width="29" height="20" rx="5.5" fill="#2fb344"/><path d="M18 5.5v9l-7.5-4.5z" fill="#fff"/></svg><span>ebuTuoY<sup>RK</sup></span></div>
+        <p>내 유튜브를 거울에 비춰 뒤집었어요</p>
+      </div>`);
+  },
+  // 단계 이름 → 위쪽 빨간 진행 막대 (유튜브 페이지 로딩 막대처럼). 반전 순간에 초록으로
+  step(t){
+    $('stStep').textContent = t;
+    const m = /^(\d)\/4/.exec(t);
+    const p = m ? [0, .14, .38, .6, .8][+m[1]] : {'알고리즘 분석': .06, '반대 영상 모으기': .6, '내가 올린 화면': .88, '반전': 1}[t];
+    const bar = $('stProg');
+    if (bar && p != null){ bar.style.width = (p * 100) + '%'; bar.classList.toggle('flip', t === '반전'); }
+  },
+  log(text, cls){
+    if (!this.on) return;
+    text = String(text);
+    if (this.HIDE.some(r => r.test(text))) return;
+    this.q.push([text, cls||'']); this.pump();
+  },
   pump(){
     if (this.timer) return;
     const tick = () => {
       if (!this.q.length){ this.timer = null; return; }
       const box = $('log'), n = this.skip ? this.q.length : this.q.length > 40 ? 4 : this.q.length > 12 ? 2 : 1;
-      for (let i=0;i<n && this.q.length;i++){ const [t,c] = this.q.shift(); const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; box.appendChild(d); }
+      let hold = false;
+      for (let i=0;i<n && this.q.length;i++){
+        const [t,c] = this.q.shift(); const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; box.appendChild(d);
+        if (c === 'big'){ hold = true; break; }   // 큰 초록 문장은 읽을 시간을 준다
+      }
       while (box.children.length > 240) box.firstChild.remove();
-      this.timer = setTimeout(tick, this.skip ? 0 : this.q.length > 12 ? 18 : 55);
+      this.timer = setTimeout(tick, this.skip ? 0 : hold ? 900 : this.q.length > 12 ? 18 : 55);
     };
     tick();
   },
@@ -531,13 +619,46 @@ const Stage = {
     }
     return out;
   },
+  // 캡처가 없을 때(샘플·다시 보기): 예비 풀의 실제 영상으로 진짜 유튜브 홈처럼. 피드 카테고리 비중대로 고른다
+  prefetch(feed, theme){
+    if (!this.prep) this.prep = this.realScreens(feed, theme).catch(e => { console.warn('가짜 유튜브 화면 준비 실패', e); return null; });
+    return this.prep;
+  },
+  async realScreens(feed, theme){
+    const list = feed && feed.length ? feed : SAMPLE.feed, cnt = {};
+    list.forEach(v => { cnt[v.cat] = (cnt[v.cat] || 0) + 1; });
+    const cats = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a]);
+    const all = (await loadPool()).filter(v => !DEAD.has(v.id) && !v.global && v.secs > 180 && v.views > 20000);
+    const byCat = Object.fromEntries(cats.map(c => [c, shuffle(all.filter(v => v.cat === c)).slice(0, 30)]));
+    const bag = shuffle(cats.flatMap(c => Array(Math.max(1, Math.round(cnt[c] / list.length * 12))).fill(c)));
+    const pick = [];
+    for (let k = 0; pick.length < 52 && k < 400; k++){ const v = byCat[bag[k % bag.length]]?.shift(); if (v) pick.push(v); }
+    const ok = await Promise.all(pick.map(v => thumbOk(v.id)));
+    const alive = pick.filter((v, i) => ok[i]);
+    const per = 12, n = Math.min(4, Math.floor(alive.length / per));
+    if (n < 2) return null;
+    const chips = ['전체', ...cats.slice(0, 5).map(c => CATS[c]), '실시간', '최근에 업로드된 동영상'];
+    const logo = `<span class="fl"><svg viewBox="0 0 29 20"><rect width="29" height="20" rx="5.5" fill="#ff0033"/><path d="M11 5.5v9l7.5-4.5z" fill="#fff"/></svg>YouTube<sup>KR</sup></span>`;
+    const out = [];
+    for (let f = 0; f < n; f++){
+      const cards = alive.slice(f * per, f * per + per).map(v => `<div class="fc"><div class="ft"><img alt="" src="${esc(v.thumb)}"><em>${esc(v.dur)}</em></div>
+        <div class="fd"><i class="fv" style="background:${avaColor(v.channel)}">${esc(String(v.channel || '?').trim().charAt(0))}</i>
+        <div><b>${esc(v.title)}</b><span>${esc(v.channel)}</span><span>조회수 ${views(v.views)} · ${ago(v.at)}</span></div></div></div>`).join('');
+      out.push(`<div class="fyt ${theme === 'dark' ? 'dark' : 'light'}"><div class="fb">${logo}<span class="fs">검색</span><i class="fa"></i></div>
+        <div class="fch">${chips.map((c, i) => `<span${i ? '' : ' class="on"'}>${esc(c)}</span>`).join('')}</div><div class="fg">${cards}</div></div>`);
+    }
+    return out;
+  },
   // 올린 캡처를 처음엔 천천히, 점점 빠르게 넘기다 마지막 장에서 멈춘다
   async flipThrough(shots, feed, theme){
-    this.stopBeat(); await this.drain();
+    this.stopBeat();
+    const real = shots.length ? null : Promise.race([this.prefetch(feed, theme), sleep(this.skip ? 0 : 1400).then(() => null)]);
+    await this.drain();
     this.step('내가 올린 화면'); $('stPhase').textContent = '';
+    const fakes = shots.length ? null : ((await real) || this.fakeScreens(feed, theme));
     $('log').classList.add('hidden'); $('stage').classList.add('sliding');
-    const sl = $('slides'); sl.classList.remove('hidden', 'inv');
-    const frames = shots.length ? shots.map(s => s.url) : this.fakeScreens(feed, theme);
+    const sl = $('slides'); sl.classList.remove('hidden', 'inv', 'mirror');
+    const frames = shots.length ? shots.map(s => s.url) : fakes;
     const n = frames.length, show = i => {
       sl.innerHTML = (shots.length ? `<img alt="올린 캡처 ${i+1}" src="${frames[i]}">` : frames[i]) + `<span class="count">${i+1} / ${n}</span>`;
     };
@@ -547,16 +668,29 @@ const Stage = {
     }
     await this.wait(900);
   },
-  // 색반전: 처음엔 천천히 깜빡이다 갑자기 미친 듯이 빨라진다
+  // 반전 = 거울 뒤집기: 가운데 세로축이 빛나고 → 화면이 거울처럼 돌아 좌우·색이 뒤집힌 세계가 나오고 → 초록 ebuTuoY 로고
+  // (깜빡임 없음. 모션 감소 설정이면 돌지 않고 바로 뒤집힌 화면)
   async flicker(){
-    const sl = $('slides'), fl = $('flash');
+    const sl = $('slides'), fl = $('flash'), seam = $('stSeam'), mark = $('stMark');
     this.step('반전'); $('stPhase').textContent = '알고리즘 반전';
-    for (const ms of [700, 560, 460, 380, 320]){ sl.classList.toggle('inv'); await this.wait(ms); }
-    for (let i=0;i<34 && !this.skip;i++){ sl.classList.toggle('inv'); await sleep(i < 10 ? 45 : 28); }
-    sl.classList.add('inv');
-    fl.style.transition = 'none'; fl.style.opacity = .85; void fl.offsetWidth;
-    fl.style.transition = 'opacity .35s'; fl.style.opacity = 0;
-    await this.wait(260);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sl.style.transition = 'none';
+    if (reduced || this.skip || !sl.animate){
+      sl.classList.add('inv', 'mirror');
+      if (!this.skip){ mark.classList.add('on'); await this.wait(800); }
+      return;
+    }
+    seam.classList.add('on');
+    await this.wait(340);
+    const P = 'perspective(1800px) ';
+    await sl.animate([{transform: P + 'rotateY(0deg)'}, {transform: P + 'rotateY(90deg)'}], {duration: 430, easing: 'cubic-bezier(.55,0,.8,.35)', fill: 'forwards'}).finished.catch(() => {});
+    sl.classList.add('inv', 'mirror');
+    await sl.animate([{transform: P + 'rotateY(-90deg)'}, {transform: P + 'rotateY(0deg)'}], {duration: 560, easing: 'cubic-bezier(.15,.75,.3,1)', fill: 'forwards'}).finished.catch(() => {});
+    seam.classList.remove('on');
+    fl.style.transition = 'none'; fl.style.opacity = .22; void fl.offsetWidth;
+    fl.style.transition = 'opacity .5s'; fl.style.opacity = 0;
+    mark.classList.add('on');
+    await this.wait(1000);
   },
   async reveal(theme){
     setTheme(theme);
@@ -565,6 +699,7 @@ const Stage = {
     st.style.transition = 'opacity .45s'; st.style.opacity = 0;
     await sleep(this.skip ? 0 : 450);
     st.classList.add('hidden'); document.body.style.overflow = '';
+    $('stMark')?.classList.remove('on'); $('stSeam')?.classList.remove('on');
     animateCards();
   }
 };
@@ -577,6 +712,8 @@ function themesFor(imgs){
   const ls = imgs.map(i => i.lum ?? 0.5).sort((a,b)=>a-b), med = ls[Math.floor(ls.length/2)];
   return med >= 0.5 ? {shot:'light', site:'dark'} : {shot:'dark', site:'light'};
 }
+// '게임' → '게임이에요', '음악' → '음악이에요', '뉴스/정치' → '뉴스/정치예요' (마지막 글자 받침으로)
+function ieyo(w){ const ch = String(w).replace(/[^가-힣]/g, '').slice(-1); return w + (ch && (ch.charCodeAt(0) - 0xAC00) % 28 ? '이에요' : '예요'); }
 // 분석 결과를 텍스트로 쏟아내기
 function logAnalysis(A, raw){
   LOG(`영상 ${A.n}개 판독 완료`, 'h');
@@ -586,7 +723,7 @@ function logAnalysis(A, raw){
     LOG(`${CATS[id].padEnd(8,'　')} ${'█'.repeat(Math.round(p*40)) || '·'} ${pct(p)}%`, p ? '' : 'dim'));
   LOG('관심사 키워드: ' + (A.keywords||[]).slice(0,24).map(k=>k.w).join(' · '), 'k');
   const top = CAT_IDS.map(id => [id, A.catCount[id]||0]).sort((a,b)=>b[1]-a[1])[0];
-  LOG(`내 피드의 ${pct(top[1]/A.n)}%는 ${CATS[top[0]]}예요`, 'big');
+  LOG(`내 피드의 ${pct(top[1]/A.n)}%는 ${ieyo(CATS[top[0]])}`, 'big');
   if (A.summary) LOG(A.summary, 'k');
 }
 function logPlan(A){
@@ -611,7 +748,12 @@ function logPlan(A){
 }
 
 /* ───────── 화면 그리기 ───────── */
-let STATE = null, current = 0;
+let STATE = null, current = 0, feedKind = 'all';
+const KIND_ORDER = ['same','cat','other','foreign','rookie'];
+const KIND_CHIP = {all:'전체', same:'같은 관심사', cat:'사각지대 인기', other:'반대 입장', foreign:'해외 인기', rookie:'마이너 · 신인'};
+const feedIdxKey = s => 'ebutuoy.feedIdx:' + (s?.viewing ? 'v:' + s.viewing.id : String(s?.at || (s?.A?.sample ? 'sample' : '0')));
+function readFeedIdx(s){ try { return Math.max(0, parseInt(sessionStorage.getItem(feedIdxKey(s)) || '0', 10) || 0); } catch { return 0; } }
+function saveFeedIdx(s, i){ try { sessionStorage.setItem(feedIdxKey(s), String(i)); } catch {} }
 const MORE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
 const avaColor = t => `hsl(${[...String(t||'?')].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7)} 45% 42%)`;
 // 유튜브 홈과 같은 영상 카드 (반대 피드와 복원에서 같이 씀)
@@ -633,31 +775,87 @@ function cardHTML(v, opt={}){
       <span class="more" aria-hidden="true">${MORE}</span>
     </div></a>`;
 }
-function renderFeed(){
-  const sets = STATE.sets;
-  $('chips').innerHTML = sets.map((_,i)=>`<button class="chip" aria-pressed="${i===current}" data-i="${i}">추천 ${i+1}</button>`).join('')
-    + `<span class="note">${STATE.viewing?`<b>${esc(STATE.viewing.label)}</b>의 반대 피드 · `:''}${STATE.A.sample?'샘플 데이터 · ':''}누를 때마다 다른 반대 영상 12개${!STATE.live ? ' · 지금은 YouTube 한도 초과로 검색 링크만 표시돼요' : STATE.pool ? ' · YouTube 한도가 끝나 미리 모아 둔 영상으로 채웠어요' : ''}</span>`;
-  $('grid').innerHTML = sets[current].map(v => cardHTML(v)).join('');
+function feedItems(){
+  const sets = STATE.sets || [];
+  if (!sets.length) return [];
+  if (feedKind === 'all') return sets[current % sets.length] || [];
+  const seen = new Set(), pool = [];
+  for (const set of sets){
+    for (const v of (set || [])){
+      if (!v || v.kind !== feedKind) continue;
+      const k = v.ph ? `ph:${v.kind}:${v.q||v.tag||''}` : `v:${v.id}`;
+      if (seen.has(k)) continue;
+      seen.add(k); pool.push(v);
+    }
+  }
+  if (!pool.length) return [];
+  const shift = sets.length > 1 ? Math.floor((current % sets.length) * pool.length / sets.length) : 0;
+  return pool.slice(shift).concat(pool.slice(0, shift)).slice(0, 12);
 }
-// 사이드바 '구독' 자리에 내 알고리즘을 채운 채널
+function renderFeed(){
+  const sets = STATE.sets || [], all = sets.flat();
+  const kinds = ['all', ...KIND_ORDER.filter(k => all.some(v => v && v.kind === k))];
+  if (!kinds.includes(feedKind)) feedKind = 'all';
+  const tags = [];
+  if (STATE.A.sample) tags.push('샘플');
+  if (!STATE.live) tags.push('YouTube 한도 초과 · 검색 링크만 표시돼요');
+  else if (STATE.pool) tags.push('YouTube 한도가 끝나 미리 모아 둔 영상으로 채웠어요');
+  const fresh = sets.length > 1 ? `<button class="chip" type="button" data-fresh="1">새로운 무관 동영상</button>` : '';
+  const note = tags.length ? `<span class="note">${tags.join(' · ')}</span>` : '';
+  $('chips').innerHTML = kinds.map(k => `<button class="chip" type="button" aria-pressed="${k===feedKind}" data-kind="${k}">${KIND_CHIP[k]}</button>`).join('') + fresh + note;
+  $('grid').innerHTML = feedItems().map(v => cardHTML(v)).join('');
+  if (typeof Taste !== 'undefined') Taste.markCards();
+}
+function refreshFeed(scrollTop = false){
+  if (!STATE || !STATE.sets?.length) return;
+  if (STATE.sets.length > 1){
+    current = (current + 1) % STATE.sets.length;
+    saveFeedIdx(STATE, current);
+  }
+  feedKind = 'all';
+  renderFeed(); animateCards();
+  if (scrollTop) window.scrollTo({top: 0, behavior: 'smooth'});
+}
+// 사이드바 '구독' 자리에 내 알고리즘을 채운 채널 (유튜브 데스크톱 구독 섹션 스타일 + 5개 초과 시 더보기)
 function renderSideChannels(){
-  const list = (STATE?.A?.topChannels||[]).slice(0,7);
-  $('sideChannels').innerHTML = list.length ? `<div class="navh">${STATE.viewing ? '이 사람의 알고리즘 채널' : '내 알고리즘의 채널'} <span style="font-weight:400">›</span></div>` + list.map(c => {
+  const list = (STATE?.A?.topChannels||[]).slice(0, 10);
+  const el = $('sideChannels');
+  if (!el) return;
+  if (!list.length){ el.innerHTML = ''; return; }
+  const limit = 5;
+  const rows = list.map((c, idx) => {
     const href = c.id ? `https://www.youtube.com/channel/${encodeURIComponent(c.id)}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(c.name)}`;
     const ava = c.thumb ? `<img src="${esc(c.thumb)}" alt="">` : `<span class="ch-ava" style="background:${avaColor(c.name)}">${esc(c.name.replace(/^\(샘플\)\s*/,'').charAt(0))}</span>`;
-    return `<a class="nav" href="${href}" target="_blank" rel="noopener" title="${esc(c.name)} · 피드에 ${c.count}회">${ava}<span style="overflow:hidden;text-overflow:ellipsis">${esc(c.name.replace(/^\(샘플\)\s*/, '').split(/\s*[:|｜]\s*/)[0].trim() || c.name)}</span><span class="dot"></span></a>`;
-  }).join('') + '<hr>' : '';
+    const nm = c.name.replace(/^\(샘플\)\s*/, '').split(/\s*[:|｜]\s*/)[0].trim() || c.name;
+    return `<a class="nav${idx >= limit ? ' ch-extra hidden' : ''}" href="${href}" target="_blank" rel="noopener" title="${esc(c.name)} · 피드에 ${c.count}회">${ava}<span class="ch-nm">${esc(nm)}</span><span class="dot"></span></a>`;
+  }).join('');
+  const more = list.length > limit
+    ? `<button type="button" class="nav ch-more" id="sideChMore"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span>${list.length - limit}개 더보기</span></button>` : '';
+  el.innerHTML = `<hr><div class="navh">${STATE.viewing ? '이 사람의 구독 채널' : '구독 · 내 알고리즘 채널'}</div>${rows}${more}`;
+  $('sideChMore')?.addEventListener('click', e => {
+    const b = e.currentTarget, open = b.classList.toggle('open');
+    el.querySelectorAll('.ch-extra').forEach(x => x.classList.toggle('hidden', !open));
+    b.querySelector('span').textContent = open ? '간략히 보기' : `${list.length - limit}개 더보기`;
+  });
 }
 function animateCards(){
   document.querySelectorAll('#grid .card').forEach((c,i) => { c.classList.remove('enter'); void c.offsetWidth; c.style.animationDelay = (i*70)+'ms'; c.classList.add('enter'); });
 }
-function show(state){
-  STATE = state; current = 0;
+function show(state, opt = {}){
+  const len = state.sets?.length || 1;
+  STATE = state; feedKind = 'all';
+  current = (opt.rotate && len > 1) ? (readFeedIdx(state) + 1) % len : 0;
+  saveFeedIdx(state, current);
   $('viewUpload').classList.add('hidden'); $('viewResult').classList.remove('hidden');
   $('sideResult').classList.remove('hidden'); $('sideStart').classList.add('hidden');
   setTheme(STATE.A.siteTheme || 'dark');
-  renderFeed(); renderSideChannels(); window.scrollTo(0,0); setNav('s-feed');
-  $('avatar').textContent = '나';
+  if (!STATE.viewing){
+    document.body.classList.remove('viewing'); delete document.documentElement.dataset.viewing;
+    $('vwHead')?.classList.add('hidden'); $('vwMenu')?.classList.add('hidden');
+    const av = $('avatar');
+    if (av){ av.classList.remove('is-viewing'); av.style.removeProperty('--vw-c'); av.textContent = '나'; av.title = '나'; }
+  }
+  renderFeed(); renderSideChannels(); window.scrollTo(0,0); setNav('top');
   try { Viz.render(STATE); } catch(e){ console.error('시각화 오류', e); }
   try { Explore.render(STATE); } catch(e){ console.error('탐험 시각화 오류', e); }
   healDead(STATE);
@@ -767,7 +965,7 @@ async function run(){
 async function runSample(){
   const A = JSON.parse(JSON.stringify(SAMPLE)); A.allChannels = []; A.shotTheme = 'light'; A.siteTheme = 'dark';
   const p = profileFromInputs(); if (p.mbti||p.age||p.gender) A.profile = p;
-  Stage.open();
+  Stage.open(); Stage.prefetch(A.feed, 'light');
   LOG('$ ebutuoy analyze --sample', 'h');
   LOG('샘플 피드: 가상의 사용자 한 명의 유튜브 홈 화면', 'dim');
   logAnalysis(A, null);
@@ -786,9 +984,10 @@ async function replay(){
   if (!STATE) return;
   const A = STATE.A;
   Stage.open(); window.scrollTo(0,0);
+  if (!images.length) Stage.prefetch(A.feed, A.shotTheme || 'light');
   LOG('$ ebutuoy replay', 'h');
   logAnalysis(A, null);
-  await sleep(1200);
+  await Stage.wait(1200);
   await Stage.flipThrough(images.slice(), A.feed, A.shotTheme || 'light');
   await Stage.flicker();
   await Stage.reveal(A.siteTheme || 'dark');
@@ -799,12 +998,101 @@ function refreshThumbs(){
   $('thumbs').innerHTML = images.map((im,i)=>`<div><img src="${im.url}" alt="캡처 ${i+1}"><button data-i="${i}" aria-label="캡처 ${i+1} 삭제">×</button></div>`).join('');
   $('count').textContent = images.length ? `${images.length}장 선택됨` + (images.length<10 ? ' · 10장 이상이면 분석이 더 정확해요' : '') : '';
   $('btnRun').disabled = !images.length;
+  $('btnRun').textContent = images.length ? `분석 시작 (${images.length}장)` : '분석 시작';
 }
 async function addFiles(files){
   for (const f of files){ if (!f.type.startsWith('image/') || images.length>=CONFIG.MAX_IMAGES) continue; try { images.push(await fileToJpeg(f)); } catch(e){ console.warn(e); } }
   refreshThumbs();
 }
 const fillSelect = (el, list, first) => { el.innerHTML = (first!==undefined?`<option value="">${first}</option>`:'') + list.map(v=>`<option>${esc(v)}</option>`).join(''); };
+
+/* ───────── 유튜브 탭 자동 캡처 (getDisplayMedia) ───────── */
+const TabCap = {
+  stream: null, video: null, timer: null, first: null, prev: null, baseTitle: document.title, doneTitle: false,
+  diffC: null, diffCtx: null,
+  get on(){ return !!this.stream; },
+  changed(v){
+    if (!this.diffC){ this.diffC = document.createElement('canvas'); this.diffC.width = 32; this.diffC.height = 18; this.diffCtx = this.diffC.getContext('2d', {willReadFrequently: true}); }
+    this.diffCtx.drawImage(v, 0, 0, 32, 18);
+    const cur = this.diffCtx.getImageData(0, 0, 32, 18).data;
+    if (!this.prev){ this.prev = new Uint8ClampedArray(cur); return true; }
+    let sum = 0;
+    for (let i = 0; i < cur.length; i += 4) sum += Math.abs(cur[i]-this.prev[i]) + Math.abs(cur[i+1]-this.prev[i+1]) + Math.abs(cur[i+2]-this.prev[i+2]);
+    const mad = sum / (cur.length / 4 * 3);
+    if (mad < 8) return false;
+    this.prev.set(cur);
+    return true;
+  },
+  syncUI(note){
+    const btn = $('btnTabCap'), el = $('capNote'), ttl = $('tabCapTitle'), sub = $('tabCapSub');
+    if (btn){
+      btn.classList.toggle('rec', this.on);
+      const tag = btn.querySelector('.up-tag');
+      if (tag) tag.textContent = this.on ? '캡처 중' : '추천';
+      if (ttl) ttl.textContent = this.on ? `캡처 중지 (${images.length}/${CONFIG.MAX_IMAGES})` : '유튜브 탭 자동 캡처';
+      if (sub) sub.textContent = this.on ? '유튜브 탭에서 스크롤하거나 새로고침하세요' : '유튜브 탭을 고르고 스크롤하면 자동 저장';
+    }
+    if (el){
+      if (note){ el.textContent = note; el.classList.remove('hidden'); }
+      else el.classList.add('hidden');
+    }
+    if (this.on) document.title = `캡처 중 (${images.length}/${CONFIG.MAX_IMAGES}) · ebuTuoY`;
+  },
+  grab(){
+    const v = this.video;
+    if (!this.on || !v || v.readyState < 2 || !v.videoWidth) return;
+    if (images.length >= CONFIG.MAX_IMAGES) return this.stop(true);
+    if (!this.changed(v)) return;
+    try { images.push(sourceToShot(v, v.videoWidth, v.videoHeight)); } catch { return; }
+    refreshThumbs();
+    if (images.length >= CONFIG.MAX_IMAGES) return this.stop(true);
+    this.syncUI('유튜브 탭을 스크롤하거나 새로고침해 보세요 · 화면이 바뀔 때마다 자동으로 저장돼요 (끝나면 상단 ‘공유 중지’)');
+  },
+  async start(){
+    if (this.on) return this.stop(false);
+    $('error').classList.add('hidden');
+    if (images.length >= CONFIG.MAX_IMAGES){
+      $('error').textContent = `이미 최대 ${CONFIG.MAX_IMAGES}장이 채워져 있어요. 일부를 지운 뒤 다시 시도해 주세요.`;
+      $('error').classList.remove('hidden'); return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: {displaySurface: 'browser', frameRate: {ideal: 2, max: 5}},
+        audio: false, preferCurrentTab: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include'
+      });
+    } catch(e){
+      if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') return;
+      $('error').textContent = '탭 공유를 시작하지 못했어요: ' + (e?.message || e);
+      $('error').classList.remove('hidden'); return;
+    }
+    this.stream = stream; this.prev = null; this.doneTitle = false;
+    stream.getVideoTracks()[0]?.addEventListener('ended', () => this.stop(false));
+    const v = document.createElement('video');
+    v.srcObject = stream; v.muted = true; v.playsInline = true;
+    v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1';
+    document.body.appendChild(v); this.video = v;
+    await v.play().catch(() => {});
+    if (!this.on) return;
+    this.syncUI('유튜브 탭을 스크롤하거나 새로고침해 보세요 · 화면이 바뀔 때마다 자동으로 저장돼요 (끝나면 상단 ‘공유 중지’)');
+    this.first = setTimeout(() => this.grab(), 700);
+    this.timer = setInterval(() => this.grab(), 1500);
+  },
+  stop(full = false){
+    if (!this.stream && !this.timer && !this.first) return;
+    clearTimeout(this.first); this.first = null;
+    clearInterval(this.timer); this.timer = null;
+    this.stream?.getTracks().forEach(t => { try { t.stop(); } catch {} });
+    this.stream = null;
+    this.video?.remove(); this.video = null;
+    this.prev = null;
+    if (full && document.hidden){ document.title = '캡처 완료 · ebuTuoY'; this.doneTitle = true; }
+    else document.title = this.baseTitle;
+    this.syncUI(full ? `${CONFIG.MAX_IMAGES}장 캡처 완료! 필요 없는 장을 지우고 ‘분석 시작’을 눌러 주세요.` : '');
+  }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && TabCap.doneTitle){ document.title = TabCap.baseTitle; TabCap.doneTitle = false; } });
+addEventListener('beforeunload', () => TabCap.stop(false));
 
 const drop = $('drop');
 drop.onclick = () => $('file').click();
@@ -814,15 +1102,19 @@ drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); };
 document.addEventListener('paste', e => { const fs=[...(e.clipboardData?.files||[])]; if (fs.length && !$('viewUpload').classList.contains('hidden')) addFiles(fs); });
-$('thumbs').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ images.splice(+i,1); refreshThumbs(); } };
-$('btnRun').onclick = openAsk;
+$('thumbs').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ images.splice(+i,1); refreshThumbs(); if (TabCap.on) TabCap.syncUI($('capNote').textContent); } };
+$('btnRun').onclick = () => { TabCap.stop(false); openAsk(); };
+if (navigator.mediaDevices?.getDisplayMedia){
+  const bt = $('btnTabCap');
+  if (bt){ bt.classList.remove('hidden'); bt.onclick = () => TabCap.start(); }
+}
 $('askYes').onclick = () => answer(true);
 $('askNo').onclick = () => answer(false);
 $('askX').onclick = closeAsk;
 $('ask').onclick = e => { if (e.target === $('ask')) closeAsk(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ask').classList.contains('hidden')) closeAsk(); });
-$('btnSample').onclick = runSample;
-$('btnSampleSide').onclick = runSample;
+$('btnSample').onclick = () => { TabCap.stop(false); runSample(); };
+$('btnSampleSide').onclick = () => { TabCap.stop(false); runSample(); };
 $('searchForm').onsubmit = e => { e.preventDefault(); const q = $('q').value.trim(); if (q) window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q), '_blank', 'noopener'); };
 $('btnMic').onclick = () => {
   const P = STATE?.A?.plan, qs = P ? [...P.sameDifferent, ...P.otherPerspective, P.rookie].map(x=>x.q).filter(Boolean) : SAMPLE.plan.sameDifferent.map(x=>x.q);
@@ -830,36 +1122,53 @@ $('btnMic').onclick = () => {
 };
 $('btnCreate').onclick = () => { if (STATE) $('btnNew').click(); else { window.scrollTo({top:0, behavior:'smooth'}); $('drop').focus(); } };
 $('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
-$('chips').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ current = +i; renderFeed(); animateCards(); } };
+$('chips').onclick = e => {
+  if (e.target.closest?.('button.chip[data-fresh]')){ refreshFeed(false); if (typeof Taste !== 'undefined') Taste.onFreshSkip(); return; }
+  const b = e.target.closest?.('button.chip[data-kind]');
+  if (!b) return;
+  const k = b.dataset.kind;
+  if (k === feedKind){ if (k === 'all') refreshFeed(false); return; }
+  feedKind = k; renderFeed(); animateCards();
+};
 $('btnNew').onclick = () => {
   // 저장된 결과는 지우지 않는다: 새 분석이 끝나면 덮어쓰고, 그 전에 로고를 누르면 보던 피드로 돌아간다
   STATE = null; setTheme('dark'); Explore.reset();
+  document.body.classList.remove('viewing', 'vg-on'); delete document.documentElement.dataset.viewing;
+  document.documentElement.classList.remove('vg-lock');
+  $('vwHead')?.classList.add('hidden'); $('vwMenu')?.classList.add('hidden'); $('s-compare')?.classList.add('hidden');
   $('viewResult').classList.add('hidden'); $('viewUpload').classList.remove('hidden');
-  $('sideResult').classList.add('hidden'); $('sideStart').classList.remove('hidden'); $('avatar').textContent = '나';
+  $('sideResult').classList.add('hidden'); $('sideStart').classList.remove('hidden');
+  if (typeof Viewer !== 'undefined') Viewer.watchStartShelf?.();
+  const av = $('avatar');
+  if (av){ av.classList.remove('is-viewing'); av.style.removeProperty('--vw-c'); av.textContent = '나'; av.title = '나'; }
   setNav('top'); window.scrollTo(0,0);
 };
 
 // 사이드바: 접기/펼치기, 목차 이동, 현재 위치 표시
-const narrow = () => matchMedia('(max-width:860px)').matches;
-$('burger').onclick = () => document.body.classList.toggle(narrow() ? 'open' : 'collapsed');
+const narrow = () => matchMedia('(max-width:1100px)').matches;
+$('burger').onclick = () => {
+  document.body.classList.toggle(narrow() ? 'open' : 'collapsed');
+  setTimeout(() => dispatchEvent(new Event('resize')), 260);
+};
 function setNav(id){ document.querySelectorAll('#side a.nav').forEach(a => a.classList.toggle('on', a.dataset.sec===id)); }
 $('side').addEventListener('click', e => {
   const a = e.target.closest('a.nav'); if (!a) return;
   document.body.classList.remove('open');
   if (a.dataset.sec==='top'){ e.preventDefault(); window.scrollTo({top:0, behavior:'smooth'}); }
 });
-const SECS = ['s-feed','s-universe','s-iceberg','s-report','s-spectrum','s-others','s-restore'];
+const SECS = ['s-feed','s-universe','s-voyage','s-iceberg','s-atlas','s-report','s-spectrum','s-others','s-restore'];
 addEventListener('scroll', () => {
   if (!STATE) return;
-  let cur = 's-feed';
-  for (const id of SECS){ const el = $(id); if (el && el.getBoundingClientRect().top < 190) cur = id; }
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = 's-restore';
+  let cur = 'top';
+  for (const id of SECS){ const el = $(id); if (el && !el.classList.contains('tab-off') && el.getBoundingClientRect().top < 190) cur = id === 's-feed' ? 'top' : id; }
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && !$('s-restore')?.classList.contains('tab-off')) cur = 's-restore';
   setNav(cur);
 }, {passive:true});
 
-// 반대 영상 카드를 누르면 '탐험'으로 기록 (유니버스·게이지·색이 같이 반응)
+// 반대 영상 카드를 누르면 '안전 시식 모달'(피드) 또는 '탐험'으로 기록
 document.addEventListener('click', e => {
   const c = e.target.closest?.('a.card[data-id]'); if (!c || !STATE) return;
+  if (typeof Taste !== 'undefined' && Taste.intercept(e, c)) return;
   Explore.add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});
 });
 const tip = $('tip');
@@ -869,11 +1178,11 @@ addEventListener('scroll', () => tip.classList.add('hidden'), {passive:true, cap
 document.addEventListener('mouseleave', () => tip.classList.add('hidden'));
 
 // 이전 분석 결과가 있으면 바로 보여주기 (API 한도 절약)
-function showSaved(){
-  try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length){ show(saved); return true; } } catch(e){ console.warn(e); }
+function showSaved(rotate = false){
+  try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length){ show(saved, rotate ? {rotate: true} : undefined); return true; } } catch(e){ console.warn(e); }
   return false;
 }
-addEventListener('DOMContentLoaded', showSaved);
+addEventListener('DOMContentLoaded', () => showSaved(true));
 
 addEventListener('load', e => {
   const img = e.target;
@@ -903,4 +1212,65 @@ addEventListener('load', e => {
   let q = 0;
   new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; scan(document); }); }).observe(document.body, {childList: true, subtree: true});
   scan(document);
+})();
+
+// 시작 화면 세로 거울 엠블럼: 커서 각도 반사 + 대칭 글자 쌍(Y↔Y … ◀↔▶) 동시 발광
+(() => {
+  const m = $('upMirror'); if (!m) return;
+  const card = m.closest('.up-card') || m;
+  const pairs = Array.from({length: 8}, (_, i) => [...m.querySelectorAll(`.mc[data-p="${i}"]`)]);
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timers = [], hoveringChar = false;
+  const clearLit = () => pairs.forEach(p => p.forEach(el => el.classList.remove('lit')));
+  const litPair = idx => {
+    clearLit();
+    if (idx != null && pairs[idx]) pairs[idx].forEach(el => el.classList.add('lit'));
+  };
+  const stopWave = () => { timers.forEach(clearTimeout); timers = []; m.classList.remove('waving'); };
+  const playWave = () => {
+    if (reduced()) return;
+    stopWave(); clearLit();
+    void m.offsetWidth;
+    m.classList.add('waving');
+    pairs.forEach((p, i) => {
+      timers.push(setTimeout(() => { if (!hoveringChar) p.forEach(el => el.classList.add('lit')); }, i * 62));
+      timers.push(setTimeout(() => { if (!hoveringChar) p.forEach(el => el.classList.remove('lit')); }, i * 62 + 340));
+    });
+    timers.push(setTimeout(() => m.classList.remove('waving'), 960));
+  };
+  card.addEventListener('pointermove', e => {
+    if (reduced()) return;
+    const r = card.getBoundingClientRect();
+    const t = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+    m.style.setProperty('--mx', ((t - 0.5) * 44).toFixed(1) + '%');
+    m.style.setProperty('--tilt', (-22 + t * 14).toFixed(1) + 'deg');
+  });
+  card.addEventListener('pointerleave', () => {
+    m.style.setProperty('--mx', '0%');
+    m.style.setProperty('--tilt', '-16deg');
+  });
+  m.addEventListener('pointermove', e => {
+    const ch = e.target.closest?.('.mc[data-p]');
+    if (!ch) return;
+    hoveringChar = true; stopWave();
+    litPair(+ch.dataset.p);
+  });
+  m.addEventListener('pointerleave', () => { hoveringChar = false; clearLit(); });
+  m.addEventListener('click', () => { hoveringChar = false; playWave(); });
+  m.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); hoveringChar = false; playWave(); } });
+  setTimeout(playWave, 520);
+})();
+
+// 시작 화면 예시 재생목록 카드: 대표 실사 썸네일이 삭제됐을 경우 예비 풀 ID로 자동 교체
+(() => {
+  const img = $('samplePlThumb'); if (!img) return;
+  const ids = ['HNoz-Yf9JL4', 'FtZFkrLOSxM', 'xaFUU-xo4Xc', 'iOjJvfxZfTw'];
+  (async () => {
+    for (const id of ids){
+      if (await thumbOk(id)){
+        if (!img.src.includes('/' + id + '/')) img.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+        return;
+      }
+    }
+  })();
 })();
