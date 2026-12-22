@@ -62,7 +62,9 @@ async function gemini(parts){
       } catch(e){ last = new Error('Gemini에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); await sleep(1500); continue; }
       if (r.ok){
         const text = (j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
-        const lenient = lenientJSON(text);
+        let lenient = lenientJSON(text);
+        // Gemini가 가끔 답을 [ {...} ]처럼 배열로 한 번 감싸 준다. 그대로 쓰면 keywords·traits를 못 찾아 빈칸으로 저장되므로 벗겨 낸다
+        if (Array.isArray(lenient) && lenient.length === 1 && lenient[0] && typeof lenient[0] === 'object' && !Array.isArray(lenient[0])) lenient = lenient[0];
         if (lenient !== undefined) return lenient;
         last = new Error('Gemini 응답을 해석하지 못했어요. 다시 시도해 주세요.'); continue;
       }
@@ -187,7 +189,12 @@ JSON만 출력:
  "mainCountry":"가장 많은 제작 국가 코드",
  "politics":{"detected":시사·정치 영상이 3개 이상이면 true,"note":"detected일 때만: 어떤 관점의 채널이 많은지 중립적으로 한 문장, '~로 추정'으로 끝낼 것"}}
 keywords는 30~40개.`;
-  const meta = await gemini([{text: sumPrompt}]);
+  let meta = await gemini([{text: sumPrompt}]);
+  // 관심사 키워드가 비어 오면 한 번 더 받는다 (빈 워드클라우드로 저장되지 않게)
+  if (!Array.isArray(meta?.keywords) || !meta.keywords.length){
+    LOG('관심사 키워드를 다시 받는 중…', 'dim');
+    try { const again = await gemini([{text: sumPrompt}]); if (Array.isArray(again?.keywords) && again.keywords.length) meta = {...meta, ...again}; } catch(e){ console.warn(e); }
+  }
   return {...meta, videos, subscriptions: subs};
 }
 function summarize(raw){
@@ -1416,6 +1423,15 @@ document.addEventListener('mousemove', e => {
     });
   }
 }, {passive: true});
+// 휴대폰: 피드 지도의 점은 눌러서 이름을 본다 (마우스가 없어서 위 mousemove가 안 생김). 다른 곳을 누르거나 스크롤하면 닫힘
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  const t = e.target.closest?.('#mapSvg [data-tip]');
+  if (!t){ hideTip(); return; }
+  tip.textContent = t.dataset.tip; tip.classList.remove('hidden'); tipW = tip.offsetWidth; tipTarget = t;
+  tip.style.left = Math.max(8, Math.min(e.clientX, innerWidth - tipW - 24)) + 'px'; tip.style.top = e.clientY + 'px';
+}, {passive: true});
+addEventListener('scroll', () => { if (tipTarget?.closest?.('#mapSvg')) hideTip(); }, {passive: true});
 // 스크롤하면 말풍선을 닫는다 (마우스를 안 움직이고 스크롤하면 다른 장까지 따라오던 문제)
 addEventListener('scroll', hideTip, {passive:true, capture:true});
 document.addEventListener('mouseleave', hideTip);

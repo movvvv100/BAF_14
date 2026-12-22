@@ -75,12 +75,16 @@ const Explore = (() => {
       this.blind = rows.filter(r => !r.s).map(r => CATS[r.id]);
       const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
       const who = S.viewing ? `${esc(S.viewing.label)}의` : '당신의';
-      const title = big.k >= 1.3 && !big.zero
+      // 가장 많은 카테고리가 인기 영상에는 하나도 없으면, 배수보다 이 사실을 제목으로 (리캡 '제일 많이 나온 카테고리' 카드와 같은 카테고리)
+      const topZero = top.zero && top.s >= .1;
+      const title = topZero
+        ? `${S.viewing ? who : '내'} 피드의 ${pct(top.s)}%는 <span class="rc-cat" style="--c:${CAT_COLOR[top.id]};--cn:${CAT_NEON[top.id]}">${esc(CATS[top.id])}</span>,<br>인기 영상에는 하나도 없어요`
+        : big.k >= 1.3 && !big.zero
         ? `${who} 알고리즘은<br><span class="rc-cat" style="--c:${CAT_COLOR[big.id]};--cn:${CAT_NEON[big.id]}">${esc(CATS[big.id])}</span> 쪽으로 ${big.k.toFixed(1)}배 기울어 있어요`
         : `${S.viewing ? who : '내'} 피드의 ${pct(top.s)}%는<br><span class="rc-cat" style="--c:${CAT_COLOR[top.id]};--cn:${CAT_NEON[top.id]}">${esc(CATS[top.id])}</span>예요`;
       this.big = big;
       // 표지 숫자를 01장 그림으로 잇는 한 줄 (표지 제목이 '몇 배'일 때만)
-      const br = $('uniBridge'); if (br) br.innerHTML = big.k >= 1.3 && !big.zero ? `표지의 <b>${esc(CATS[big.id])} ${big.k.toFixed(1)}배</b>는 '${esc(B.short)}만큼(1배)' 고리보다 안쪽에 있어요. ` : '';
+      const br = $('uniBridge'); if (br) br.innerHTML = !topZero && big.k >= 1.3 && !big.zero ? `표지의 <b>${esc(CATS[big.id])} ${big.k.toFixed(1)}배</b>는 '${esc(B.short)}만큼(1배)' 고리보다 안쪽에 있어요. ` : '';
       $('artCover').innerHTML = `
         <div class="kick">탐사 기록 · ${date} · 영상 ${A.n}개 분석${S.viewing ? ` · ${esc(S.viewing.label)}` : ''}</div>
         <h1>${title}</h1>

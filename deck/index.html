@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ebuTuoY 최종 발표</title>
 <meta name="claude:search" content="데이터 시각화 팀 프로젝트의 최종 발표 슬라이드. 화살표 키나 단추로 한 장씩 넘겨 보는 어두운 남색 바탕의 HTML 발표 자료로, 문제 정의, 데이터, 작동 방식, 시연, 시각화 설계, 결과와 한계 순서이며 부록이 붙어 있다.">
-<link rel="stylesheet" href="deck.css?v=1222me">
+<link rel="stylesheet" href="deck.css?v=1223y">
 </head>
 <body>
 <div id="stage">
@@ -135,6 +135,7 @@
     <div class="waffles" data-in>
       <div class="card"><p class="k">‘싫어요’를 누르면</p><p class="big" style="font-size:120px;margin-top:14px">12<small>%</small></p><div class="waffle" data-waffle="12"></div></div>
       <div class="card"><p class="k">‘관심 없음’을 누르면</p><p class="big" style="font-size:120px;margin-top:14px">11<small>%</small></p><div class="waffle" data-waffle="11"></div></div>
+      <p class="wlg"><span><i class="on"></i> : 사라진 추천</span><span><i></i> : 그대로 나온 추천</span></p>
     </div>
     <div class="stack" data-in>
       <div class="card"><p class="k">가짜 계정 10만 개로 실험해 보니</p><h3>추천은 극단보다, 보던 쪽으로 좁아져요</h3><p class="s">극단적인 채널이 추천된 건 2.5% 이하 (Haroon 외, PNAS 2023)</p></div>
@@ -183,7 +184,7 @@
       <div class="card">
         <p class="vb">체험</p><p class="tab">내 알고리즘 둘러보기</p>
         <p class="q">내 알고리즘은 어떤 모양일까?</p>
-        <div class="viz"><div class="planets" aria-hidden="true"><i style="--c:#c74fb3;--d:84px"></i><i style="--c:#c9a973;--d:50px"></i><i style="--c:#30add6;--d:40px"></i><i style="--c:#2e9e52;--d:40px"></i><i style="--c:#d7b022;--d:40px"></i><i style="--c:#7a4aba;--d:28px"></i><i style="--c:#e48233;--d:28px"></i><i style="--c:#8489da;--d:28px"></i></div></div>
+        <div class="viz"><div class="planets" aria-hidden="true"><i style="--c:#2baea1;--d:84px"></i><i style="--c:#c74fb3;--d:50px"></i><i style="--c:#2171cc;--d:40px"></i><i style="--c:#c9a973;--d:40px"></i><i style="--c:#8489da;--d:40px"></i><i style="--c:#8fb43f;--d:28px"></i><i style="--c:#2e9e52;--d:28px"></i><i style="--c:#d7b022;--d:28px"></i></div></div>
         <p class="a">내 피드를 우주와 빙산으로 바꿔 <b>어디에 쏠렸는지</b> 둘러봐요</p>
       </div>
       <div class="card">
@@ -206,7 +207,7 @@
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo1.mp4 로 저장하면 deck.js가 자동으로 넣어 재생 버튼을 단다.
          직접 넣고 싶으면 아래 .empty를 지우고 <video src="assets/demo1.mp4" controls playsinline></video> -->
-    <div class="frame wide demo" data-media="demo1"><div class="empty"><a class="go" href="https://baf14.vercel.app/#feed" target="_blank" rel="noopener">사이트에서 보기</a></div></div>
+    <a class="frame wide shot" data-media="demo1" href="https://baf14.vercel.app/#feed" target="_blank" rel="noopener"><img src="assets/site-feed.jpg" alt="피드 탭: 반대 영상 60개 (예시 결과 화면)"><span class="go">사이트에서 보기</span></a>
     <ol class="see sync" data-for="demo1">
       <li data-t="0"><b>유튜브 탭 자동 캡처</b>유튜브 탭을 공유하고 스크롤하면 화면이 바뀔 때마다 저장돼요. 로그인 없이</li>
       <li data-t="6"><b>분석 전 질문</b>나이대·성별·MBTI를 물어요. 남들과 비교할 때 써요</li>
@@ -238,7 +239,7 @@
   <header class="has-live"><a class="live" href="https://baf14.vercel.app/#explore" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 2 · 체험 탭</p><h1>내 알고리즘을 우주와 빙산으로</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo2.mp4 -->
-    <div class="frame wide demo" data-media="demo2"><div class="empty"><a class="go" href="https://baf14.vercel.app/#explore" target="_blank" rel="noopener">사이트에서 보기</a></div></div>
+    <a class="frame wide shot" data-media="demo2" href="https://baf14.vercel.app/#explore" target="_blank" rel="noopener"><img src="assets/site-explore.jpg" alt="체험 탭: 알고리즘 유니버스 (예시 결과 화면)"><span class="go">사이트에서 보기</span></a>
     <ol class="see sync" data-for="demo2">
       <li data-t="0"><b>알고리즘 유니버스</b>카테고리 하나가 행성 하나. 클수록 내 피드에 많이 나온 카테고리</li>
       <li data-t="14"><b>행성 살펴보기</b>마우스를 올리면 한국 인기 영상보다 몇 배 많은지 나와요</li>
@@ -258,7 +259,7 @@
   <header class="has-live"><a class="live" href="https://baf14.vercel.app/#recap" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 3 · 리캡 탭</p><h1>카드로 넘겨 보는 내 알고리즘 리캡</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo3.mp4 -->
-    <div class="frame wide demo" data-media="demo3"><div class="empty"><a class="go" href="https://baf14.vercel.app/#recap" target="_blank" rel="noopener">사이트에서 보기</a></div></div>
+    <a class="frame wide shot" data-media="demo3" href="https://baf14.vercel.app/#recap" target="_blank" rel="noopener"><img src="assets/site-recap.jpg" alt="리캡 탭: 카드로 넘겨 보는 결과 (예시 결과 화면)"><span class="go">사이트에서 보기</span></a>
     <ol class="see sync" data-for="demo3">
       <li data-t="0"><b>리캡 카드 11장</b>분석 결과를 카드로 한 장씩 넘겨 봐요</li>
       <li data-t="14"><b>남들과 다른 점</b>한국 인기 영상보다 많이 나온 카테고리, 적게 나온 카테고리</li>
@@ -281,7 +282,7 @@
   <header class="has-live"><a class="live" href="https://baf14.vercel.app/#s-spectrum" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 4 · 리캡 탭 아래쪽</p><h1>남들과 비교하고, 내 피드 바꿔 보기</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo4.mp4 -->
-    <div class="frame wide demo" data-media="demo4"><div class="empty"><a class="go" href="https://baf14.vercel.app/#s-spectrum" target="_blank" rel="noopener">사이트에서 보기</a></div></div>
+    <a class="frame wide shot" data-media="demo4" href="https://baf14.vercel.app/#s-spectrum" target="_blank" rel="noopener"><img src="assets/site-spectrum.jpg" alt="리캡 탭 아래: 관점의 스펙트럼 (예시 결과 화면)"><span class="go">사이트에서 보기</span></a>
     <ol class="see sync" data-for="demo4">
       <li data-t="0"><b>관점의 스펙트럼</b>처음 피드 색과 지금 색. 반대 영상을 볼수록 바뀌어요</li>
       <li data-t="8"><b>다리 놓기</b>낯선 카테고리까지 징검다리 영상 5개를 이어 줘요</li>
@@ -312,7 +313,7 @@
         <div class="mini ghost"><div class="row"><i></i><span></span></div><div class="row"><i></i><span style="--w:55%"></span></div><div class="row"><i></i><span style="--w:75%"></span></div></div>
         <p class="verdict">눌러 본 것만 남아요</p></div>
       <div class="card me"><p class="k accent">홈 화면 캡처</p><h3>알고리즘이 ‘보여 준’ 영상</h3>
-        <div class="mini" data-mini="24,24,26"></div>
+        <div class="mini" data-mini="19,24,25"></div>
         <p class="verdict">화면에 뜬 그대로 남아요</p></div>
     </div>
   </div>
@@ -341,9 +342,9 @@
   <aside class="notes">발표자: ____  (평가: 데이터 처리와 분석 — 출처)
 "왼쪽 큰 카드가 주인공입니다. 이용자가 올린 캡처를 구글의 AI인 Gemini가 읽어서 제목, 채널, 카테고리, 관심사 키워드로 바꿉니다. 제 피드는 영상 56개였고, 칸 색이 카테고리입니다."
 "이것만으로는 많은지 적은지 모르니까 네 가지와 나란히 놓습니다. 남들은 뭘 보는지(지금 한국 인기 영상 50개), 세계는 뭘 보는지(10개 나라 인기 영상 3,716개), 그리고 내 또래는 뭘 보는지(시청 설문 1,000명), 마지막으로 저희가 매일 아침 모으는 영상 2만 2천 개입니다."
-[세부] 한국 인기 영상 50개 = YouTube Data API 인기 차트(분석 때마다). 지도 = 2026-12-22 수집. 매일 아침 모으는 영상 = data/pool/ (tools/collect_daily.py, GitHub Actions 매일 06:07, 12/18부터 12/22까지 4번 실행해 22,131개. 한국 채널 3,805개의 RSS·업로드 목록 + 인기 차트, 쇼츠·도박 제외, 하루 약 1만 개 중 한국 9,000 · 해외 900). 비상용 영상 = 5,574개(tools/make_pool.py, 2026-12-18, 한도가 끝났을 때만), 원본은 팀원(석유빈)의 개인 프로젝트 outside-the-feed가 YouTube RSS + Data API로 매일 모은 116,006개. 설문 = CJ메조미디어 2026 타겟 분석 리포트, 15~59세 온라인 설문.
+[세부] 한국 인기 영상 50개 = YouTube Data API 인기 차트(분석 때마다). 지도 = 2026-12-22 수집. 매일 아침 모으는 영상 = data/pool/ (tools/collect_daily.py, GitHub Actions 매일 06:07, 12/18부터 12/22까지 4번 실행해 22,131개. 한국 채널 3,805개의 RSS·업로드 목록 + 인기 차트, 쇼츠·도박 제외, 하루 약 1만 개 중 한국 9,000 · 해외 900). 비상용 영상 = 5,574개(tools/make_pool.py, 2026-12-18, 한도가 끝났을 때만), 원본은 팀원(석유빈)의 수집기 collect_videos.py가 YouTube RSS + Data API로 매일 모은 116,006개. 설문 = CJ메조미디어 2026 타겟 분석 리포트, 15~59세 온라인 설문.
 [부록] 설문 연령대별 표본: 10대 68, 20대 215, 30대 217, 40대 242(2025년판), 50대 258. MBTI 점수는 근거 데이터 없이 팀이 만든 값(사이트에도 밝힘).
-[부록] outside-the-feed: 팀원(석유빈)이 따로 만든 수집기. YouTube RSS + Data API, GitHub Actions로 매일 수집. 원본 한국어 72,065 / 해외 43,941.</aside>
+[부록] 원본 수집기 collect/collect_videos.py: 팀원(석유빈)이 따로 만든 수집기, 팀원 저장소에 있음. YouTube RSS + Data API, GitHub Actions로 매일 수집. 원본 한국어 72,065 / 해외 43,941.</aside>
 </section>
 
 <section class="slide" id="pipeline" data-theme="dark" data-title="작동 방식" data-sec="40" data-stage="데이터 처리와 분석">
@@ -406,9 +407,9 @@
     <div class="card" data-in>
       <p class="k accent">평균 반사</p>
       <p class="formula">반대 = 2 × 평균 − 나</p>
-      <p class="s">평균 = 나이·성별 10개 그룹의 유튜브 시청 설문(CJ메조미디어). 0보다 작으면 0</p>
+      <p class="s">평균 = 나이·성별 10개 그룹의 유튜브 시청 설문(CJ메조미디어). 0보다 작으면 0, 그다음 합이 100%가 되게 다시 나눠요</p>
       <h3 style="margin-top:30px">이 비중이 큰 카테고리부터 사각지대로</h3>
-      <p class="s">내 피드에 <b style="color:var(--ink)">0개</b>면 그 분야 가장 인기 있는 영상<br>내 피드에 <b style="color:var(--ink)">1개</b>면 조회수 중간(상위 10~50%)<br><b style="color:var(--ink)">2개 이상</b>이면 사각지대로 치지 않아요</p>
+      <p class="s">내 피드에 <b style="color:var(--ink)">0개</b>면 그 카테고리에서 가장 인기 있는 영상<br>내 피드에 <b style="color:var(--ink)">1개</b>면 조회수 중간(상위 10~50%)<br><b style="color:var(--ink)">2개 이상</b>이면 사각지대에서 빼요</p>
     </div>
     <div class="card" data-in>
       <p class="k">제 피드 56개로 계산하면</p>
@@ -460,7 +461,7 @@
 "YouTube 검색은 하루 100번까지입니다. 반대 영상을 모두 검색으로 찾으면 한 명에 13~15번이라 하루 여섯 명이면 끝났습니다."
 "그래서 매일 아침 6시에 한국 채널 3,800여 개의 최근 영상과 인기 차트에서 영상 1만 개를 골라 쌓아 둡니다. 지금 2만 2천 개입니다. 이걸 먼저 쓰니 검색은 한 명에 5~11번, 하루 열네 명 정도가 쓸 수 있습니다."
 [세부] tools/collect_daily.py + .github/workflows/daily.yml (매일 06:07). 채널마다 RSS, 막히면 업로드 목록(playlistItems). 하루 약 3,600단위(검색 0번). data/pool/kr_<카테고리>.json · global.json, 실행 기록 data/pool/meta.json (12/18 · 12/21 · 12/21 · 12/22). 검색 횟수: 12/22 시뮬레이션 실제 피드 5번, 60대 가상 인물 11번(정치 성향이 뚜렷해 반대 입장 검색), 체험용 예시 5번.
-[비상용] 수집 원본 116,006개(석유빈 개인 프로젝트 outside-the-feed) → 조건 통과 26,918개 → 5,574개(tools/make_pool.py, 12/18). js/app.js yt(): 403·429 quota면 ytOut=true → poolApi/poolFeed. 주소에 ?pool을 붙이면 이 모드로 시험.
+[비상용] 수집 원본 116,006개(팀원 석유빈의 수집기 collect_videos.py) → 조건 통과 26,918개 → 5,574개(tools/make_pool.py, 12/18). js/app.js yt(): 403·429 quota면 ytOut=true → poolApi/poolFeed. 주소에 ?pool을 붙이면 이 모드로 시험.
 [질문 대비] 돈을 내도 검색 한도는 늘지 않음(구글 심사 필요). 구글 계정·프로젝트를 여러 개 써서 한도를 늘리는 건 YouTube 정책 위반이라 하지 않음.</aside>
 </section>
 
@@ -677,8 +678,8 @@
   <header><p class="eyebrow">정리</p><h1>네 가지 질문에 이렇게 답했어요</h1></header>
   <div class="body fill">
     <div class="sum4" data-in>
-      <div class="card"><p class="k">무엇을 쟀나</p><h3>알고리즘이 ‘보여 준 것’을 재요</h3><div class="viz"><div class="strip" data-strip="19:12,24:8,25:8,26:6,28:6,27:5,17:4,22:3,10:2,2:1,20:1"></div><p class="cap">제 피드엔 카테고리 15개 중 <b>11개</b>만</p></div></div>
-      <div class="card"><p class="k">무엇과 비교했나</p><h3>내 캡처를 네 가지 기준과 비교해요</h3><div class="viz"><dl class="cmp"><div class="me"><dt>내 캡처</dt><dd>56개</dd></div><div><dt>한국 인기 영상</dt><dd>50개</dd></div><div><dt>세계 지도</dt><dd>3,716개</dd></div><div><dt>비상용 영상</dt><dd>5,574개</dd></div><div><dt>또래 설문</dt><dd>1,000명</dd></div></dl></div></div>
+      <div class="card"><p class="k">무엇을 쟀나</p><h3>알고리즘이 ‘보여 준 것’을 재요</h3><div class="viz"><div class="strip" data-strip="19:12,24:8,25:8,26:6,28:6,27:5,17:4,22:3,10:2,2:1,20:1"></div><p class="cap">제 피드엔 카테고리<br>15개 중 <b>11개</b>만</p></div></div>
+      <div class="card"><p class="k">무엇과 비교했나</p><h3>내 캡처를 네 가지 기준과 비교해요</h3><div class="viz"><dl class="cmp"><div class="me"><dt>내 캡처</dt><dd>56개</dd></div><div><dt>한국 인기 영상</dt><dd>50개</dd></div><div><dt>세계 지도</dt><dd>3,716개</dd></div><div><dt>수집 영상</dt><dd>22,131개</dd></div><div><dt>또래 설문</dt><dd>1,000명</dd></div></dl></div></div>
       <div class="card"><p class="k">어떻게 그렸나</p><h3>한 색, 한 기준,<br>0부터</h3><div class="viz"><div class="strip" data-strip="all"></div><p class="cap">카테고리 15개, 모든 그림에서 같은 색</p></div></div>
       <div class="card me"><p class="k accent">무엇이 달라졌나</p><h3>처음 보는 카테고리 하나로 내려가요</h3><div class="viz"><p class="drop"><span class="from">19</span><span class="arrow">›</span><span class="to">16</span></p><p class="cap">편향 지수, 제 피드 기준</p></div></div>
     </div>
@@ -825,14 +826,14 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
   <header><p class="eyebrow">부록 E</p><h1>같은 결과를 다시 만들 수 있나요?</h1><p class="lede">데이터를 만드는 과정을 <b class="accent">모두 코드로</b> 남겼어요</p></header>
   <div class="body">
     <div class="qa">
-      <div class="card"><p class="k">콘텐츠 지도</p><h3>tools/build_atlas.py</h3><p class="s">10개국 인기 영상(2026-12-22) → bge-m3 임베딩 → UMAP 3D(난수 7 고정) → HDBSCAN, 이름은 c-TF-IDF. 결과 data/atlas.json</p></div>
-      <div class="card"><p class="k">비상용 영상</p><h3>tools/make_pool.py</h3><p class="s">수집 원본 116,006개 → 조건 통과 26,918개 → 5,574개 (12월 18일). 결과 data/pool.json</p></div>
-      <div class="card"><p class="k">원본 수집</p><h3>outside-the-feed</h3><p class="s">YouTube RSS와 Data API로 GitHub Actions가 매일 수집</p></div>
-      <div class="card"><p class="k">사이트 실행</p><h3>README의 실행 방법</h3><p class="s">정적 사이트 + 서버(api/index.py, 키는 환경변수). 생성 날짜와 방법은 각 JSON 파일 안에도 기록</p></div>
+      <div class="card"><p class="k">콘텐츠 지도 · tools/build_atlas.py</p><h3>난수를 고정해 같은 지도가 나와요</h3><p class="s">10개국 인기 영상(2026-12-22) → bge-m3 임베딩 → UMAP 3D(난수 7 고정) → HDBSCAN, 이름은 c-TF-IDF. 결과 data/atlas.json</p></div>
+      <div class="card"><p class="k">비상용 영상 · tools/make_pool.py</p><h3>모은 영상에서 조건대로 골라요</h3><p class="s">수집 원본 116,006개 → 조건 통과 26,918개 → 5,574개 (12월 18일). 결과 data/pool.json</p></div>
+      <div class="card"><p class="k">원본 수집</p><h3>매일 자동으로 모아요</h3><p class="s">YouTube RSS와 Data API로 GitHub Actions가 매일 수집. 12월 18일까지 116,006개</p></div>
+      <div class="card"><p class="k">사이트 실행 · README.md</p><h3>README대로 실행하면 돼요</h3><p class="s">정적 사이트 + 서버(api/index.py, 키는 환경변수). 생성 날짜와 방법은 각 JSON 파일 안에도 기록</p></div>
     </div>
   </div>
   <aside class="notes">질문: "데이터를 어떻게 다시 만들 수 있나요?" / "재현 가능한가요?"
-코드 저장소(github.com/movvvv100/BAF_14)의 tools 폴더. 지도는 원본 영상 목록만 있으면 같은 지도가 나온다(난수 고정). 비상용 영상은 원본이 매일 바뀌어서 날짜를 함께 밝힌다.</aside>
+코드 저장소(github.com/movvvv100/BAF_14)의 tools 폴더. 지도는 원본 영상 목록만 있으면 같은 지도가 나온다(난수 고정). 비상용 영상은 원본이 매일 바뀌어서 날짜를 함께 밝힌다. 원본 수집 코드(collect_videos.py)는 팀원 저장소에 있다.</aside>
 </section>
 
 <section class="slide" id="qa-collab" data-theme="dark" data-title="부록 F 협업과 배포" data-sec="0" data-stage="부록">
@@ -863,7 +864,7 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
 "가로가 조회수인데 한 칸마다 10배씩 커집니다. 일주일이 지나도 10개 중 3개는 2,000회도 안 되고, 한국 인기 영상 수준인 20만 회를 넘는 건 5개 중 1개 정도입니다."
 "알고리즘이 주로 꺼내 주는 건 오른쪽 끝입니다. 그래서 반대 피드에는 왼쪽, 아직 거의 안 본 영상을 꺼내 오는 ‘마이너’ 칸을 따로 두었습니다."
 [왜 일주일 넘은 영상만] 수집은 대부분 올라온 직후라(84%가 7일 안), 그때 잰 조회수는 시간이 덜 쌓여서 낮게 나온다. 전체 116,005개로 그리면 2,000회 이하 40.4%, 20만 회 이상 9.6%로 메시지가 과장된다. 그래서 7일 이상 지난 영상만 썼다.
-[숫자] outside-the-feed data/raw_pool.json (2026-12-18 생성, 116,006개, 조회수 있는 것 116,005개). 수집일(first_seen) − 게시일(published) ≥ 7일인 19,087개. 2,000회 이하 29.9%, 196,647회 이상 18.9%, 가운데값 18,661회. 20만 회 기준 = 콘텐츠 지도(2026-12-10)의 한국 인기 영상 388개 조회수 가운데값 196,647회. 막대 = 로그10(조회수+1)을 0.25 폭으로 나눈 구간별 비율. 1천~1,800 구간이 튀는 건 그 구간에 검색으로 모은 영상이 몰려서(1,590개 중 1,490개).
+[숫자] 수집기(collect_videos.py)의 data/raw_pool.json (2026-12-18 생성, 116,006개, 조회수 있는 것 116,005개). 수집일(first_seen) − 게시일(published) ≥ 7일인 19,087개. 2,000회 이하 29.9%, 196,647회 이상 18.9%, 가운데값 18,661회. 20만 회 기준 = 콘텐츠 지도(2026-12-10)의 한국 인기 영상 388개 조회수 가운데값 196,647회. 막대 = 로그10(조회수+1)을 0.25 폭으로 나눈 구간별 비율. 1천~1,800 구간이 튀는 건 그 구간에 검색으로 모은 영상이 몰려서(1,590개 중 1,490개).
 [주의] 이 영상들은 저희가 고른 채널(RSS)과 검색어로 모은 것이라 유튜브 전체의 분포가 아니다. "유튜브 영상의 30%"라고 말하지 말 것. 조회수는 잰 것이고, "알고리즘이 안 보여 준다"는 직접 잰 것이 아니다.
 [부록] 반대 피드 중 이 왼쪽 구간에서 꺼내는 건 12칸 중 1칸(마이너: 내 분야, 2,000회 이하. 같은 칸에 '방금 올라옴'도 번갈아 들어감). 쇼츠 포함(19,087개 중 7,238개).</aside>
 </section>
@@ -871,6 +872,6 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
 </div>
 <div id="rail"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="deck.js?v=1222me"></script>
+<script src="deck.js?v=1223y"></script>
 </body>
 </html>
