@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ebuTuoY 최종 발표</title>
 <meta name="claude:search" content="데이터 시각화 팀 프로젝트의 최종 발표 슬라이드. 화살표 키나 단추로 한 장씩 넘겨 보는 어두운 남색 바탕의 HTML 발표 자료로, 문제 정의, 데이터, 작동 방식, 시연, 시각화 설계, 결과와 한계 순서이며 부록이 붙어 있다.">
-<link rel="stylesheet" href="deck.css?v=1222me">
+<link rel="stylesheet" href="deck.css?v=1223s">
 </head>
 <body>
 <div id="stage">
@@ -45,21 +45,25 @@
       <p class="after">소리는 끄고, 끝나면 앞 화면으로</p>
     </div>
     <div class="qrbox">
-      <div class="qr" data-qr="intro"></div>
-      <div class="code"></div>
-      <p class="cap nocode"><b>세션 코드 없음</b><br>발표 화면에서 받은 입장 코드를 입력</p>
-      <div class="tools">
-        <form data-code class="codeform"><input name="code" maxlength="8" placeholder="세션 코드" autocomplete="off" aria-label="세션 코드"><button class="btn" type="submit">적용</button></form>
-        <a class="btn" data-host>발표 화면 열기</a>
+      <div class="jbox" data-j="on" hidden>
+        <div class="qr"></div>
+        <div class="code"></div>
+        <p class="cap">지금까지 <b data-live="started">–</b>명 참가</p>
+        <div class="tools"><button class="btn" type="button" data-j="stairs">계단 화면 보기</button><button class="btn line" type="button" data-j="new">새 코드</button></div>
       </div>
+      <div class="jbox" data-j="off">
+        <button class="btn big" type="button" data-j="make">QR 띄우기</button>
+        <p class="cap">누르면 입장 QR이 바로 나와요</p>
+      </div>
+      <p class="cap jmsg" data-j="msg" role="status"></p>
     </div>
   </div>
   <aside class="notes">발표자: ____  (2분. 폰을 보는 동안 새 정보를 말하지 않는다)
-[준비] 발표 전에 '발표 화면 열기'로 계단 화면을 새 탭에 띄워 두고, 그 탭으로 전환해서 보여 준다. QR과 입장 코드는 그 화면 왼쪽 위에 있다.
+[준비] 따로 없음. 이 장에서 'QR 띄우기'를 누르면 QR이 바로 나온다. 리허설 때 쓴 코드가 남아 있으면 '새 코드'를 누른다.
 "QR을 찍으면 토요일 아침 침대에서 눈을 뜹니다. 폰을 집고 영상을 다섯 개만 골라 주세요."
 (올라오는 동안) "한 분씩 계단에 올라오고 있습니다. 같은 주제를 연속으로 고를수록 위 칸으로 갑니다."
-1분 15초쯤 '마감 · 모두 결과 보기'를 누르고 다음 장으로.
-[와이파이가 안 되면] 코드 없이 다음 장으로 넘어가면 가짜 참가자 시연이 나온다.</aside>
+사람들이 들어오면 '계단 화면 보기'. 1분 15초쯤 그 화면에서 '마감 · 모두 결과 보기'를 누르고 '슬라이드로 돌아가기'를 누르면 결과 장이 열린다.
+[와이파이가 안 되면] QR을 띄우지 않고 다음 장으로 넘어가면 가짜 참가자 시연이 나온다.</aside>
 </section>
 
 <section class="slide" id="stairs" data-title="실험 결과" data-sec="30" data-stage="체험">
@@ -67,7 +71,7 @@
   <div class="body g75">
     <div class="frame">
       <iframe data-stairs title="14기 피드 실험 결과" allow="fullscreen"></iframe>
-      <div class="empty"><b>14기 실험 결과 불러오는 중</b>연결이 안 되면 계단 발표 화면 탭으로 전환</div>
+      <div class="empty"><b>14기 실험 결과 불러오는 중</b>연결이 안 되면 2쪽의 계단 화면 보기</div>
     </div>
     <div>
       <ul class="stats">
@@ -871,6 +875,6 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
 </div>
 <div id="rail"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="deck.js?v=1222me"></script>
+<script src="deck.js?v=1223s"></script>
 </body>
 </html>

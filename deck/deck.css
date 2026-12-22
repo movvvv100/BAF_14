@@ -100,11 +100,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 .code{font-family:var(--display);font-size:64px;line-height:1;font-weight:800;letter-spacing:12px;margin-right:-12px}
 .qrbox .cap{font-size:24px;color:var(--ink2);text-align:center;line-height:1.5}
 .btn{display:inline-block;font:inherit;font-size:24px;font-weight:700;padding:13px 24px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);text-decoration:none;cursor:pointer;line-height:1.2}
-.codeform{display:flex;gap:10px}
-.codeform input{font:inherit;font-size:24px;width:190px;padding:11px 16px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-transform:uppercase;letter-spacing:4px;line-height:1.2}
-.codeform .btn{background:none;color:var(--ink)}
 .tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.clean.has-code .tools{display:none}
 
 /* ── 실험 결과 / 시연 화면 틀 ── */
 .frame{align-self:stretch;border-radius:28px;overflow:hidden;position:relative;background:var(--card);min-height:0}
@@ -744,8 +740,8 @@ body.presenter #stage{display:none}
 #rail{font-size:22px}
 /* 2·3 */
 .steps li{padding:34px 0}
-#join .qr{width:420px;height:420px}
-#join .qrbox{padding:32px}
+#join .qr{width:350px;height:350px}
+#join .qrbox{padding:32px;min-height:621px;box-sizing:border-box}   /* QR이 나와도 상자 크기가 그대로 */
 /* 5 */
 #korea .kpi{font-size:180px;margin-bottom:28px}
 .why1{margin-top:0;font-size:42px}
@@ -989,3 +985,12 @@ table.cmp tr.worse td:not(:first-child){color:var(--ink3)}
 .route .tl i{border-radius:3px}
 .cage .card.in ul{row-gap:18px}
 .cage .card.in li,.cage .card.in li b{font-size:30px}
+
+/* 2장: QR 띄우기 → QR·코드·인원, 계단 화면 덮개 */
+.jbox{display:flex;flex-direction:column;align-items:center;gap:16px}.jbox[hidden]{display:none}
+.btn.big{font-size:44px;padding:28px 64px}.btn.line{background:none;color:var(--ink)}.btn:disabled{opacity:.5;cursor:default}
+.jmsg:empty{display:none}
+.stairs-ov{position:fixed;inset:0;z-index:1000;background:#fbf1e6}
+.stairs-ov iframe{width:100%;height:100%;border:0;display:block}
+/* 계단 화면의 QR·마감 카드(left 40, top 130, 폭 202) 바로 아래, 같은 폭 */
+.stairs-ov button{position:absolute;left:40px;top:464px;width:202px;height:40px;padding:0;border:0;border-radius:12px;background:#16803c;color:#fff;font:700 14px Pretendard,system-ui,sans-serif;cursor:pointer}

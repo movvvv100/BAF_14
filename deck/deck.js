@@ -4,10 +4,13 @@ const SITE = 'https://baf14.vercel.app/';   // 배포 주소(Vercel). 분석·14
 const STAGES = ['체험', '문제 정의', '시연', '데이터 처리와 분석', '설계와 구현', '결과와 한계', '부록'];   // 12/22: 시뮬 → 실험 → 문제 → 라이브 시연 → 방법 설명   // 부록은 시간 합계에서 뺌
 const Q = new URLSearchParams(location.search);
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-// 세션 코드: 주소의 ?code= 가 먼저, 없으면 2장에서 입력해 저장해 둔 코드
+// 세션 코드: 주소의 ?code= 가 먼저, 없으면 2장의 'QR 띄우기'로 만들어 저장해 둔 코드
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };   // 저장소가 막힌 곳(공유 링크 등)에서도 동작
-const CODE = cleanCode(Q.has('code') ? Q.get('code') : store.get('ebt-deck-code'));
+let CODE = cleanCode(Q.has('code') ? Q.get('code') : store.get('ebt-deck-code'));
 if (Q.has('code')) store.set('ebt-deck-code', CODE);
+// 사이트와 같은 주소에서 열었으면(baf14.vercel.app/deck/) 그 사이트의 파일을, 다른 곳이면 배포 사이트를 쓴다. ?local = Firebase 없이 이 컴퓨터에서만 시험
+const LOCAL = Q.has('local'), HERE = LOCAL || location.origin === new URL(SITE).origin ? new URL('../', location.href).href : SITE;
+const shared = () => import(HERE + 'intro/classroom/shared.js');
 const stage = document.getElementById('stage');
 const slides = [...document.querySelectorAll('.slide')];
 const chan = 'BroadcastChannel' in window ? new BroadcastChannel('ebt-deck') : null;
@@ -94,9 +97,10 @@ function enter(s) {
 function loadStairs(f) {
   const empty = f.parentElement.querySelector('.empty');
   if (document.body.classList.contains('presenter')) return;
-  f.src = SITE + 'intro/mockups/stairs-a.html' + (CODE ? `?s=${CODE}&view` : '?fast');
+  f.src = HERE + 'intro/mockups/stairs-a.html' + (CODE ? `?s=${CODE}&view${LOCAL ? '&local' : ''}` : '?fast');
+  f.parentElement.querySelector('.fake-tag')?.remove();
   if (!CODE) {  // 가짜 참가자 화면을 실제 결과로 착각하지 않게 표시
-    const tag = document.createElement('div'); tag.className = 'fake-tag'; tag.textContent = '예시 화면 (가짜 참가자). 세션 코드 입력 시 실제 결과로 전환';
+    const tag = document.createElement('div'); tag.className = 'fake-tag'; tag.textContent = '예시 화면 (가짜 참가자). 2쪽에서 QR을 띄우면 실제 결과로 전환';
     f.parentElement.append(tag);
   }
   let ok = false;
@@ -130,24 +134,56 @@ function loadMedia(box) {
 
 /* ── QR과 링크 ── */
 function qr(el, url) {
-  el.title = url;
+  el.title = url; el.innerHTML = '';
   if (window.QRCode) new QRCode(el, { text: url, width: 380, height: 380, correctLevel: QRCode.CorrectLevel.M });
   else el.textContent = url.replace('https://', '');
 }
 document.querySelectorAll('[data-qr="site"]').forEach(el => qr(el, SITE));
-document.querySelectorAll('[data-qr="intro"]').forEach(el => {
-  const box = el.closest('.qrbox');
-  if (CODE) { qr(el, SITE + 'intro/?s=' + CODE); box.querySelector('.code').textContent = CODE; box.querySelector('.nocode').hidden = true; }
-  else { el.hidden = true; box.querySelector('.code').hidden = true; }
-});
-document.querySelectorAll('form[data-code]').forEach(f => {
-  f.code.value = CODE;
-  f.addEventListener('submit', e => {
-    e.preventDefault();
-    const u = new URL(location.href); u.searchParams.set('code', cleanCode(f.code.value)); location.href = u;
-  });
-});
-document.querySelectorAll('a[data-host]').forEach(a => { a.href = SITE + 'intro/mockups/stairs-a.html?host'; a.target = '_blank'; a.rel = 'noopener'; });
+
+/* ── 14기 실험 세션: 2장의 단추 하나로 만들고, QR·계단 화면·3장 숫자가 모두 같은 코드를 쓴다 ──
+   계단 발표 화면(stairs-a.html?host)과 같은 저장 칸(ebt:screen-code)을 써서 어느 쪽에서 새 코드를 만들어도 서로 맞춰진다. */
+const HOST_KEY = 'ebt:screen-code', join = document.getElementById('join'), jq = k => join.querySelector(`[data-j="${k}"]`);
+let sessStore = null;
+function renderJoin(msg) {
+  const on = !!CODE; document.body.classList.toggle('has-code', on);
+  jq('off').hidden = on; jq('on').hidden = !on;
+  if (on) { qr(join.querySelector('.qr'), (LOCAL ? HERE : SITE) + 'intro/?s=' + CODE + (LOCAL ? '&local' : '')); join.querySelector('.code').textContent = CODE; }
+  jq('msg').textContent = msg || '';
+}
+function setCode(c) {
+  if (c === CODE) return;
+  CODE = c; store.set('ebt-deck-code', c); renderJoin();
+  const st = document.getElementById('stairs'); delete st.dataset.ready; if (st.classList.contains('on')) enter(st);   // 3장 계단도 새 코드로
+  document.querySelectorAll('[data-live]').forEach(el => { el.textContent = '–'; el.classList.remove('filled'); });
+  if (!Q.has('notes')) live();
+}
+async function newSession(btn) {
+  btn.disabled = true; jq('msg').textContent = '만드는 중';
+  try {
+    const S = await shared(); sessStore ||= await S.openStore();
+    const c = S.newCode(); await sessStore.createSession(c); store.set(HOST_KEY, c); setCode(c);
+  } catch (e) { console.warn(e); jq('msg').textContent = '만들지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; }
+  btn.disabled = false;
+}
+jq('make').onclick = e => newSession(e.currentTarget);
+jq('new').onclick = e => { if (confirm(`지금 코드(${CODE}) 대신 새 코드를 만들까요? 숫자가 0명부터 다시 시작해요.`)) newSession(e.currentTarget); };
+// 계단 화면: 새 탭 대신 슬라이드 위에 전체 화면으로. 거기서 '마감'을 누르고 '슬라이드로 돌아가기'
+jq('stairs').onclick = () => {
+  const ov = document.createElement('div'); ov.className = 'stairs-ov';
+  ov.innerHTML = `<iframe title="14기 피드 실험 계단" src="${HERE}intro/mockups/stairs-a.html?host&s=${CODE}${LOCAL ? '&local' : ''}"></iframe><button type="button">슬라이드로 돌아가기</button>`;
+  const close = () => { ov.remove(); removeEventListener('keydown', esc, true); }, esc = e => { e.stopPropagation(); if (e.key === 'Escape') close(); };
+  ov.querySelector('button').onclick = () => { close(); show(slides.indexOf(document.getElementById('stairs'))); };   // 바로 결과 장으로
+  addEventListener('keydown', esc, true); document.body.append(ov); ov.querySelector('iframe').focus();
+};
+addEventListener('storage', e => { if (e.key === HOST_KEY && e.newValue && CODE) setCode(cleanCode(e.newValue)); });   // 계단 화면에서 '새 코드로 시작'을 눌렀을 때
+renderJoin();
+// 예전 리허설 코드가 남아 있으면(닫혔거나 6시간 지남) 지우고 'QR 띄우기'부터
+if (CODE && !Q.has('code') && !Q.has('notes')) (async () => {
+  try {
+    const S = await shared(); sessStore ||= await S.openStore(); const c = CODE, m = await sessStore.getMeta(c);
+    if (c === CODE && (!m || !m.active || Date.now() - m.created > 6 * 36e5)) setCode('');
+  } catch (e) { console.warn(e); }
+})();
 
 /* ── 카테고리 색: 사이트 js/data.js 그대로 (CAT_COLOR = 카드 위, CAT_NEON = 어두운 지도) ── */
 const CAT_IDS = [1, 2, 10, 15, 17, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29];
@@ -226,20 +262,24 @@ document.querySelectorAll('[data-in]').forEach(el => [...el.children].forEach((c
 /* ── 14기 실험 결과를 실시간으로 채우기 ──
    사이트의 shared.js(저장소·집계 규칙)를 그대로 불러 쓴다. 읽기만 하고 쓰지 않는다.
    data-live="started|done|narrow|five" 자리에 숫자가 들어가고 노란 표시가 사라진다. */
+let liveOff = null, liveNo = 0;
 async function live() {
+  const no = ++liveNo; if (liveOff) { liveOff(); liveOff = null; }   // 코드가 바뀌면 앞의 연결은 끊는다
   const status = t => document.querySelectorAll('[data-live-status]').forEach(el => el.textContent = t);
-  if (!CODE) return status('세션 코드 입력 시 자동 집계');
+  if (!CODE) return status('2쪽에서 QR을 띄우면 자동 집계');
+  const code = CODE;
   status(`코드 ${CODE} 연결 중`);
   try {
-    const S = await import(SITE + 'intro/classroom/shared.js');
-    const store = await S.openStore();
-    store.watch(CODE, raw => {
+    const S = await shared(), db = sessStore ||= await S.openStore();
+    if (no !== liveNo) return;
+    liveOff = db.watch(code, raw => {
+      if (no !== liveNo) return;
       const P = S.normalizePeople(raw).filter(p => p.picks.length), D = P.filter(p => p.done);
       const v = { started: P.length, done: D.length, narrow: D.filter(p => S.isNarrowed(p.picks)).length, five: D.filter(p => S.longestRun(p.picks) >= 5).length };
       document.querySelectorAll('[data-live]').forEach(el => { el.textContent = v[el.dataset.live]; el.classList.toggle('filled', !!P.length); });
-      status(P.length ? `코드 ${CODE} 실시간 집계` : `코드 ${CODE} 연결됨, 참가자 대기 중`);
+      status(P.length ? `코드 ${code} 실시간 집계` : `코드 ${code} 연결됨, 참가자 대기 중`);
       if (chan) chan.postMessage({ live: v });
-    }, e => status(`코드 ${CODE} 읽기 실패: ${e.code || e.message}`));
+    }, e => status(`코드 ${code} 읽기 실패: ${e.code || e.message}`));
   } catch (e) { status('연결 안 됨 (인터넷 확인)'); console.warn(e); }
 }
 window.deckLive = live;
