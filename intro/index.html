@@ -785,13 +785,17 @@ function renderLauncher(){
   $('#openyt').onclick=async()=>{tip('');app.innerHTML=`<div class="view splash"><i class="ytmark big"></i></div>`;await wait(800);renderHome()};dispatchEvent(new Event('ix:launcher'))}
 function chips(){const top=Object.entries(weights).sort((a,b)=>b[1]-a[1]).map(([k])=>k);const ks=[...top,...Object.keys(TOPIC).filter(k=>!top.includes(k))];
   return `<span data-tp="" class="${feedTopic?'':'on'}">전체</span>`+ks.map(k=>`<span data-tp="${k}" class="${feedTopic===k?'on':''}">${TOPIC[k][0]}</span>`).join('')}
+// 발표 시연용: 주소에 ?flower 를 붙이면 꽃꽂이 영상이 첫 화면에 섞여 나오고, 하나를 고르면 다음 추천이 꽃꽂이로 쏠린다
+const FLOWER=new URLSearchParams(location.search).has('flower'),FSB='꽃꽂이·플라워',isFl=v=>v.sb===FSB;
 function mix(L){const g={};shuffle([...L]).forEach(v=>(g[v.tp]=g[v.tp]||[]).push(v));const ks=shuffle(Object.keys(g)),o=[];for(let i=0;i<200&&o.length<L.length;i++)for(const k of ks)if(g[k][i])o.push(g[k][i]);return o}
 function feedPool(){
   const L=longs().filter(v=>!feedTopic||v.tp===feedTopic);if(feedTopic)return shuffle(L);
-  if(!picks.length){const s=L.filter(v=>v.s);return [...mix(s.filter(v=>v.v>=5e5)),...mix(s.filter(v=>v.v<5e5)),...mix(L.filter(v=>!v.s))]}   // 첫 화면: 2030 큐레이션(s:1, 조회수 높은 것부터) 먼저
+  if(!picks.length){const s=L.filter(v=>v.s);let o=[...mix(s.filter(v=>v.v>=5e5)),...mix(s.filter(v=>v.v<5e5)),...mix(L.filter(v=>!v.s))];
+    if(FLOWER){const fl=L.filter(isFl).sort((a,b)=>b.v-a.v);o=o.filter(v=>!isFl(v));[0,3,6].forEach((at,k)=>{if(fl[k])o.splice(at,0,fl[k])})}
+    return o}   // 첫 화면: 2030 큐레이션(s:1, 조회수 높은 것부터) 먼저
   const pri=shuffle(L.filter(v=>weights[v.tp]>.3)),rest=mix(L.filter(v=>!(weights[v.tp]>.3))),o=[];
   while(pri.length||rest.length){for(let k=0;k<3&&pri.length;k++)o.push(pri.shift());if(rest.length)o.push(rest.shift())}return o}
-function shortsShelf(){const s=shuffle(POOL.filter(v=>v.f==='shorts')).slice(0,2);return `<div class="shorts"><h4>${ic('shorts')}숏폼</h4><div class="srow">${s.map(v=>`<div class="sc"><img src="${yt(v.id)}" alt=""><b>${E(v.t)}<small>조회수 ${fmtV(v.v)}</small></b></div>`).join('')}</div></div>`}
+function shortsShelf(){let s=shuffle(POOL.filter(v=>v.f==='shorts')).slice(0,2);if(FLOWER){const f=shuffle(POOL.filter(v=>v.f==='shorts'&&isFl(v)))[0];if(f)s=[f,...s.filter(v=>v!==f)].slice(0,2)}return `<div class="shorts"><h4>${ic('shorts')}숏폼</h4><div class="srow">${s.map(v=>`<div class="sc"><img src="${yt(v.id)}" alt=""><b>${E(v.t)}<small>조회수 ${fmtV(v.v)}</small></b></div>`).join('')}</div></div>`}
 function renderHome(){
   const keep=!!pmode;
   if(poolErr||!POOL.length){app.innerHTML=`<div class="view splash" style="padding:24px;text-align:center;font-size:14px">영상 목록(pool.json)을 불러오지 못했어요.<br>이 폴더에서 <code>python3 -m http.server</code>로 열어 주세요.</div>`;return}
@@ -816,7 +820,7 @@ function genNext(){
   const ok=v=>v.f!=='shorts'&&!seen.has(v.id)&&!o.includes(v);
   for(let g=0;o.length<N-nNew&&g<200;g++){
     let x=Math.random()*tot,tp=ws[0][0];for(const[k,w]of ws){if((x-=w)<=0){tp=k;break}}
-    let c=POOL.filter(v=>ok(v)&&v.tp===tp&&(Math.random()<.5?v.sb===cur.sb:true));if(!c.length)c=POOL.filter(v=>ok(v)&&v.tp===tp);
+    let c=POOL.filter(v=>ok(v)&&v.tp===tp&&((FLOWER&&isFl(cur))||Math.random()<.5?v.sb===cur.sb:true));if(!c.length)c=POOL.filter(v=>ok(v)&&v.tp===tp);
     c.sort((a,b)=>b.v-a.v);const v=c[Math.floor(Math.random()*Math.min(c.length,15))];if(v)o.push(v)}
   o.sort((a,b)=>b.v-a.v);
   for(const k of shuffle(Object.keys(TOPIC).filter(k=>!weights[k]))){if(o.length>=N)break;const c=POOL.filter(v=>ok(v)&&v.tp===k).sort((a,b)=>a.v-b.v);const v=c[Math.floor(Math.random()*Math.max(1,c.length*.35))];if(v)o.push(v)}
