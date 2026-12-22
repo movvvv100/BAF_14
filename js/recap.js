@@ -235,6 +235,7 @@ const Recap = (() => {
       if (c.pad) el.classList.add('pad');
       if (c.onfill) el.classList.add('onfill');
       if (c.onfill && c.inkdark) el.classList.add('inkdark');
+      if (c.inkdark) el.dataset.ink = 'dark';
       el.setAttribute('aria-label', `${i + 1} / ${cards.length} ${c.name}`);
       el.querySelectorAll('.rc-tlg span').forEach((x, j) => x.style.setProperty('--i', j));
       el.querySelectorAll('.rc-tiles i, .rc-rank div, .rc-words span, .rc-db .r, .rc-stripes i, .rc-days div, .rc-how li, .rc-act, .rc-rplan li').forEach((x, j) => x.style.setProperty('--i', j));
@@ -300,10 +301,10 @@ const Recap = (() => {
       st.style.height = Math.max(56, Math.min(H * .44, room())) + 'px';
     }
     const big = card.querySelector('.huge'), tint = card.querySelector('.art > i[style*="height"]'), fill = card.classList.contains('onfill') && tint;
-    if (tint && !fill && big){   // 칠한 면이 낮으면(36% 미만) 글자를 면 위쪽으로 올린다: 회색 설명이 색 위에 깔려 안 읽히던 것
-      card.style.paddingBottom = card.clientHeight * parseFloat(tint.style.height) / 100 + 18 + 'px';
-      let g = 14;
-      while (g-- && card.scrollHeight > card.clientHeight + 1) big.style.fontSize = parseFloat(getComputedStyle(big).fontSize) * .93 + 'px';
+    const sub = card.querySelector('.sub'); if (sub) sub.style.color = '';
+    if (tint && !fill && sub){   // 칠한 면이 낮을 때(36% 미만): 숫자는 면에 걸친 채 두고, 색 위에 놓인 회색 설명만 읽히는 색으로 바꾼다
+      const top = card.clientHeight * (1 - parseFloat(tint.style.height) / 100);
+      if (sub.offsetTop + sub.offsetHeight / 2 > top) sub.style.color = card.dataset.ink === 'dark' ? '#111118' : '#fff';
     }
     if (fill && big){   // 흰 숫자가 색칠한 면 위로 삐져나오면 숫자를 줄인다
       let g = 14; const top = card.clientHeight * (1 - parseFloat(fill.style.height) / 100) + 10;
