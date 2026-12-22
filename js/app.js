@@ -832,7 +832,8 @@ $('btnCreate').onclick = () => { if (STATE) $('btnNew').click(); else { window.s
 $('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
 $('chips').onclick = e => { const i = e.target.dataset?.i; if (i!==undefined){ current = +i; renderFeed(); animateCards(); } };
 $('btnNew').onclick = () => {
-  store.del('result'); STATE = null; setTheme('dark'); Explore.reset();
+  // 저장된 결과는 지우지 않는다: 새 분석이 끝나면 덮어쓰고, 그 전에 로고를 누르면 보던 피드로 돌아간다
+  STATE = null; setTheme('dark'); Explore.reset();
   $('viewResult').classList.add('hidden'); $('viewUpload').classList.remove('hidden');
   $('sideResult').classList.add('hidden'); $('sideStart').classList.remove('hidden'); $('avatar').textContent = '나';
   setNav('top'); window.scrollTo(0,0);
@@ -868,9 +869,11 @@ addEventListener('scroll', () => tip.classList.add('hidden'), {passive:true, cap
 document.addEventListener('mouseleave', () => tip.classList.add('hidden'));
 
 // 이전 분석 결과가 있으면 바로 보여주기 (API 한도 절약)
-addEventListener('DOMContentLoaded', () => {
-  try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length) show(saved); } catch(e){ console.warn(e); }
-});
+function showSaved(){
+  try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length){ show(saved); return true; } } catch(e){ console.warn(e); }
+  return false;
+}
+addEventListener('DOMContentLoaded', showSaved);
 
 addEventListener('load', e => {
   const img = e.target;
