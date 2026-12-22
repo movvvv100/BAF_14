@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ebuTuoY 최종 발표</title>
 <meta name="claude:search" content="데이터 시각화 팀 프로젝트의 최종 발표 슬라이드. 화살표 키나 단추로 한 장씩 넘겨 보는 어두운 남색 바탕의 HTML 발표 자료로, 문제 정의, 데이터, 작동 방식, 시연, 시각화 설계, 결과와 한계 순서이며 부록이 붙어 있다.">
-<link rel="stylesheet" href="deck.css?v=1222zj">
+<link rel="stylesheet" href="deck.css?v=1222zk">
 </head>
 <body>
 <div id="stage">
@@ -320,7 +320,7 @@
   <div class="body g66">
     <div class="card" data-in>
       <p class="k">하루에 할 수 있는 유튜브 검색</p>
-      <p class="qbig"><b>100</b>번</p><p class="qcap">한 사람의 반대 영상을 찾는 데 ‘배구 경기 하이라이트’처럼<br>15번쯤 검색해요. 그래서 하루 <b style="color:var(--ink)">6명</b>이면 끝나요</p>
+      <p class="qbig"><b>100</b>번</p><p class="qcap">한 명이 분석할 때마다 반대 영상을 여러 번 찾아요<br>그래서 하루 <b style="color:var(--ink)">6명</b>이면 다 써요</p>
       <div class="quota"><i style="--f:15">1명</i><i style="--f:15">2명</i><i style="--f:15">3명</i><i style="--f:15">4명</i><i style="--f:15">5명</i><i style="--f:15">6명</i><i class="rest" style="--f:10">남음</i></div>
       <div class="qscale"><span>0번</span><span>50번</span><span>100번</span></div>
       <h3 style="margin-top:40px">한도가 끝나면 <span class="accent">비상용 영상</span>으로 알아서 바꿔요</h3>
@@ -336,7 +336,7 @@
     </div>
   </div>
   <aside class="notes">발표자: ____  (평가: 데이터 처리 방법, 재현 가능성, 웹 완성도)
-"YouTube 검색은 하루에 100번까지 할 수 있습니다. 한 사람의 반대 영상을 찾으려면 배구 경기 하이라이트, 클래식 연주회 실황 같은 말로 13~15번 검색해야 해서, 하루 6명 정도면 끝납니다. 발표나 시연 중에 한도가 끝나면 사이트가 멈춰 버리는 문제가 있었습니다."
+"YouTube 검색은 하루에 100번까지 할 수 있습니다. 한 명이 분석할 때마다 반대 영상을 여러 번 찾아야 해서, 하루 6명 정도면 다 씁니다. 발표나 시연 중에 한도가 끝나면 사이트가 멈춰 버리는 문제가 있었습니다."
 "그래서 아침마다 모아 둔 영상을 먼저 쓰고, 모자랄 때만 검색합니다. 한도가 아예 끝났을 때를 위한 비상용 영상도 만들었습니다. 매일 자동으로 모아 온 영상 11만 개 정도에서, 쇼츠와 3분 이하, 도박 영상, 카테고리 없는 영상을 빼고, 카테고리마다 한국과 해외 최근 영상을 골랐습니다. 지워진 영상은 썸네일이 404인지 확인해서 뺐습니다. 그래서 약 5,500개, 15개 카테고리가 모두 들어 있습니다."
 "한도가 끝나면 사이트가 알아서 이 풀로 바꿔, 반대 피드와 다리 놓기, 7일 루틴이 YouTube 호출 없이 그대로 동작합니다. Gemini는 분석 한 번에 3번 부릅니다."
 [세부 숫자] 수집 원본 116,006개(석유빈 개인 프로젝트 outside-the-feed, YouTube RSS + Data API, GitHub Actions로 매일) → 조건 통과 26,918개 → 최종 5,574개(한국 2,786 · 해외 2,788). tools/make_pool.py, 2026-12-18 생성. 할당량: 검색 1번 100단위, 하루 10,000단위, 분석 1번에 검색 13~15번(약 1,500단위).
@@ -796,6 +796,6 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
 </div>
 <div id="rail"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="deck.js?v=1222zj"></script>
+<script src="deck.js?v=1222zk"></script>
 </body>
 </html>
