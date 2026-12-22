@@ -964,3 +964,20 @@ body.presenter #stage{display:none}
 .body>ol.see.sync li{align-content:center}
 #demo1 .see.sync{gap:12px}
 #demo1 .see.sync li{padding:8px 22px}
+
+/* 12/22 반대 피드 v3: 평균 반사(세 점), 예전 방식 비교 표 */
+.db .c{position:absolute;top:0;width:24px;height:24px;border-radius:50%;margin-left:-12px;background:#5fd8ff}   /* 반대 피드 = 하늘색 (사이트와 같게) */
+.lg2 i.anti{background:#5fd8ff}
+.refl{gap:22px;margin-top:30px}
+.refl .r{grid-template-columns:190px 1fr 250px;font-size:23px}
+.refl .v u{text-decoration:none;color:#5fd8ff;font-weight:700}
+#pool .quota{margin-top:10px;height:72px}
+#pool .quota i{font-size:18px}
+table.cmp{width:100%;border-collapse:collapse;font-size:28px}
+table.cmp th{font-family:var(--display);font-weight:700;font-size:24px;color:var(--ink2);text-align:right;padding:0 24px 16px}
+table.cmp th:first-child,table.cmp td:first-child{text-align:left;padding-left:0}
+table.cmp td{padding:18px 24px;border-top:1px solid var(--line);text-align:right;color:var(--ink2);white-space:nowrap}
+table.cmp td:first-child{color:var(--ink);font-weight:600}
+table.cmp td b{color:#5fd8ff;font-weight:800}
+table.cmp tr.worse td:not(:first-child){color:var(--ink3)}
+#pool .quota.now i{background:var(--accent);color:var(--on-accent)}#pool .quota.now i.rest{background:var(--card2)}
