@@ -30,7 +30,7 @@ window.CHAT=(()=>{
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.45,t+.07);g.gain.exponentialRampToValueAtTime(.001,t+len);
       s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+len)}
     return {unlock,ding,pop,swoosh,get on(){return on},set on(v){on=!!v;try{localStorage.setItem('ix:snd',on?'1':'0')}catch(e){}}}})();
-  addEventListener('pointerdown',()=>{const first=!SND.ready;SND.ready=true;SND.unlock();if(first&&$('#intro'))setTimeout(()=>SND.ding(),120)},{capture:true});
+  addEventListener('pointerdown',()=>{const first=!SND.ready;SND.ready=true;SND.unlock();if(first&&$('#intro')&&received.length)setTimeout(()=>SND.ding(),120)},{capture:true});   // 소리 없이 쌓인 알림이 있으면 첫 터치 때 한 번 알림
   addEventListener('keydown',()=>{SND.ready=true;SND.unlock()},{capture:true});
   const TP={economy:['경제','#1e9e6a'],gaming:['게임','#6d4aff'],food:['음식','#ff6a2b'],music:['음악','#ff2e6e'],science:['과학·기술','#0b8aa0']};
   const tpName=k=>(window.IX?.TOPIC?.[k]||TP[k]||[k])[0],tpCol=k=>(window.IX?.TOPIC?.[k]||TP[k]||[0,'#999'])[1];
@@ -265,7 +265,12 @@ window.CHAT=(()=>{
   addEventListener('ix:launch',e=>{if(e.detail==='chat')started?openFree():start()});
   // 발표 세션(?s=코드)이면 이름 창이 닫힌 뒤(collect.js가 CHAT.wake() 호출)에 알림을 하나씩 쌓기 시작. 아니면 바로.
   let woke=false;const wake=()=>{if(woke)return;woke=true;wakeInit()};
-  if(!String(new URLSearchParams(location.search).get('s')||'').replace(/[^A-Za-z0-9]/g,'')){document.addEventListener('DOMContentLoaded',wake);if(document.readyState!=='loading')wake()}
+  // 브라우저는 첫 터치 전에는 소리를 막는다. 그래서 세션이 아닐 때는 '눌러서 깨우기' 안내를 띄우고, 첫 터치·키 입력 뒤에 알림을 쌓기 시작한다(그래야 띠링이 매번 들림)
+  function gate(){if(woke)return;if(navigator.userActivation?.hasBeenActive){wake();return}
+    const st=$('#nstack');if(st&&!st.children.length)st.innerHTML=`<button class="ntap" type="button"><span class="ntap-i" aria-hidden="true">🔔</span>화면을 눌러 폰 깨우기<small>소리가 켜져요</small></button>`;
+    const go=()=>{removeEventListener('pointerdown',go,true);removeEventListener('keydown',go,true);SND.ready=true;SND.unlock();$('#nstack .ntap')?.remove();setTimeout(wake,150)};
+    addEventListener('pointerdown',go,true);addEventListener('keydown',go,true)}
+  if(!String(new URLSearchParams(location.search).get('s')||'').replace(/[^A-Za-z0-9]/g,'')){document.addEventListener('DOMContentLoaded',gate);if(document.readyState!=='loading')gate()}
 
   return {wake,snd:SND,ICON,videoName,ignoreMins,ignore,start,invite,open:openFree,close,isOpen:()=>open,onPick,onStop,onSkip,resultExtra,
     received:()=>received.slice(),friend:i=>F[i],fav,ROOM,clk,get friendWatched(){return friendWatched}}})();

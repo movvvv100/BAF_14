@@ -224,3 +224,10 @@
 .intro .sndon{position:absolute;top:62px;right:26px;z-index:6;font:600 12.5px/1 inherit;font-family:inherit;color:#fff;background:#ffffff26;border:1px solid #ffffff40;border-radius:999px;padding:8px 13px 8px 30px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .intro .sndon::before{content:"";position:absolute;left:12px;top:50%;width:12px;height:12px;transform:translateY(-50%);background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 4V5L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 4V5L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z'/%3E%3C/svg%3E") center/contain no-repeat}
 .intro .sndon:hover{background:#ffffff38}
+
+/* 첫 터치 전 안내: 눌러야 소리가 풀려서 알림 '띠링'이 들림 */
+.nstack .ntap{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 26px;border:1px solid rgba(255,255,255,.28);border-radius:22px;background:rgba(255,255,255,.12);color:#fff;font:600 16px/1.3 inherit;cursor:pointer;animation:ntapPulse 1.8s ease-in-out infinite}
+.nstack .ntap small{font-weight:500;font-size:12px;opacity:.75}
+.nstack .ntap-i{font-size:22px}
+@keyframes ntapPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.04);opacity:1}}
+@media(prefers-reduced-motion:reduce){.nstack .ntap{animation:none}}
