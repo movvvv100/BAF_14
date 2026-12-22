@@ -54,9 +54,9 @@ const Viz = (() => {
 
     const mx = Math.max(...ids.map(share), 0.01);
     $('rBlind').innerHTML = ids.slice().sort((a,b)=>share(b)-share(a)).map(id => {
-      const s = share(id); if(!s) return `<div class="cell zero" data-tip="${esc(CATS[id])}: 피드에 0개"><span class="n">${esc(CATS[id])}</span><span class="p">0%</span></div>`;
+      const s = share(id); if(!s) return `<div class="cell zero" data-tip="${esc(CATS[id])}: 피드에 0개"><span class="n">${esc(CATS[id]).replace('/','/<wbr>')}</span><span class="p">0%</span></div>`;
       const step = Math.min(4, 1+Math.floor(s/mx*3.999));
-      return `<div class="cell" style="background:var(--seq-${step});color:${step>=4?'var(--seq-ink-4)':'var(--text)'}" data-tip="${esc(CATS[id])}: ${A.catCount[id]}개 (${pct(s)}%)"><span class="n">${esc(CATS[id])}</span><span class="p">${pct(s)}%</span></div>`;
+      return `<div class="cell" style="background:var(--seq-${step});color:${step>=4?'var(--seq-ink-4)':'var(--text)'}" data-tip="${esc(CATS[id])}: ${A.catCount[id]}개 (${pct(s)}%)"><span class="n">${esc(CATS[id]).replace('/','/<wbr>')}</span><span class="p">${pct(s)}%</span></div>`;
     }).join('');
 
     if (A.trend && Object.values(A.trend).some(v => +v > 0)){
