@@ -64,10 +64,10 @@ const Tabs = (() => {
     requestAnimationFrame(() => $(id)?.scrollIntoView({behavior: 'smooth'}));
   }, true);
 
-  // 로고: 새로고침 없이 메인(피드 탭 맨 위)으로. 결과가 없으면 첫 화면 맨 위로
+  // 로고: 새로고침 없이 메인(피드 탭 맨 위)으로. '새로 분석' 화면이면 저장된 결과의 피드로, 결과가 없으면 첫 화면 맨 위로
   document.querySelector('.logo')?.addEventListener('click', e => {
     e.preventDefault(); document.body.classList.remove('open');
-    if (cur) show('feed'); else window.scrollTo({top: 0, behavior: 'smooth'});
+    if (cur) show('feed'); else if (!showSaved()) window.scrollTo({top: 0, behavior: 'smooth'});
   });
 
   // 결과가 그려지면 탭 모드 시작 (주소의 #탭 이름을 따른다)
