@@ -946,3 +946,5 @@ body.presenter #stage{display:none}
 #slots .slots div em{color:#fff;opacity:.45}
 #slots .slots div::after{content:"";position:absolute;right:18px;top:18px;width:20px;height:20px;border-radius:6px;background:var(--kc)}
 #slots .kinds i{width:26px;height:26px;border-radius:8px}
+
+.route .grid12 i{background:var(--kc)}   /* 11장 마지막 칸 = 12장과 같은 다섯 색 */

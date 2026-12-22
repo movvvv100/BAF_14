@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ebuTuoY 최종 발표</title>
 <meta name="claude:search" content="데이터 시각화 팀 프로젝트의 최종 발표 슬라이드. 화살표 키나 단추로 한 장씩 넘겨 보는 어두운 남색 바탕의 HTML 발표 자료로, 문제 정의, 데이터, 작동 방식, 시연, 시각화 설계, 결과와 한계 순서이며 부록이 붙어 있다.">
-<link rel="stylesheet" href="deck.css?v=1222zc">
+<link rel="stylesheet" href="deck.css?v=1222zd">
 </head>
 <body>
 <div id="stage">
@@ -244,7 +244,7 @@
 </section>
 
 <section class="slide" id="pipeline" data-theme="dark" data-title="작동 방식" data-sec="50" data-stage="데이터 처리와 분석">
-  <header><p class="eyebrow">처리 과정</p><h1>캡처 한 묶음이 반대 영상 60개가 돼요</h1><p class="lede"><b class="accent">AI가 읽고, 고르고, 채점해서</b> 반대 영상을 찾아와요</p></header>
+  <header><p class="eyebrow">처리 과정</p><h1>캡처 한 묶음이 반대 영상 60개가 돼요</h1><p class="lede"><b class="accent">AI가</b> 피드를 읽고, 반대 검색어를 만들고, 너무 비슷한 영상은 빼요</p></header>
   <div class="body fill">
     <div class="route" data-in>
       <div class="card"><p class="n">1</p><h3>캡처 올리기</h3><span class="who">브라우저</span>
@@ -257,12 +257,13 @@
       <div class="card"><p class="n">3</p><h3>비교 기준</h3><span class="who">유튜브에서</span>
         <div class="vs"><div><b>43%</b><span class="mk"><i class="me"></i>내 피드</span></div><div><b>8%</b><span class="mk"><i class="ref"></i>한국 인기 영상</span></div></div>
         <p class="ex">엔터테인먼트 비중<br>제 피드 대 한국 인기 영상</p></div>
-      <div class="card"><p class="n">4</p><h3>반대 기준</h3><span class="who g">AI가 고르기</span>
+      <div class="card"><p class="n">4</p><h3>반대 기준</h3><span class="who g">AI가 검색어 만들기</span>
         <div class="q"><span>배구 경기 하이라이트</span><span>클래식 연주회 실황</span><span>은퇴자 귀농 브이로그</span></div>
         <p class="ex">야구를 보는 저에게<br>‘배구’ 같은 반대 검색어 7개</p></div>
-      <div class="card"><p class="n">5</p><h3>반대 영상</h3><span class="who g">AI가 채점</span>
+      <div class="card"><p class="n">5</p><h3>반대 영상</h3><span class="who g">AI가 거르기</span>
         <div class="grid12" data-layout></div>
-        <p class="ex">12칸 × 5화면 = 60개<br>쇼츠, 이미 본 채널은 빼요</p></div>
+        <div class="lg left two"><span><i style="--c:#6f8cff"></i>같은 관심사 <b>4</b></span><span><i style="--c:#ffd166"></i>사각지대 인기 <b>4</b></span><span><i style="--c:#d28bff"></i>반대 입장 <b>2</b></span><span><i style="--c:#56d0e8"></i>해외 인기 <b>1</b></span><span><i style="--c:#f1f3fa"></i>마이너·방금 <b>1</b></span></div>
+        <p class="ex">내 피드와 너무 비슷하면 빼요<br>12칸 × 5화면 = <b>60개</b></p></div>
     </div>
   </div>
   <p class="foot">예시는 모두 제 피드로 돌린 실제 값. 검색어도 AI가 만든 그대로</p>
@@ -270,8 +271,8 @@
 "캡처를 올리면 AI가 영상 카드를 하나씩 읽습니다. 제 피드는 21개, 카테고리 8종, 관심사는 야구, 예능, 먹방이었습니다."
 "그다음 YouTube API로 자주 나온 채널 정보와 지금 한국 인기 영상 50개를 받아 비교 기준을 만듭니다. 제 피드는 엔터테인먼트가 43%인데, 한국 인기 영상에서는 8%입니다."
 "Gemini가 한 번 더 채널 성향을 읽고 반대 검색어를 만듭니다. 야구를 보는 사람에게는 배구 하이라이트, 같은 관심사 안의 다른 것입니다."
-"마지막으로 미리 모아 둔 영상과 유튜브 검색에서 후보를 찾고, AI가 내 피드와 얼마나 먼지 채점해서 12칸짜리 화면 5개를 채웁니다. 쇼츠와, 이미 내 피드에 나온 채널은 뺍니다."
-[세부] 분석 한 번 = Gemini 3번(캡처 읽기, 반대 기준, 후보 채점). 유튜브 검색은 모아 둔 영상으로 모자랄 때와 반대 입장 칸에만(모두 검색으로 채우던 예전 방식은 13~15번). 캡처 밝기로 사이트 색(밝게·어둡게)도 정함.
+"마지막으로 미리 모아 둔 영상과 유튜브 검색에서 후보를 찾고, AI가 하나씩 보면서 내 피드와 너무 비슷한 영상은 뺍니다. 그렇게 12칸짜리 화면 5개를 채웁니다. 쇼츠와, 이미 내 피드에 나온 채널은 뺍니다."
+[세부] 분석 한 번 = Gemini 3번(캡처 읽기, 반대 검색어, 비슷한 영상 거르기. 후보마다 내 피드와 얼마나 다른지 0~1점을 매겨 낮으면 뺌). 유튜브 검색은 모아 둔 영상으로 모자랄 때와 반대 입장 칸에만(모두 검색으로 채우던 예전 방식은 13~15번). 캡처 밝기로 사이트 색(밝게·어둡게)도 정함.
 [근거 코드] js/app.js run(): readScreens(Gemini) → deepChannels·trendDist(YouTube) → makePlan(Gemini) → js/anti.js buildFeed(모아 둔 영상 + YouTube) → judge(Gemini). gemini()는 JSON 응답 모드, 모델 4개 차례로, 500·503이면 재시도.</aside>
 </section>
 
@@ -532,7 +533,7 @@
       </svg>
       <div class="box me" style="left:0;top:70px;width:440px;height:300px"><b>내 브라우저</b>화면과 그림을 모두 그려요<br>결과도 내 브라우저에 저장<span class="tag">주소만 있으면 누구나</span></div>
       <div class="box" style="left:620px;top:70px;width:440px;height:300px"><b>우리 서버</b>API 키를 보관<br>정해 둔 요청만 대신 전달<span class="tag">FastAPI · Vercel</span></div>
-      <div class="box" style="left:1240px;top:20px;width:440px;height:180px"><b>AI (Gemini)</b>캡처 읽기, 반대 기준, 후보 채점</div>
+      <div class="box" style="left:1240px;top:20px;width:440px;height:180px"><b>AI (Gemini)</b>캡처 읽기, 반대 검색어,<br>비슷한 영상 거르기</div>
       <div class="box" style="left:1240px;top:340px;width:440px;height:180px"><b>유튜브</b>채널 정보, 인기 영상, 검색</div>
       <div class="box" style="left:0;top:470px;width:440px;height:130px"><b>미리 만든 데이터</b>지도, 모아 둔 영상</div>
       <div class="box" style="left:620px;top:470px;width:440px;height:130px"><b>Firebase (공유 저장소)</b>동의한 사람만 익명으로</div>
@@ -706,7 +707,7 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
       <div class="card"><p class="k">유튜브 한도</p><h3>하루 10,000단위, 검색 한 번 100</h3><p class="s">검색으로만 채우면 분석 한 번에 13~15번. 인기 목록과 영상 정보는 1단위라 거의 안 써요</p></div>
       <div class="card me"><p class="k accent">한도 이후</p><h3>비상용 영상에서 대신 찾아 줘요</h3><p class="s">검색어 단어가 맞는 영상을 찾아 유튜브 대답과 같은 모양으로 돌려줘요. 유튜브 API를 쓰는 분석이 모두 그대로 돼요</p></div>
       <div class="card"><p class="k">달라지는 점</p><h3>‘지금 인기’가 아니라 최근 수집분</h3><p class="s">12월 18일에 모아 둔 영상이에요. 검색어와 맞는 영상이 없으면 같은 카테고리 영상으로 채워요</p></div>
-      <div class="card"><p class="k">Gemini</p><h3>분석 한 번에 3번</h3><p class="s">캡처 읽기, 반대 기준 정하기, 후보 채점. 실패하면 모델 4개를 차례로 다시 시도해요</p></div>
+      <div class="card"><p class="k">Gemini</p><h3>분석 한 번에 3번</h3><p class="s">캡처 읽기, 반대 검색어 만들기, 비슷한 영상 거르기. 실패하면 모델 4개를 차례로 다시 시도해요</p></div>
     </div>
   </div>
   <aside class="notes">질문: "API 한도는 어떻게 했나요?" / "시연 중에 한도가 끝나면?"
@@ -795,6 +796,6 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
 </div>
 <div id="rail"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="deck.js?v=1222zc"></script>
+<script src="deck.js?v=1222zd"></script>
 </body>
 </html>
