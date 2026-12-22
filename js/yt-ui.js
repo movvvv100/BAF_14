@@ -689,9 +689,9 @@
       if (e.button !== 0 || torn) return;
       e.preventDefault();   // 네이티브 링크 드래그·텍스트 선택 차단
       const r = logo.getBoundingClientRect();
-      startedOnFlap = !!e.target.closest?.('.logo-curl') || (e.clientX - r.left <= 48) || logo.classList.contains('peel-armed');
+      startedOnFlap = !!e.target.closest?.('.logo-curl') || (e.clientX - r.left <= 36);
       dragging = true; moved = false; startX = e.clientX; startY = e.clientY;
-      baseP = logo.classList.contains('peel-armed') ? 0.44 : 0.21;
+      baseP = 0.21;
       curP = baseP;
       try { logo.setPointerCapture(e.pointerId); } catch {}
     });
@@ -700,9 +700,8 @@
       if (!dragging || torn) return;
       const dx = e.clientX - startX, dy = e.clientY - startY;
       if (!moved){
-        if (Math.hypot(dx, dy) < 6) return;
-        // 글자 쪽에서 왼쪽으로 잘못 끌린 게 아니라면, 로고 어디서든 오른쪽으로 당기면 뜯기 시작
-        if (!startedOnFlap && dx < 4) return;
+        if (Math.hypot(dx, dy) < 8 || dx < 6) return;
+        // 오른쪽으로 의도적으로 당길 때만 뜯기 시작 (실수 클릭 방지)
         moved = true;
         logo.classList.add('peel-drag');
       }
@@ -722,30 +721,21 @@
         setTimeout(() => { suppressClick = false; }, 160);
         if (curP >= 0.52){ tearOff(); return; }
         logo.style.removeProperty('--tx'); logo.style.removeProperty('--bx'); logo.style.removeProperty('--ly');
-        logo.classList.remove('peel-armed');
         return;
       }
-      // 드래그 없이 클릭만 했을 때: 오른쪽 글자는 기본 로고 동작, 접힌 모서리는 반쯤 뜯기/완전 뜯기
-      if (!startedOnFlap) return;
-      suppressClick = true;
-      setTimeout(() => { suppressClick = false; }, 160);
-      if (logo.classList.contains('peel-armed')){ tearOff(); return; }
-      logo.classList.add('peel-armed');
+      // 드래그 없이 클릭만 했을 때: 어느 위치를 눌러도 안전하게 기본 홈/피드 동작 유지
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', finishDrag);
     window.addEventListener('pointercancel', finishDrag);
 
-    // 뜯기 동작 중에는 tabs.js의 기본 로고 클릭(피드 새로고침) 가로채기
+    // 뜯기 드래그 중에만 tabs.js의 기본 로고 클릭(피드 새로고침) 가로채기
     logo.addEventListener('click', e => {
       if (!suppressClick && !torn) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     }, true);
 
-    document.addEventListener('click', e => {
-      if (logo.classList.contains('peel-armed') && !logo.contains(e.target)) logo.classList.remove('peel-armed');
-    });
     addEventListener('pageshow', resetPeel);
   }
 
@@ -764,11 +754,6 @@
       curAnchor = null;
     };
     closers.add(close);
-
-    function syncExpCnt(){
-      const n = getState()?.explored?.length || 0;
-      if ($('navExpCnt')) $('navExpCnt').textContent = String(n);
-    }
 
     function render(){
       const S = getState(); if (!S || typeof Explore === 'undefined') return false;
@@ -914,13 +899,11 @@
     };
     bindTrigger($('sideGauge'));
     bindTrigger($('gauge'));
-    bindTrigger($('navExplored'));
 
     addEventListener('resize', () => { if (curAnchor && !pop.classList.contains('hidden')) place(curAnchor); });
-    addEventListener('ebutuoy:render', () => { syncExpCnt(); if (!pop.classList.contains('hidden')) render(); });
-    addEventListener('ebutuoy:explore', () => { syncExpCnt(); if (!pop.classList.contains('hidden')) render(); });
-    addEventListener('ebutuoy:reset', () => { close(); syncExpCnt(); });
-    syncExpCnt();
+    addEventListener('ebutuoy:render', () => { if (!pop.classList.contains('hidden')) render(); });
+    addEventListener('ebutuoy:explore', () => { if (!pop.classList.contains('hidden')) render(); });
+    addEventListener('ebutuoy:reset', close);
   }
 
   /* ═══════════════════════════════════════════════════════════
@@ -943,9 +926,6 @@
       const isLight = document.documentElement.dataset.theme === 'light';
       $('meSecResult')?.classList.toggle('hidden', !hasRes);
       $('meSecStart')?.classList.toggle('hidden', hasRes);
-      $('meCopyBtn')?.classList.toggle('hidden', !hasRes || !!S?.viewing);
-      $('mePngBtn')?.classList.toggle('hidden', !hasRes);
-      $('btnNew')?.classList.toggle('hidden', !hasRes);
       if ($('meThemeLbl')) $('meThemeLbl').textContent = isLight ? '밝은 테마' : '어두운 테마';
 
       if (hasRes){
@@ -1010,23 +990,18 @@
 
     menu.addEventListener('click', e => {
       const btn = e.target.closest?.('[data-me]');
-      if (!btn){ if (e.target.closest?.('#btnNew')) close(); return; }
+      if (!btn) return;
       const act = btn.dataset.me;
       close();
       document.body.classList.remove('open');
       if (act === 'browse' && typeof Viewer !== 'undefined') Viewer.open();
       else if (act === 'cards') (window.openCollectionHub ? window.openCollectionHub(av) : window.ebutuoyCardpack?.open());
-      else if (act === 'recap' && typeof Tabs !== 'undefined') Tabs.show('recap');
-      else if (act === 'replay' && typeof replay === 'function') replay();
       else if (act === 'sample' && typeof runSample === 'function') runSample();
       else if (act === 'theme'){
         const nextLight = document.documentElement.dataset.theme !== 'light';
         if (typeof setTheme === 'function') setTheme(nextLight ? 'light' : 'dark');
         else if (nextLight) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
         showSnack(nextLight ? '밝은 테마로 전환했어요' : '어두운 테마로 전환했어요');
-      } else if (act === 'copy'){
-        const copyBtn = $('btnCopyCode');
-        if (copyBtn){ copyBtn.click(); showSnack('내 결과 코드를 클립보드에 복사했어요'); }
       } else if (act === 'png'){
         window.ebutuoyCollection?.exportPng?.();
       } else if (act === 'method'){
@@ -1077,8 +1052,8 @@
             <span>한국 실시간 인기 차트(mostPopular) 카테고리 분포와 내 피드를 비교해 어떤 분야가 몇 배 더 자주 뜨는지 계산합니다.</span></li>
           <li><b>3. 세계 콘텐츠 지도 3,716개 <em>bge-m3 3D 임베딩</em></b>
             <span>10개국 인기 영상 3,716개의 제목 임베딩을 3차원으로 투영해 내 피드 버블(반지름 7)이 전체 중 몇 %를 덮는지 계산합니다.</span></li>
-          <li><b>4. 비상용 예비 풀 5,574개 <em>매일 자동 갱신</em></b>
-            <span>YouTube 검색 일일 할당량(하루 약 6회 분석)이 소진돼도 멈추지 않도록 116,006개 → 26,918개 → 5,574개로 정제한 예비 풀로 자동 전환됩니다.</span></li>
+          <li><b>4. 매일 수집하는 영상 풀 22,131개 <em>한국 채널 3,805개 · 매일 갱신</em></b>
+            <span>매일 아침 6시에 한국 채널 3,805개의 최근 영상과 인기 차트를 수집해 22,131개 풀을 유지합니다. YouTube 검색 할당량이 끝나도 비상용 풀로 끊김 없이 동작합니다.</span></li>
           <li><b>5. 나이·성별 설문 & 익명 피드 <em>CJ메조미디어 · Firebase</em></b>
             <span>나이·성별 예상 피드는 CJ메조미디어 「2025~2026 타겟 분석 리포트」 설문(15~59세, 1~3순위)을, 실제 사람 비교는 동의한 사용자의 익명 분포를 사용합니다.</span></li>
         </ul>
@@ -1148,7 +1123,6 @@
 
     modal.addEventListener('click', e => { if (e.target === modal) close(); });
     $('btnMethodSide')?.addEventListener('click', () => { document.body.classList.remove('open'); openMethodModal('sources'); });
-    $('btnMethodSideNav')?.addEventListener('click', () => { document.body.classList.remove('open'); openMethodModal('sources'); });
     $('btnMethodFoot')?.addEventListener('click', () => openMethodModal('limits'));
 
     // 시작 화면 사이드바 보조 버튼 (캡처 올리기 · 테마 전환)
@@ -1666,7 +1640,6 @@
                   <button type="button" class="pri" data-col="replay">다시 재생 ▶</button>
                   <button type="button" data-col="png">이미지 저장</button>
                   <button type="button" data-col="recap">리캡 카드</button>
-                  ${viewing ? '' : '<button type="button" data-col="copy">코드 복사</button>'}
                 </div>
               </div>
             </section>
@@ -1716,10 +1689,6 @@
           else if (act === 'replay' && typeof replay === 'function') replay();
           else if (act === 'recap' && typeof Tabs !== 'undefined') Tabs.show('recap');
           else if (act === 'feed' && typeof Tabs !== 'undefined') Tabs.show('feed');
-          else if (act === 'copy'){
-            const copyBtn = $('btnCopyCode');
-            if (copyBtn){ copyBtn.click(); showSnack('내 결과 코드를 클립보드에 복사했어요'); }
-          }
         };
       });
 
@@ -1776,7 +1745,7 @@
     if (e.target.closest?.('#avatar') && document.body.classList.contains('viewing')) closeAllExcept(null);
   }, true);
   document.addEventListener('click', e => {
-    if (!e.target.closest?.('#searchForm,#ytNotif,.icon-btn.bell,#ytCardMenu,#grid .more,#meMenu,#avatar,#navMyPage,#biasPop,#sideGauge,#gauge,#navExplored,#methodModal,#btnMethodSide,#btnMethodSideNav,#btnMethodFoot,#colHub,#navCardpack')) closeAllExcept(null);
+    if (!e.target.closest?.('#searchForm,#ytNotif,.icon-btn.bell,#ytCardMenu,#grid .more,#meMenu,#avatar,#navMyPage,#biasPop,#sideGauge,#gauge,#methodModal,#btnMethodSide,#btnMethodFoot,#colHub,#navCardpack')) closeAllExcept(null);
   });
   addEventListener('keydown', e => {
     if (e.key === 'Escape') closeAllExcept(null);

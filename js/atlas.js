@@ -21,7 +21,7 @@ const A = {
 
   async load(){
     if (this.data) return this.data;
-    const r = await fetch('data/atlas.json');
+    const r = await fetch('data/atlas.json?v=1222');
     if (!r.ok) throw new Error('atlas.json 없음');
     const d = await r.json();
     const n = d.id.length;

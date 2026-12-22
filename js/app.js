@@ -1168,7 +1168,7 @@ async function replay(){
 /* ───────── 이벤트 ───────── */
 function refreshThumbs(){
   $('thumbs').innerHTML = images.map((im,i)=>`<div><img src="${im.url}" alt="캡처 ${i+1}"><button data-i="${i}" aria-label="캡처 ${i+1} 삭제">×</button></div>`).join('');
-  $('count').textContent = images.length ? `${images.length}장 선택됨` + (images.length<10 ? ' · 10장 이상이면 분석이 더 정확해요' : '') : '';
+  $('count').textContent = images.length ? `${images.length}장 선택됨` + (images.length < 4 ? ' · 4~6장 정도 올리면 좋아요' : '') : '';
   $('btnRun').disabled = !images.length;
   $('btnRun').textContent = images.length ? `분석 시작 (${images.length}장)` : '분석 시작';
 }

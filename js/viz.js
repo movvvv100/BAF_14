@@ -343,7 +343,8 @@ const Viz = (() => {
     } catch { return null; }
   }
   $('btnCopyCode').onclick = async () => {
-    const code = encode(S.A, {mbti:$('sMbti').value, age:$('sAge').value, gender:$('sGender').value});
+    const p = S?.A?.profile || {};
+    const code = encode(S.A, {mbti: $('sMbti').value || p.mbti || '', age: $('sAge').value || p.age || '', gender: $('sGender').value || p.gender || ''});
     try { await navigator.clipboard.writeText(code); $('codeMsg').textContent = '복사했어요. 친구에게 보내거나, 모아서 data/friends.json에 넣으면 모두의 지도에 나와요.'; }
     catch { $('inCode').value = code; $('codeMsg').textContent = '자동 복사가 안 돼서 입력칸에 넣어 뒀어요. 직접 복사해 주세요.'; }
   };
