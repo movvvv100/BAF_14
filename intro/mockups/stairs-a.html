@@ -35,6 +35,24 @@
   .host button{height:36px;border:0;border-radius:10px;background:#2a2320;color:#fff;font:600 13px Pretendard,system-ui,sans-serif;cursor:pointer}
   .host button:disabled{background:#e6dbcf;color:#8a6f5c;cursor:default}
   .host .nw{background:transparent;color:#8a6f5c;height:24px;font-weight:500}
+  .taphint{display:none}
+  .sub{position:absolute;right:0;top:104px}
+  #replay{pointer-events:auto;height:36px;padding:0 16px;border:1px solid #e6d3bf;border-radius:99px;background:#fffaf4;color:#4a382c;font:600 14px Pretendard,system-ui,sans-serif;cursor:pointer}
+  #replay:hover{background:#fff}#replay:focus-visible{outline:2px solid #2a2320;outline-offset:2px}#replay[hidden]{display:none}
+  /* 폰(참가자가 '14기 결과 바로보기'로 여는 화면): 빔 화면용 큰 글자·가로 계단 대신, 작은 머리말 + 세로로 쌓은 계단. 기준은 아래 스크립트의 PHONE과 같음 */
+  @media(max-width:900px),(max-height:480px) and (orientation:landscape){
+    .top{left:16px;right:16px;top:14px;flex-direction:column;gap:10px}
+    .ttl{font-size:13px}.live{font-size:11px;padding:2px 8px 2px 7px}
+    h1{font-size:22px;line-height:1.3;margin-top:6px;letter-spacing:-.5px;word-break:keep-all;text-wrap:balance}
+    .stats{margin:0;gap:6px}
+    .stat{display:flex;align-items:baseline;gap:5px;min-width:0;padding:4px 11px;border-radius:99px}
+    .stat b{font-size:15px;order:2}.stat small{font-size:12px}
+    .ticker{display:none}
+    .sub{position:static;display:flex;align-items:center;justify-content:space-between;align-self:stretch;min-height:32px;margin-top:-4px}
+    .taphint{display:block;font-size:12px;color:#8a6f5c}#replay{height:32px;padding:0 13px;font-size:13px}
+    .tag{right:16px;top:16px;font-size:11px}
+  }
+  @media(max-height:480px) and (orientation:landscape){.top{flex-direction:row;align-items:center}.stats{margin-left:auto}h1{font-size:18px;margin-top:2px}.tag,.taphint{display:none}.sub{align-self:center;margin:0}}
 </style>
 </head>
 <body>
@@ -49,6 +67,7 @@
     <div class="stat"><b id="sG">0</b><small>고르는 중</small></div>
     <div class="stat"><b id="sD">0</b><small>끝냄</small></div>
   </div>
+  <div class="sub"><span class="taphint">캐릭터를 누르면 이름이 보여요</span><button id="replay" type="button" hidden>다시 재생</button></div>
 </div>
 <div class="tag" id="tag">시안 A · 가짜 참가자 30명</div>
 <div class="host" id="host" hidden>
@@ -76,6 +95,38 @@ function layout() {
   const sw = (W * .9 - D * KX) / 6;                     // 칸 너비(바닥 + 계단 5칸)
   const sh = (H * .5 - D * KY) / 5;                    // 칸 높이
   G = { D, KX, KY, sw, sh, ox: W * .04 + sw, oy: H * .87 };
+}
+// 폰 배치: 한 칸 = 한 줄. 5번 이상 연속이 맨 위, 아직 고르는 중이 맨 아래. 사람이 많은 줄은 높이를 더 준다
+const VIEW = new URLSearchParams(location.search).has('view');   // 참가자가 보는 화면: 본인 캐릭터에 초록 테두리
+const PHONE = matchMedia('(max-width:900px),(max-height:480px) and (orientation:landscape)');
+const M = { y: [], h: [], cols: 4, cw: 62, ch: 50, x: 0 };
+function phoneLayout(by) {
+  const top = document.querySelector('.top').getBoundingClientRect().bottom + 12, avail = H - top - 12, gap = 5, pad = 6;
+  M.x = 16 + 98; const w = W - 16 - M.x - 6, need = c => by.map(l => Math.max(1, Math.ceil(l.length / c)));
+  // 폰은 이름표를 안 띄우므로(본인·누른 사람만) 사람 수에 맞춰 촘촘히
+  const room = avail - 6 * pad - 5 * gap, sumOf = c => need(c).reduce((a, b) => a + b, 0);
+  let cols, ch;
+  for (cols = Math.max(4, Math.floor(w / 44)); ; cols++) { ch = Math.min(36, w / cols * .9); if (sumOf(cols) * ch <= room || cols >= 18) break }
+  const rows = need(cols), sum = sumOf(cols); if (sum * ch > room) ch = room / sum;
+  const used = sum * ch + 6 * pad + 5 * gap;
+  const extra = Math.max(0, avail - used) / 6; let y = top;
+  for (let L = 5; L >= 0; L--) {
+    const h = rows[L] * ch + pad + extra, k = M.y[L] == null ? 1 : .15;   // 줄 높이는 스르륵 바뀌게
+    M.y[L] = (M.y[L] ?? y) + (y - (M.y[L] ?? y)) * k; M.h[L] = (M.h[L] ?? h) + (h - (M.h[L] ?? h)) * k; y += h + gap;
+  }
+  Object.assign(M, { cols, cw: w / cols, ch });
+}
+function phoneRow(L, count) {
+  const y = M.y[L], h = M.h[L], m = y + h / 2;
+  cx.fillStyle = L ? TOPC[L] : '#f3e9dd'; rr(16, y, W - 32, h, 12); cx.fill();
+  cx.save(); rr(16, y, W - 32, h, 12); cx.clip(); cx.fillStyle = FRONT[L]; cx.fillRect(16, y, 90, h); cx.restore();
+  cx.textAlign = 'left'; cx.fillStyle = L === 5 ? '#fff' : '#6b4a36';
+  if (h >= 42) { cx.font = '800 20px Pretendard'; cx.fillText(`${count}명`, 26, m + 1); cx.font = '700 12px Pretendard'; cx.fillText(LABEL[L], 26, m + 17) }
+  else { cx.font = '700 12px Pretendard'; cx.fillText(LABEL[L].replace('5번 이상', '5번+').replace('아직 ', ''), 24, m + 4); cx.textAlign = 'right'; cx.fillText(count, 102, m + 4) }
+}
+function phoneSlot(L, k, n) {
+  const c = M.cols, rows = Math.ceil(n / c), col = k % c, row = Math.floor(k / c);
+  return { x: M.x + (col + .5) * M.cw, y: M.y[L] + M.h[L] / 2 - rows * M.ch / 2 + (row + 1) * M.ch - 3, d: -row, s: Math.max(.35, Math.min(.85, M.ch / 30)) };
 }
 const P = (x, z, d) => [G.ox + x + d * G.KX, G.oy - z - d * G.KY];
 function poly(pts, fill, stroke) { cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); cx.fillStyle = fill; cx.fill(); if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = 1; cx.stroke() } }
@@ -130,42 +181,80 @@ function charAt(p, sx, sy, s, alpha = 1) {
   poly([[sx + hw / 2, hy], [sx + hw / 2 + k * .5, hy - k * .35], [sx + hw / 2 + k * .5, hy - hw - k * .35], [sx + hw / 2, hy - hw]], '#ddb38f');
   poly([[sx - hw / 2, hy - hw * .72], [sx + hw / 2, hy - hw * .72], [sx + hw / 2 + k * .5, hy - hw - k * .35], [sx - hw / 2 + k * .5, hy - hw - k * .35], [sx - hw / 2, hy - hw]], '#3b2a22');
   cx.fillStyle = '#3b2a22'; cx.fillRect(sx - hw * .22, hy - hw * .45, 1.6 * s, 1.8 * s); cx.fillRect(sx + hw * .12, hy - hw * .45, 1.6 * s, 1.8 * s);
-  // 이름표
-  const ty = hy - hw - 8 * s; cx.font = `700 ${Math.round(11.5 * Math.max(s, .8))}px Pretendard`;
-  const tw = cx.measureText(p.name).width + 10;
-  cx.fillStyle = p.lv === 5 ? '#e8573f' : '#fffaf4ee'; rr(sx - tw / 2, ty - 15, tw, 17, 8.5); cx.fill();
-  cx.fillStyle = p.lv === 5 ? '#fff' : '#4a382c'; cx.textAlign = 'center'; cx.fillText(p.name, sx, ty - 2.5);
   cx.restore();
+  // 이름표: 방금 영상을 고른 사람만 잠깐 떴다 사라짐(빔·PC). 폰은 본인·누른 사람만(bubble)
+  const age = performance.now() - (A.get(p.i)?.picked ?? -1e9);
+  if (PHONE.matches || age > NAME_MS || (VIEW && p.me) || p.i === sel) return;
+  const nm = p.name, fs = Math.round(11.5 * Math.max(s, .8)); cx.font = `700 ${fs}px Pretendard`;
+  // 배경 크기는 글자 크기에 맞춤(글자가 커져도 여백이 같은 비율로 남게)
+  const th = Math.round(fs * 1.8), ty = hy - hw - 6 * s - th / 2, tw = cx.measureText(nm).width + fs * 1.5;
+  const g = { i: p.i, hot: p.lv === 5, nm, sx, ty, tw, th, fs, font: cx.font, al: Math.min(1, (NAME_MS - age) / 400) };
+  tags.push(g);   // 모아서 맨 위에, 서로 겹치면 하나만
+}
+function drawTag(g) {
+  cx.globalAlpha = g.al; cx.font = g.font; cx.fillStyle = g.hot ? '#e8573f' : '#fffaf4ee'; rr(g.sx - g.tw / 2, g.ty - g.th / 2, g.tw, g.th, g.th / 2); cx.fill();
+  cx.fillStyle = g.hot ? '#fff' : '#4a382c'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(g.nm, g.sx, g.ty + g.fs * .06);
+}
+const NAME_MS = 2800, tags = []; let shownTags = new Set();
+// 사람이 몰리면 이름이 뒤엉키므로 겹치는 이름표는 뺀다. 방금 움직인 사람 → 이미 떠 있던 이름 → 앞줄 순서로 먼저
+function flushTags() {
+  const rank = g => (A.get(g.i)?.hop ? 2 : 0) + (shownTags.has(g.i) ? 1 : 0), put = [];
+  tags.sort((a, b) => rank(b) - rank(a) || b.ty - a.ty);
+  for (const g of tags) if (!put.some(q => Math.abs(q.sx - g.sx) < (q.tw + g.tw) / 2 + 2 && Math.abs(q.ty - g.ty) < (q.th + g.th) / 2 + 2)) put.push(g);
+  shownTags = new Set(put.map(g => g.i)); tags.length = 0;
+  cx.save(); put.sort((a, b) => a.ty - b.ty).forEach(drawTag); cx.restore();
 }
 function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h) }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})` }
 const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 
-SIM.on(e => {
-  if (e.type === 'reset') { A.clear(); document.getElementById('tk').innerHTML = ''; return }
-  const a = A.get(e.p.i); if (a) a.hop = { t0: performance.now(), fx: a.sx, fy: a.sy, up: e.to > e.from, layer: Math.max(e.from, e.to) };
+// 다시 재생: 모두 출발선으로 돌아가 각자 고른 순서대로 다시 올라간다. 저장된 기록은 안 건드리고 이 화면에서만.
+// (기록엔 고른 시각이 없어서, 1번째 선택끼리 → 2번째 선택끼리 순서로 보여 주고 같은 차례 안에서는 무작위)
+let play = null; const btnRe = document.getElementById('replay');
+function startReplay() {
+  const src = SIM.people.filter(p => p.picks.length), K = Math.max(0, ...src.map(p => p.picks.length)); if (!K) return;
+  const R = Math.min(3200, 20000 / K), t0 = performance.now() + 1100, q = [];
+  const people = src.map((p, n) => ({ ...p, picks: [], tp: null, run: 0, lv: 0, done: false, at: n, full: p }));
+  people.forEach(p => p.full.picks.forEach((tp, k) => q.push({ t: t0 + (k + Math.random() * .85) * R, p, tp })));
+  q.sort((a, b) => a.t - b.t); sel = null; document.getElementById('tk').innerHTML = '';
+  A.forEach(a => { a.hop = null; a.picked = null; a.spark = false }); play = { people, q }; meFrom = null;
+}
+function stepReplay(now) {
+  while (play.q.length && play.q[0].t <= now) {
+    const { p, tp } = play.q.shift(), from = p.lv;
+    p.run = p.tp === tp ? p.run + 1 : 1; p.lv = Math.min(5, p.run); p.tp = tp; p.picks.push(tp); p.at = now;
+    p.done = p.full.done && p.picks.length >= p.full.picks.length; onPick({ type: 'pick', p, from, to: p.lv, run: p.run, tp });
+    if (!play.q.length) play.end = now + 1500;
+  }
+  if (play.end && now > play.end) play = null;
+}
+btnRe.onclick = () => { if (play) play = null; else startReplay() };
+SIM.on(e => { if (e.type === 'reset') play = null; else if (play) return; onPick(e) });   // 재생 중 새로 들어온 기록은 재생이 끝나면 반영됨
+function onPick(e) {
+  if (e.type === 'reset') { A.clear(); sel = null; document.getElementById('tk').innerHTML = ''; return }
+  const a = A.get(e.p.i); if (a) a.picked = performance.now(); if (a) a.hop = { t0: performance.now(), fx: a.sx, fy: a.sy, up: e.to > e.from, layer: Math.max(e.from, e.to) };
   if (e.to === 5) a && (a.spark = true);
   const [nm, col] = SIM.TOPICS[e.tp], tk = document.getElementById('tk');
   const el = document.createElement('div'); el.className = 'ev';
   el.innerHTML = `<span class="dot" style="background:${col}"></span><b>${e.p.name}</b> → ${nm} · ${e.to > 1 ? `<span class="up">${e.run || e.to}번 연속 ↑</span>` : `<span class="dn">새 주제</span>`}`;
   tk.prepend(el); while (tk.children.length > 6) tk.lastChild.remove();
-});
+}
 
 function frame(now) {
-  SIM.tick(now);
+  if (play) stepReplay(now); if (!play) SIM.tick(now);
   cx.clearRect(0, 0, W, H);
   const bg = cx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#fdf4e8'); bg.addColorStop(1, '#f1e6f5'); cx.fillStyle = bg; cx.fillRect(0, 0, W, H);
-  const ppl = SIM.people, by = [[], [], [], [], [], []];
+  const ppl = play ? play.people : SIM.people, by = [[], [], [], [], [], []];
   ppl.forEach(p => by[p.lv].push(p));
   by.forEach(l => l.sort((a, b) => a.at - b.at));
   // 목표 위치 계산 + 이동(폴짝)
-  const layers = [[], [], [], [], [], []];
+  const layers = [[], [], [], [], [], []], ph = PHONE.matches; if (ph) phoneLayout(by);
   by.forEach((list, L) => list.forEach((p, k) => {
-    const s = slot(L, k, list.length), [tx, ty] = P(s.x, s.z, s.d);
+    const s = (ph ? phoneSlot : slot)(L, k, list.length), [tx, ty] = ph ? [s.x, s.y] : P(s.x, s.z, s.d);
     let a = A.get(p.i); if (!a) { a = { sx: tx, sy: ty, s: s.s }; A.set(p.i, a) }
     a.s += (s.s - a.s) * .1;
     if (a.hop) {
-      const t = Math.min(1, (now - a.hop.t0) / 700), e = ease(t), arc = Math.sin(Math.PI * t) * (a.hop.up ? 70 : 30);
+      const t = Math.min(1, (now - a.hop.t0) / 700), e = ease(t), arc = Math.sin(Math.PI * t) * (ph ? 16 : a.hop.up ? 70 : 30);
       a.sx = a.hop.fx + (tx - a.hop.fx) * e; a.sy = a.hop.fy + (ty - a.hop.fy) * e - arc;
       layers[a.hop.layer].push([p, a, s.d]);
       if (t >= 1) { if (a.spark) { burst(tx, ty - 30); a.spark = false } a.hop = null }
@@ -174,10 +263,15 @@ function frame(now) {
     }
   }));
   // 칸 → 그 칸 사람(뒤에서 앞으로) 순서로 그려서, 오른쪽 높은 칸이 뒤쪽 사람을 자연스럽게 가림
+  if (ph) for (let L = 0; L <= 5; L++) phoneRow(L, by[L].length);   // 폰은 줄을 먼저 다 깔고 사람을 그 위에
   for (let L = 0; L <= 5; L++) {
-    drawBlock(L, by[L].length);
+    if (!ph) drawBlock(L, by[L].length);
     layers[L].sort((a, b) => b[2] - a[2]).forEach(([p, a]) => charAt(p, a.sx, a.sy, a.s));
   }
+  flushTags();
+  const mine = VIEW && ppl.find(p => p.me);   // 본인: 초록 테두리는 늘, 이름은 처음 3초와 눌렀을 때(마우스를 올렸을 때)만
+  if (mine) { meFrom ??= now; bubble(mine, true, sel === mine.i || now - meFrom < 3000) }
+  if (sel != null && sel !== mine?.i) bubble(ppl.find(p => p.i === sel), false, true);
   // 반짝임
   for (let i = sparks.length - 1; i >= 0; i--) {
     const q = sparks[i]; q.t += 1 / 60; if (q.t > 1) { sparks.splice(i, 1); continue }
@@ -186,15 +280,41 @@ function frame(now) {
     cx.beginPath(); for (let k = 0; k < 8; k++) { const r = k % 2 ? q.r * .4 : q.r, a = k * Math.PI / 4; cx.lineTo(Math.cos(a) * r, Math.sin(a) * r) } cx.fill(); cx.restore();
   }
   // 글자
-  const st = SIM.stats();
+  const st = play ? { started: ppl.length, done: ppl.filter(p => p.done).length, five: ppl.filter(p => p.lv === 5).length } : SIM.stats();
+  btnRe.hidden = !play && !st.done; const bt = play ? '멈추기' : '다시 재생'; if (btnRe.textContent !== bt) btnRe.textContent = bt;   // 다 본 사람이 생기면 나타남
   document.getElementById('sN').textContent = st.started;
   document.getElementById('sG').textContent = st.started - st.done;
   document.getElementById('sD').textContent = st.done;
   document.getElementById('hl').innerHTML = st.started ? `${st.started}명 중 <em>${st.five}명</em>이 같은 주제를 5번 연속 봤어요` : '곧 시작해요';
   requestAnimationFrame(frame);
 }
-function burst(x, y) { for (let i = 0; i < 16; i++) { const a = Math.random() * 7; sparks.push({ x, y, vx: Math.cos(a) * 2.6, vy: Math.sin(a) * 2.6 - 1.5, r: 4 + Math.random() * 4, t: 0, c: ['#ffd25e', '#ff8a6b', '#fff'][i % 3] }) } }
-addEventListener('resize', layout); layout(); requestAnimationFrame(frame);
+function burst(x, y) { const f = PHONE.matches ? .45 : 1; for (let i = 0; i < 16 * (f < 1 ? .6 : 1); i++) { const a = Math.random() * 7; sparks.push({ x, y, vx: Math.cos(a) * 2.6 * f, vy: (Math.sin(a) * 2.6 - 1.5) * f, r: (4 + Math.random() * 4) * (f < 1 ? .7 : 1), t: 0, c: ['#ffd25e', '#ff8a6b', '#fff'][i % 3] }) } }
+// 이름 보기: PC는 마우스를 올린 한 명, 폰은 누른 한 명(다시 누르거나 빈 곳을 누르면 사라짐). 가장 가까운 한 사람만
+let sel = null;
+function near(e, max) {
+  let best = null, bd = max;
+  A.forEach((a, i) => { const d = Math.hypot(a.sx - e.clientX, a.sy - 13 * a.s - e.clientY); if (d < bd) { bd = d; best = i } });
+  return best;
+}
+cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || PHONE.matches) return; sel = near(e, 20); cv.style.cursor = sel == null ? '' : 'pointer' });
+cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !PHONE.matches) sel = null });
+cv.addEventListener('click', e => { if (e.pointerType === 'mouse' && !PHONE.matches) return; const i = near(e, 26); sel = i === sel ? null : i });
+// 말풍선 이름: 본인(초록) · 누른 사람(검정)
+let meFrom = null;
+function bubble(p, me, named) {
+  const a = p && A.get(p.i); if (!a) return;
+  if (!PHONE.matches) charAt(p, a.sx, a.sy, a.s);   // 넓은 화면에선 앞사람에 가려지지 않게 한 번 더
+  const top = a.sy - 27 * a.s, c = me ? '#15803d' : '#2a2320', t = me ? `나 · ${p.name}` : p.name;
+  cx.save(); cx.font = '700 14px Pretendard';
+  const w = cx.measureText(t).width + 26, x = Math.max(8, Math.min(W - 8 - w, a.sx - w / 2));
+  const under = PHONE.matches && top - 37 < M.y[5] - 6, y = under ? a.sy + 12 : top - 37;   // 폰 맨 윗줄은 머리말을 안 가리게 아래로
+  cx.strokeStyle = c; cx.lineWidth = 2.5; rr(a.sx - 10 * a.s - 3, top - 4, 20 * a.s + 9, 27 * a.s + 9, 6); cx.stroke();   // 누구인지 테두리로
+  if (!named) { cx.restore(); return }
+  cx.fillStyle = c; rr(x, y, w, 30, 15); cx.fill();
+  cx.beginPath(); const e0 = under ? y + 1 : y + 29, e1 = under ? y - 5 : y + 34; cx.moveTo(a.sx - 5, e0); cx.lineTo(a.sx + 5, e0); cx.lineTo(a.sx, e1); cx.fill();
+  cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x + w / 2, y + 16); cx.restore();
+}
+addEventListener('resize', () => { layout(); M.y = []; M.h = [] }); layout(); requestAnimationFrame(frame);
 </script>
 <!-- 실제 수업 연결 (classroom/live.js · shared.js)
   ?host        발표자: 세션을 만들거나(이 브라우저에서 쓰던 코드를 이어서) QR·입장 코드·마감 버튼을 띄우고 실시간으로 받음
@@ -207,7 +327,7 @@ const qs = new URLSearchParams(location.search), $ = id => document.getElementBy
 const tag = t => { $('tag').textContent = t };
 async function main() {
   if (!qs.has('host') && !qs.get('s')) return;   // 가짜 시연
-  const sh = await import('../classroom/shared.js'), live = await import('../classroom/live.js');
+  const sh = await import('../classroom/shared.js'), live = await import('../classroom/live.js?v=1223');
   if (!qs.has('host')) return live.connect(qs.get('s'), window.SIM, { onStatus: tag });
   const store = await sh.openStore(), KEY = 'ebt:screen-code';
   let code = sh.cleanCode(qs.get('s')) || localStorage.getItem(KEY) || sh.newCode(), meta = await store.getMeta(code);
