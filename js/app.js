@@ -914,13 +914,14 @@ const avaColor = t => `hsl(${[...String(t||'?')].reduce((h,c)=>(h*31+c.charCodeA
 function cardHTML(v, opt={}){
   const href = v.ph ? 'https://www.youtube.com/results?search_query='+encodeURIComponent(v.q) : 'https://www.youtube.com/watch?v='+encodeURIComponent(v.id);
   const what = v.ph ? '눌러서 유튜브에서 직접 찾아보세요.' : (v.desc || `${v.channel} 채널의 ${CATS[v.cat]||''} 영상이에요.`);
-  const ava = v.avatar ? `<img loading="lazy" src="${esc(v.avatar)}" alt="">` : esc(String(v.channel||'?').trim().charAt(0));
+  const ava = v.avatar ? `<img loading="lazy" decoding="async" src="${esc(v.avatar)}" alt="">` : esc(String(v.channel||'?').trim().charAt(0));
   const whyActs = !v.ph && v.id ? `<div class="why-acts"><span class="why-hint">▶ 눌러서 안전 시식</span><button type="button" class="why-plant" data-plant-id="${esc(v.id)}">↗ 바로 심기</button></div>` : '';
   const why = v.reason ? `<div class="why${whyActs ? ' has-acts' : ''}"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div>${whyActs}</div>` : '';
   const kind = v.kind && !opt.noKind ? `<span class="badge">${v.label ? esc(v.label) : esc(KIND[v.kind]) + (v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):'')}</span>` : '';
   const data = v.ph ? '' : ` data-id="${esc(v.id)}" data-cat="${+v.cat||22}" data-kind="${esc(v.kind||'')}" data-title="${esc(v.title)}"`;
+  const imgAttrs = opt.eager ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
   return `<a class="card" href="${href}" target="_blank" rel="noopener"${data}>
-    <div class="thumb">${v.ph ? `<div class="ph">${esc(v.tag)}</div>` : `<img loading="lazy" src="${esc(v.thumb)}" alt="">`}${v.dur?`<span class="dur">${esc(v.dur)}</span>`:''}${kind}${why}</div>
+    <div class="thumb">${v.ph ? `<div class="ph">${esc(v.tag)}</div>` : `<img ${imgAttrs} src="${esc(v.thumb)}" alt="">`}${v.dur?`<span class="dur">${esc(v.dur)}</span>`:''}${kind}${why}</div>
     <div class="details">
       <span class="ava" style="background:${v.avatar?'var(--surface-2)':avaColor(v.channel)}">${ava}</span>
       <div class="meta"><h3 class="title">${esc(v.title)}</h3>
@@ -972,7 +973,7 @@ function renderFeed(){
   const fresh = sets.length > 1 ? `<button class="chip" type="button" data-fresh="1">새로운 무관 동영상</button>` : '';
   const note = tags.length ? `<span class="note">${tags.join(' · ')}</span>` : '';
   $('chips').innerHTML = kinds.map(k => `<button class="chip" type="button" aria-pressed="${k===feedKind}" data-kind="${k}">${KIND_CHIP[k]}${k==='cat' ? blindChipBadge(STATE) : ''}</button>`).join('') + fresh + note;
-  $('grid').innerHTML = feedItems().map(v => cardHTML(v)).join('');
+  $('grid').innerHTML = feedItems().map((v, i) => cardHTML(v, {eager: i < 4})).join('');
   if (typeof Taste !== 'undefined') Taste.markCards();
 }
 function refreshFeed(scrollTop = false){
@@ -1328,12 +1329,20 @@ $('side').addEventListener('click', e => {
   if (a.dataset.sec==='top'){ e.preventDefault(); window.scrollTo({top:0, behavior:'smooth'}); }
 });
 const SECS = ['s-feed','s-universe','s-voyage','s-iceberg','s-atlas','s-report','s-spectrum','s-others','s-restore'];
+let navRaf = 0, lastNavId = 'top';
 addEventListener('scroll', () => {
-  if (!STATE) return;
-  let cur = 'top';
-  for (const id of SECS){ const el = $(id); if (el && !el.classList.contains('tab-off') && el.getBoundingClientRect().top < 190) cur = id === 's-feed' ? 'top' : id; }
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && !$('s-restore')?.classList.contains('tab-off')) cur = 's-restore';
-  setNav(cur);
+  if (!STATE || navRaf) return;
+  if (document.body.dataset.tab === 'feed'){
+    if (lastNavId !== 'top'){ lastNavId = 'top'; setNav('top'); }
+    return;
+  }
+  navRaf = requestAnimationFrame(() => {
+    navRaf = 0;
+    let cur = 'top';
+    for (const id of SECS){ const el = $(id); if (el && !el.classList.contains('tab-off') && el.getBoundingClientRect().top < 190) cur = id === 's-feed' ? 'top' : id; }
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && !$('s-restore')?.classList.contains('tab-off')) cur = 's-restore';
+    if (cur !== lastNavId){ lastNavId = cur; setNav(cur); }
+  });
 }, {passive:true});
 
 // 반대 영상 카드를 누르면 '안전 시식 모달'(피드) 또는 '탐험'으로 기록
@@ -1356,10 +1365,32 @@ document.addEventListener('click', e => {
   Explore.add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});
 });
 const tip = $('tip');
-document.addEventListener('mousemove', e => { const t = e.target.closest?.('[data-tip]'); if (t){ tip.textContent = t.dataset.tip; tip.style.left = Math.min(e.clientX, innerWidth-tip.offsetWidth-24)+'px'; tip.style.top = e.clientY+'px'; tip.classList.remove('hidden'); } else tip.classList.add('hidden'); });
+let tipTarget = null, tipW = 0, tipRaf = 0, tipX = 0, tipY = 0;
+const hideTip = () => {
+  if (tipTarget !== null){ tipTarget = null; tip.classList.add('hidden'); }
+};
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest?.('[data-tip]') || null;
+  if (!t){ hideTip(); return; }
+  tipX = e.clientX; tipY = e.clientY;
+  if (t !== tipTarget || tip.textContent !== t.dataset.tip){
+    tip.textContent = t.dataset.tip;
+    tip.classList.remove('hidden');
+    tipW = tip.offsetWidth;
+    tipTarget = t;
+  }
+  if (!tipRaf){
+    tipRaf = requestAnimationFrame(() => {
+      tipRaf = 0;
+      if (!tipTarget) return;
+      tip.style.left = Math.min(tipX, innerWidth - tipW - 24) + 'px';
+      tip.style.top = tipY + 'px';
+    });
+  }
+}, {passive: true});
 // 스크롤하면 말풍선을 닫는다 (마우스를 안 움직이고 스크롤하면 다른 장까지 따라오던 문제)
-addEventListener('scroll', () => tip.classList.add('hidden'), {passive:true, capture:true});
-document.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+addEventListener('scroll', hideTip, {passive:true, capture:true});
+document.addEventListener('mouseleave', hideTip);
 
 // 이전 분석 결과가 있으면 바로 보여주기 (API 한도 절약)
 function showSaved(rotate = false){
@@ -1392,9 +1423,26 @@ addEventListener('load', e => {
     t.src = `https://i.ytimg.com/vi/${m[1]}/sddefault.jpg`;
   };
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ io.unobserve(e.target); up(e.target); } }), {rootMargin: '400px'});
-  const scan = root => root.querySelectorAll?.('img[src*="/mqdefault.jpg"]').forEach(img => { if (!img._hq){ img._hq = 1; io.observe(img); } });
+  const watchImg = img => { if (!img._hq && RX.test(img.src)){ img._hq = 1; io.observe(img); } };
+  const scan = root => {
+    if (!root) return;
+    if (root.tagName === 'IMG'){ watchImg(root); return; }
+    root.querySelectorAll?.('img[src*="/mqdefault.jpg"]').forEach(watchImg);
+  };
+  const pending = new Set();
   let q = 0;
-  new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; scan(document); }); }).observe(document.body, {childList: true, subtree: true});
+  new MutationObserver(muts => {
+    for (const m of muts) for (const n of m.addedNodes){
+      if (n.nodeType !== 1) continue;
+      if (n.tagName === 'IMG' || n.firstElementChild) pending.add(n);
+    }
+    if (!pending.size || q) return;
+    q = requestAnimationFrame(() => {
+      q = 0;
+      for (const node of pending) if (node.isConnected) scan(node);
+      pending.clear();
+    });
+  }).observe(document.body, {childList: true, subtree: true});
   scan(document);
 })();
 

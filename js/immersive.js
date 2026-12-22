@@ -95,12 +95,14 @@ const rayTex = () => canvasTex(64, 256, (g) => {
 });
 // 물결 노멀 맵: 정수 주파수 사인파를 겹쳐 이음매 없이 반복된다
 function waterNormals(){
-  const N = 256, rnd = lcg(21), waves = Array.from({length: 22}, () => ({kx: Math.round(rnd()*14 - 7) || 1, ky: Math.round(rnd()*14 - 7) || 2, a: .3 + rnd(), p: rnd()*6.28}));
+  const N = 128, rnd = lcg(21), waves = Array.from({length: 22}, () => ({kx: Math.round(rnd()*14 - 7) || 1, ky: Math.round(rnd()*14 - 7) || 2, a: .3 + rnd(), p: rnd()*6.28}));
   const hgt = (x, y) => waves.reduce((s, w) => s + w.a/Math.hypot(w.kx, w.ky) * Math.sin(2*Math.PI*(w.kx*x + w.ky*y)/N + w.p), 0);
+  const n = new THREE.Vector3();
   const t = canvasTex(N, N, (g) => {
     const img = g.createImageData(N, N);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
-      const dx = hgt(x+1, y) - hgt(x-1, y), dy = hgt(x, y+1) - hgt(x, y-1), n = new THREE.Vector3(-dx*9, -dy*9, 1).normalize(), i = (y*N + x)*4;
+      const dx = hgt(x+1, y) - hgt(x-1, y), dy = hgt(x, y+1) - hgt(x, y-1), i = (y*N + x)*4;
+      n.set(-dx*9, -dy*9, 1).normalize();
       img.data[i] = (n.x*.5+.5)*255; img.data[i+1] = (n.y*.5+.5)*255; img.data[i+2] = (n.z*.5+.5)*255; img.data[i+3] = 255;
     }
     g.putImageData(img, 0, 0);
@@ -216,7 +218,9 @@ function ringMat(color, R){
 const TOUCH = matchMedia('(hover: none)').matches;   // 폰: 키보드가 없으니 Enter·Esc 대신 버튼 안내
 const V = {
   ok: webglOK(), ready: false, visible: false, mode: 'space', p: 0, t0: performance.now(), last: performance.now(),
-  yawOff: 0, pitchOff: 0, shake: 0, tweens: [],
+  yawOff: 0, pitchOff: 0, shake: 0, tweens: [], _pending: false,
+  _v1: new THREE.Vector3(), _v2: new THREE.Vector3(), _v3: new THREE.Vector3(), _v4: new THREE.Vector3(),
+  _hi: new THREE.Vector3(0, 900, 700), _eye: new THREE.Vector3(0, 0, 0),
 
   /* ───────── 기본 틀 ───────── */
   init(){
@@ -377,7 +381,7 @@ const V = {
     this.labels = [...$('vgLabels').children];
     this.top = order[0]; this.blind = D.filter(d => !d.s).length; this.D = D;
   },
-  explore(){ const D = this.data(); if (!D || !this.planets.length) return;
+  explore(){ const D = this.data(); if (!this.ready || !D || !this.planets?.length) return;
     this.planets.forEach(p => { const d = D.find(x => x.id === p.d.id); if (!p.mine && d.opened && !p.d.opened){ p.d.opened = true; p.m.material.uniforms.uSat.value = 1; p.m.material.uniforms.uDim.value = 1; p.atm.visible = true; this.labels[this.planets.indexOf(p)].querySelector('span').textContent = '체험으로 열림'; } }); },
 
   /* ───────── 2·3. 행성 안의 바다와 빙산 ───────── */
@@ -389,6 +393,7 @@ const V = {
     U.sunPosition.value.copy(this.seaSun); sc.add(sky);
     const pm = new THREE.PMREMGenerator(this.renderer), skyScene = new THREE.Scene(); skyScene.add(sky.clone());
     this.env = pm.fromScene(skyScene, .04).texture; sc.environment = this.env;
+    pm.dispose();
     sc.fog = new THREE.FogExp2(0x8fa3b3, .00045);
     sc.add(new THREE.HemisphereLight(0xcfe3f2, 0x24465c, .9));
     const sun = this.seaLight = new THREE.DirectionalLight(0xfff1e0, 2.4); sun.position.copy(this.seaSun).multiplyScalar(500); sc.add(sun);
@@ -562,7 +567,7 @@ const V = {
 
   /* ───────── 매 프레임 ───────── */
   onScroll(force){
-    if (!this.ready) return;
+    if (!this.ready || document.body.dataset.tab !== 'explore') return;
     const sr = this.stage.getBoundingClientRect(); document.body.classList.toggle('vg-on', sr.top < innerHeight*.5 && sr.bottom > innerHeight*.5);
     if (this.mode !== 'space') return;
     const box = $('voyage'), r = box.getBoundingClientRect(), run = box.offsetHeight - this.stage.offsetHeight;
@@ -576,11 +581,11 @@ const V = {
     const lead = this.planets[0], th0 = lead ? lead.th + lead.w*time : 0;
     const phi = th0 + clamp((p - .3)/.62) * Math.PI * 1.75 - this.yawOff;      // 가장 큰 행성부터 한 바퀴 가까이 둘러본다
     const pitch = (this.narrow ? -.02 : -.08) + this.pitchOff;
-    const fwd = new THREE.Vector3(Math.cos(phi) * Math.cos(pitch), Math.sin(pitch), Math.sin(phi) * Math.cos(pitch));
+    const fwd = this._v1.set(Math.cos(phi) * Math.cos(pitch), Math.sin(pitch), Math.sin(phi) * Math.cos(pitch));
     // 위에서 내려다보는 시점 → '나' 행성 위
-    const hi = new THREE.Vector3(0, 900, 700), eye = new THREE.Vector3(0, 0, 0);
-    this.cam.position.lerpVectors(hi, eye, a);
-    const tgt = new THREE.Vector3().lerpVectors(this.ME_C, eye.clone().add(fwd.multiplyScalar(100)), clamp(a*1.2));
+    this.cam.position.lerpVectors(this._hi, this._eye, a);
+    const lookPt = this._v2.copy(this._eye).addScaledVector(fwd, 100);
+    const tgt = this._v3.lerpVectors(this.ME_C, lookPt, clamp(a*1.2));
     this.cam.up.set(0, 1, 0); this.cam.lookAt(tgt);
     // 자막과 버튼
     if (p < .08) this.cap('02장 · 나의 시점', '위에서 내려다보던 작은 태양계로 들어가요');
@@ -601,10 +606,11 @@ const V = {
       for (const pl of this.planets){
         const th = pl.th + pl.w * time; pl.grp.position.set(Math.cos(th)*pl.r, Math.tan(pl.el)*pl.r, Math.sin(th)*pl.r);
         pl.orb.material.uniforms.uTh.value = th; pl.orb.material.uniforms.uView.value = clamp((this.p - .1)/.2); pl.m.material.uniforms.uTime.value = time;
-        pl.grp.updateMatrixWorld(); const wp = pl.grp.getWorldPosition(new THREE.Vector3());
+        pl.grp.updateMatrixWorld();
+        if (!pl.wp) pl.wp = new THREE.Vector3();
+        const wp = pl.grp.getWorldPosition(pl.wp);
         const sd = this.sunDir; pl.m.material.uniforms.uSun.value.copy(sd); pl.atm.material.uniforms.uSun.value.copy(sd);
         if (pl.ring){ pl.ring.material.uniforms.uSun.value.copy(sd); pl.ring.material.uniforms.uCenter.value.copy(wp); }
-        pl.wp = wp;
       }
       if (m === 'space') this.spaceCam(time);
     } else {
@@ -634,7 +640,7 @@ const V = {
     if (m === 'space') this.labelsUpdate();
   },
   labelsUpdate(){
-    if (!this.labels) return; const v = new THREE.Vector3(), W = this.W, H = this.H; let best = null, bd = 1e9;
+    if (!this.labels) return; const v = this._v4, W = this.W, H = this.H; let best = null, bd = 1e9;
     this.planets.forEach((pl, i) => {
       v.copy(pl.wp).project(this.cam); const el = this.labels[i];
       const behind = v.z > 1, x = (v.x + 1)/2*W, y = (1 - v.y)/2*H;
@@ -653,8 +659,8 @@ const V = {
     } else { card.classList.remove('on'); card.dataset.id = ''; }
   },
   loop(){
-    if (this.raf) return;
-    const step = () => { this.raf = null; if (!this.visible && !this.stage.classList.contains('cinema')) return; this.frame(); this.raf = requestAnimationFrame(step); };
+    if (this.raf || document.hidden) return;
+    const step = () => { this.raf = null; if (document.hidden || (!this.visible && !this.stage.classList.contains('cinema'))) return; this.frame(); this.raf = requestAnimationFrame(step); };
     this.raf = requestAnimationFrame(step);
   },
   render1(){ if (this.ready) this.frame(); }
@@ -662,9 +668,34 @@ const V = {
 
 window.Voyage = V;
 if (V.ok){
-  const start = () => { V.init(); if (V.mode !== 'space') V.exit(true); V.build(); V.onScroll(true); };
-  addEventListener('ebutuoy:render', start);
+  const start = () => {
+    if (!EX()?.state?.()) return;
+    if (document.body.dataset.tab !== 'explore'){ V._pending = true; return; }
+    V._pending = false;
+    V.init();
+    if (V.mode !== 'space') V.exit(true);
+    V.build();
+    V.onScroll(true);
+  };
+  addEventListener('ebutuoy:render', () => { V._pending = true; start(); });
+  addEventListener('ebutuoy:tab', e => {
+    if (e.detail === 'explore'){
+      if (!V.ready || V._pending) start();
+      else { V.onScroll(true); if (V.visible) V.loop(); }
+    } else if (V.ready && V.mode === 'space'){
+      V.visible = false;
+      document.body.classList.remove('vg-on');
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && V.ready && (V.visible || V.stage?.classList.contains('cinema')) && document.body.dataset.tab === 'explore') V.loop();
+  });
   addEventListener('ebutuoy:explore', () => V.explore());
-  let tk = false; addEventListener('scroll', () => { if (tk) return; tk = true; requestAnimationFrame(() => { tk = false; V.onScroll(); }); }, {passive: true});
+  let tk = false;
+  addEventListener('scroll', () => {
+    if (tk || !V.ready || document.body.dataset.tab !== 'explore') return;
+    tk = true;
+    requestAnimationFrame(() => { tk = false; V.onScroll(); });
+  }, {passive: true});
   if (EX()?.state?.()) start();
 } else document.documentElement.classList.add('no-voyage');

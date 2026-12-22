@@ -779,10 +779,20 @@ const Explore = (() => {
     addEventListener('ebutuoy:tab', () => requestAnimationFrame(revealVisible));
     addEventListener('ebutuoy:render', () => requestAnimationFrame(revealVisible));
   }
-  let ticking = false, uTick = false, aTick = false;
-  addEventListener('scroll', () => { if (aTick) return; aTick = true; requestAnimationFrame(() => { aTick = false; Article.onScroll(); }); }, {passive:true});
-  addEventListener('scroll', () => { if (uTick) return; uTick = true; requestAnimationFrame(() => { uTick = false; Universe.onScroll(); }); }, {passive:true});
-  addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; Iceberg.onScroll(); }); }, {passive:true});
+  let expTick = false;
+  addEventListener('scroll', () => {
+    const tab = document.body.dataset.tab;
+    if (expTick || tab === 'feed') return;
+    expTick = true;
+    requestAnimationFrame(() => {
+      expTick = false;
+      Article.onScroll();
+      if (document.body.dataset.tab === 'explore'){
+        Universe.onScroll();
+        Iceberg.onScroll();
+      }
+    });
+  }, {passive:true});
 
   /* ───────── 관점의 스펙트럼 ───────── */
   const mixColor = c => {
