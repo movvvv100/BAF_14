@@ -216,6 +216,9 @@ body.collapsed main{margin-left:0}
 /* ① 1분 도입부: 인라인 호버 무음 프리뷰 영상 카드 */
 .up-vid:hover .thumb,.up-vid:focus-visible .thumb{border-radius:0}
 .up-vid:hover .dur,.up-vid:focus-visible .dur{opacity:0}
+.up-vid.is-done .w-bar i{width:100%}
+.up-vid.is-done:hover .w-bar,.up-vid.is-done:focus-visible .w-bar{opacity:0}
+.up-vid.is-done #introCardSub{color:var(--accent);font-weight:600}
 .up-vid-stage{position:absolute;inset:0;overflow:hidden;color:#fff;font-family:var(--font);background:radial-gradient(125% 95% at 52% 38%,#4b1c0e 0%,#260c05 56%,#120503 100%)}
 .uv-scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 18px}
 .uv-sun{position:absolute;right:-16px;top:-22px;width:170px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(255,174,112,.38) 0%,rgba(255,122,74,.08) 55%,transparent 74%);pointer-events:none}
