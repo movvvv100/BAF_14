@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ebuTuoY 최종 발표</title>
 <meta name="claude:search" content="데이터 시각화 팀 프로젝트의 최종 발표 슬라이드. 화살표 키나 단추로 한 장씩 넘겨 보는 어두운 남색 바탕의 HTML 발표 자료로, 문제 정의, 데이터, 작동 방식, 시연, 시각화 설계, 결과와 한계 순서이며 부록이 붙어 있다.">
-<link rel="stylesheet" href="deck.css?v=1222v">
+<link rel="stylesheet" href="deck.css?v=1222w">
 </head>
 <body>
 <div id="stage">
@@ -413,7 +413,7 @@
 </section>
 
 <section class="slide" id="demo1" data-theme="dark" data-title="시연 1 뒤집기" data-sec="75" data-stage="시연">
-  <header><p class="eyebrow">시연 1 · 피드 탭</p><h1>캡처 몇 장이 반대 영상 60개로</h1></header>
+  <header class="has-live"><a class="live" href="https://baf14.vercel.app/#feed" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 1 · 피드 탭</p><h1>캡처 몇 장이 반대 영상 60개로</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo1.mp4 로 저장하면 deck.js가 자동으로 넣어 재생 버튼을 단다.
          직접 넣고 싶으면 아래 .empty를 지우고 <video src="assets/demo1.mp4" controls playsinline></video> -->
@@ -427,7 +427,8 @@
       <li data-t="58"><b>영상 열기</b>처음 보는 카테고리를 열면 왼쪽 아래 편향 지수가 내려가요</li>
     </ol>
   </div>
-  <aside class="notes">발표자: ____  (75초. 녹화 영상 권장: 하루 분석 6번 한도)
+  <aside class="notes">발표자: ____  (75초)
+[시연 방법] 오른쪽 위 ‘사이트에서 보기’로 실제 사이트를 열어 보여 준다. 시연용 노트북 브라우저에 미리 분석해 둔 결과로(그 자리에서 새로 분석·‘샘플 보기’ 누르지 않기: API 한도). 와이파이가 안 되면 이 슬라이드의 녹화 영상으로.
 [숫자 주의] 시연을 사이트의 ‘샘플 보기’로 하면 화면 숫자가 슬라이드와 달라요. 샘플은 피드 96개, 편향 지수 44, 닮은 영상 4.3%이고, 슬라이드는 제 피드 21개 기준(35 → 30, 7.8%)이에요. 샘플로 시연할 땐 첫마디에 "이 화면은 샘플 피드입니다"라고 말하기.
 "캡처를 올리면 실제 분석 과정이 그대로 보입니다. 끝나면 올린 캡처가 빠르게 넘어가다 색이 뒤집히고, 반대 피드가 나옵니다. 각 카드에 왜 반대인지 이유가 붙어 있습니다."
 [주의] 녹화 때 분석 버튼은 실제 API를 쓴다. 한도가 끝나면 예비 풀로 바뀌고 로그에 그 문장이 나오니, 그 장면도 써도 됨.
@@ -436,7 +437,7 @@
 </section>
 
 <section class="slide" id="demo2" data-theme="dark" data-title="시연 2 체험" data-sec="90" data-stage="시연">
-  <header><p class="eyebrow">시연 2 · 체험 탭</p><h1>내 알고리즘을 우주와 빙산으로</h1></header>
+  <header class="has-live"><a class="live" href="https://baf14.vercel.app/#explore" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 2 · 체험 탭</p><h1>내 알고리즘을 우주와 빙산으로</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo2.mp4 -->
     <div class="frame wide demo" data-media="demo2"><div class="empty"><b>시연 영상</b><span class="file">assets/demo2.mp4</span></div></div>
@@ -457,7 +458,7 @@
 </section>
 
 <section class="slide" id="demo3" data-theme="dark" data-title="시연 3 리캡" data-sec="60" data-stage="시연">
-  <header><p class="eyebrow">시연 3 · 리캡 탭</p><h1>카드로 넘겨 보는 내 알고리즘 리캡</h1></header>
+  <header class="has-live"><a class="live" href="https://baf14.vercel.app/#recap" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 3 · 리캡 탭</p><h1>카드로 넘겨 보는 내 알고리즘 리캡</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo3.mp4 -->
     <div class="frame wide demo" data-media="demo3"><div class="empty"><b>시연 영상</b><span class="file">assets/demo3.mp4</span></div></div>
@@ -481,7 +482,7 @@
 </section>
 
 <section class="slide" id="demo4" data-theme="dark" data-title="시연 4 바꾸기" data-sec="65" data-stage="시연">
-  <header><p class="eyebrow">시연 4 · 리캡 탭 아래쪽</p><h1>남들과 비교하고, 내 피드 바꿔 보기</h1></header>
+  <header class="has-live"><a class="live" href="https://baf14.vercel.app/#s-spectrum" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 4 · 리캡 탭 아래쪽</p><h1>남들과 비교하고, 내 피드 바꿔 보기</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo4.mp4 -->
     <div class="frame wide demo" data-media="demo4"><div class="empty"><b>시연 영상</b><span class="file">assets/demo4.mp4</span></div></div>
@@ -795,6 +796,6 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
 </div>
 <div id="rail"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="deck.js?v=1222v"></script>
+<script src="deck.js?v=1222w"></script>
 </body>
 </html>
