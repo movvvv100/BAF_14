@@ -24,6 +24,8 @@ const ANTI = (() => {
   const SUB = {diff: '같은 관심사, 다른 것', stance: '반대 입장', minor: '내 분야 마이너', fresh: '방금 올라옴', far: '사각지대 인기', foreign: '해외 인기'};
   // 세부 유형별 카드 등급 범위 [최저, 최고] (0 일반 · 1 희귀 · 2 영웅 · 3 전설 · 4 신화)
   const BAND = {diff: [0, 1], minor: [1, 2], fresh: [1, 2], stance: [2, 3], foreign: [2, 3], far: [2, 4]};
+  // 도박·토토 영상 (검색 결과와 저장본 모두). '알파벳'·'티벳'은 빼고
+  const BAD = /토토|프로토|카지노|도박|배팅|베팅|(?<!알파|티)벳|단폴|바카라|슬롯|홀덤|19금|스포츠\s*분석|승부\s*예측|경기\s*예측|betting|casino|gambl/i;
   const fmtSec = n => { n = +n || 0; const h = Math.floor(n/3600), m = Math.floor(n%3600/60), s = String(n%60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
   const toVideo = o => ({id: o.id, title: o.title, channel: o.channel, chId: o.chId, cat: +o.cat, views: +o.views || 0, at: o.at, secs: o.sec, dur: fmtSec(o.sec),
     thumb: `https://i.ytimg.com/vi/${o.id}/mqdefault.jpg`, desc: '', avatar: '', global: !!o.global, rg: o.rg || '', hot: o.hot || 0, sub: '', short: false, pool: true});
@@ -82,7 +84,7 @@ const ANTI = (() => {
     const r = await ytTry('search', {part: 'snippet', type: 'video', q, maxResults: 25, regionCode: 'KR', relevanceLanguage: 'ko', safeSearch: 'moderate', videoDuration: 'medium', ...opt});
     const ids = (r.items || []).map(i => i.id?.videoId).filter(Boolean);
     const V = ids.length ? await videoDetails(ids) : {};
-    return {items: [...hit, ...ids.map(id => V[id]).filter(v => v && !v.short)], src: 'search'};
+    return {items: [...hit, ...ids.map(id => V[id]).filter(v => v && !v.short && !BAD.test(v.title + ' ' + v.channel))], src: 'search'};
   }
 
   /* ── Gemini 한 번으로 후보 영상 채점: 의미 거리·입장 반대·품질·재미 ── */
@@ -91,7 +93,7 @@ const ANTI = (() => {
     const lines = cands.map((v, i) => `${i}\t${CATS[v.cat] || ''}\t${v.title.slice(0, 70)}\t${v.channel.slice(0, 20)}`).join('\n');
     const prompt = `한 사람의 유튜브 추천 피드와, 그 사람에게 보여 줄 "반대 영상" 후보가 있다. 후보마다 점수를 매겨라.
 [이 사람의 피드 영상 제목 일부] ${(A.titles || A.feed?.map(f => f.t) || []).slice(0, 50).join(' | ')}
-[성향] 기술 태도 ${P.tech ?? '모름'} (−1 비판 ~ 1 낙관), 정치 ${P.pol ?? '모름'} (−1 진보 ~ 1 보수), 특징: ${(P.traits || []).map(t => t.t || t).join(', ')}
+[뚜렷한 쏠림] ${Object.entries(A.plan?.axes || {}).filter(([, x]) => x.ok).map(([k, x]) => k === '아이돌' ? `아이돌 '${x.name}'` : `${k} ${x.mean > 0 ? '+' : ''}${x.mean.toFixed(1)} (${k === '기술' ? '−1 비판 ~ 1 낙관' : '−1 진보 ~ 1 보수'})`).join(', ') || '없음 (입장이 없는 영상은 s=0)'}, 특징: ${(P.traits || []).map(t => t.t || t).join(', ')}
 [후보: 번호, 카테고리, 제목, 채널]
 ${lines}
 
@@ -117,15 +119,28 @@ JSON만 출력: {"r":[[번호,d,s,q,f], ...]} 모든 후보를 빠짐없이, 숫
     const R = reflect(A), P = A.plan || {}, today = M.made?.slice(0, 10) || new Date().toISOString().slice(0, 10);
     const mine = new Set((A.allChannels || []).map(norm));
     const top = CAT_IDS.filter(id => A.catCount[id]).sort((a, b) => A.catCount[b] - A.catCount[a]);
-    const top3 = top.slice(0, 3);
-    // 평균 반사로 고른 사각지대: 목표 비중이 큰 순서, 내가 평균보다 덜 보는 카테고리만
-    const far = CAT_IDS.map((id, i) => ({id, w: R.anti[i], gap: R.avg[i] - R.me[i]})).filter(x => x.gap > 0 && x.w > 0).sort((a, b) => b.w - a.w).slice(0, 6);
+    // '잘 아는 분야' = 피드의 10% 이상(최소 3개)인 카테고리만 (12/21 피드백: 몇 개 안 나온 분야를 잘 안다고 보지 않음)
+    const top3 = top.filter(id => A.catCount[id] >= Math.max(3, A.n * .1)).slice(0, 3);
+    if (!top3.length && top.length) top3.push(top[0]);
+    // 사각지대 (12/21 피드백으로 빡세게): 내 피드에 0~1개만 나온 카테고리만. 한 번도 안 나온 카테고리가 먼저, 그 안에서는 평균 반사 비중 순
+    //  - 0개: 그 분야 최상위 인기 영상 (단, AI 채점에서 내 피드와 비슷한 내용이면 뺀다)
+    //  - 1개: 그 분야 조회수 상위 10~50% (오늘 인기 차트에 오른 영상은 뺀다)
+    let far = CAT_IDS.map((id, i) => ({id, w: R.anti[i], have: A.catCount[id] || 0})).filter(x => x.have <= 1 && x.w > 0)
+      .sort((a, b) => (a.have - b.have) || (b.w - a.w)).slice(0, 6);
+    if (far.length < 3) far = far.concat(CAT_IDS.map((id, i) => ({id, w: R.anti[i], have: A.catCount[id] || 0})).filter(x => x.have === 2 && x.w > 0).sort((a, b) => b.w - a.w)).slice(0, 3);
     LOG(`저장본 ${M.total.toLocaleString()}개 (${M.runs?.length || 1}일치, 마지막 ${today}) 에서 먼저 찾아요`, 'k');
-    LOG('평균 반사: ' + far.map(x => `${CATS[x.id]} ${pct(x.w)}%`).join(' · '), 'k');
+    LOG('사각지대 (평균 반사): ' + far.map(x => `${CATS[x.id]} ${pct(x.w)}% (${x.have ? '내 피드에 ' + x.have + '개' : '한 번도 없음'})`).join(' · '), 'k');
 
     const all = await videos([...new Set([...CAT_IDS])], true);
-    const home = all.filter(v => !v.global && !mine.has(norm(v.channel)));
-    const abroad = all.filter(v => v.global && !mine.has(norm(v.channel)));
+    const clean = v => !BAD.test(v.title + ' ' + v.channel);
+    const home = all.filter(v => !v.global && !mine.has(norm(v.channel)) && clean(v));
+    const abroad = all.filter(v => v.global && !mine.has(norm(v.channel)) && clean(v));
+    // 내 관심사 키워드: '같은 관심사, 다른 것'·사각지대 영상 제목에 이 낱말이 있으면 이미 보는 주제로 본다
+    const myWords = (A.keywords || []).slice(0, 10).map(k => String(k.w || '').toLowerCase()).filter(w => w.length >= 2);
+    // 제목 비교: 피드 영상 제목과 낱말이 몇 개 겹치나 (AI 채점이 '멀다'고 해도 제목이 거의 같으면 가까운 영상)
+    const toks = t => new Set(String(t || '').toLowerCase().split(/[^0-9a-z가-힣]+/).filter(w => w.length >= 2));
+    const feedToks = (A.titles || A.feed?.map(f => f.t) || []).map(toks);
+    const overlap = v => { const t = toks(v.title); let best = 0; for (const f of feedToks){ let n = 0; for (const w of t) if (f.has(w)) n++; if (n > best) best = n; } return best; };
     // 조회수 백분위 (한국 저장본 기준) → 인기도
     const lv = home.map(v => Math.log10(v.views + 1)).sort((a, b) => a - b);
     const popOf = v => { const x = Math.log10(v.views + 1); let lo = 0, hi = lv.length; while (lo < hi){ const m = (lo + hi) >> 1; lv[m] < x ? lo = m + 1 : hi = m; } return lv.length ? lo / lv.length : .5; };
@@ -166,11 +181,19 @@ JSON만 출력: {"r":[[번호,d,s,q,f], ...]} 모든 후보를 빠짐없이, 숫
     const catSlots = CONFIG.SETS * CONFIG.LAYOUT.filter(k => k === 'cat').length;
     const wsum = far.reduce((s, x) => s + x.w, 0) || 1;
     for (const x of far){
-      const items = home.filter(v => v.cat === x.id).sort((a, b) => b.hot - a.hot || b.views - a.views).slice(0, 30);
+      const inCat = home.filter(v => v.cat === x.id), avg = pct(R.avg[CAT_IDS.indexOf(x.id)]);
+      let items, tier;
+      if (x.have === 0){   // 아예 안 뜨는 분야: 최상위 인기 영상부터
+        tier = 'top'; items = inCat.sort((a, b) => b.hot - a.hot || b.views - a.views).slice(0, 30);
+      } else {             // 조금이라도 뜨는 분야: 조회수 상위 10~50%, 오늘 인기 차트 영상은 빼고
+        tier = 'mid'; const byV = inCat.filter(v => !v.hot).sort((a, b) => b.views - a.views);
+        items = byV.slice(Math.floor(byV.length * .1), Math.ceil(byV.length * .5)).slice(0, 30);
+      }
       if (!items.length) continue;
-      const me = A.catCount[x.id] || 0, avg = pct(R.avg[CAT_IDS.indexOf(x.id)]);
-      const pool = {items, sub: 'far', tag: CATS[x.id],
-        reason: `평범한 시청자는 '${CATS[x.id]}'를 ${avg}% 보는데, 내 피드에는 ${me ? `${A.n}개 중 ${me}개` : '하나도 없었어요'}. 지금 이 분야에서 많이 보는 영상이에요.`};
+      const pool = {items, sub: 'far', tier, tag: CATS[x.id],
+        reason: x.have === 0
+          ? `평범한 시청자는 '${CATS[x.id]}'를 ${avg}% 보는데, 내 피드에는 하나도 없었어요. 이 분야에서 가장 많이 본 영상부터 보여 드려요.`
+          : `평범한 시청자는 '${CATS[x.id]}'를 ${avg}% 보는데, 내 피드에는 ${A.n}개 중 ${x.have}개뿐이었어요. 이 분야 사람들은 아는데 나는 모를 영상이에요.`};
       const k = Math.max(1, Math.round(catSlots * x.w / wsum / Math.max(1, items.length >= 3 ? 1 : 2)));
       for (let j = 0; j < Math.min(k, 4); j++) pools.cat.push(pool);   // 같은 묶음을 여러 번 넣어 칸 수를 비중에 맞춘다
     }
@@ -198,17 +221,21 @@ JSON만 출력: {"r":[[번호,d,s,q,f], ...]} 모든 후보를 빠짐없이, 숫
     }
     // 너무 가까운 영상 거르기: 채점에서 '거의 같은 주제'(의미 거리 0.4 미만)면 뺀다. 반대 입장 칸은 입장이 반대인 것(0.4 이상)만.
     // 거르고 3개가 안 남으면 그 검색어(묶음)는 통째로 뺀다 — 검색어 자체가 이미 보는 주제라는 뜻 (같은 종류의 다른 묶음이 있을 때만)
-    const MIN = {diff: ['sem', .4], far: ['sem', .4], minor: ['sem', .35], fresh: ['sem', .35], stance: ['st', .4]};
+    // 12/21 피드백: 기준을 올림. 사각지대 '최상위' 묶음은 내 피드와 내용까지 아주 달라야(0.6 이상) 들어간다
+    const MIN = {diff: ['sem', .5], far: ['sem', .5], minor: ['sem', .4], fresh: ['sem', .4], stance: ['st', .4]};
+    const hasMyWord = v => myWords.some(w => v.title.toLowerCase().includes(w));
     const dropped = new Set();
     for (const k in pools) for (const p of pools[k]){
       let scored = p.items.filter(v => v.score !== undefined && v.ok);
       const m = MIN[p.sub];
-      if (m){ const kept = scored.filter(v => v.parts[m[0]] >= m[1]);
+      if (m){ const th = p.tier === 'top' ? .6 : m[1];
+        const kept = scored.filter(v => v.parts[m[0]] >= th && !((p.sub === 'diff' || p.sub === 'far') && hasMyWord(v))
+          && overlap(v) < (p.sub === 'stance' ? 3 : 2));
         if (kept.length >= 3) scored = kept;
         else if (pools[k].some(q => q !== p && q.sub === p.sub && q.items.length)){
           if (!dropped.has(p.tag)) LOG(p.sub === 'stance' ? `'${p.tag}' 묶음에서 입장이 반대인 영상을 찾지 못해 뺐어요` : `'${p.tag}' 묶음은 이미 보는 주제와 너무 가까워서 뺐어요`, 'dim');
           dropped.add(p.tag); scored = []; } }
-      const key = v => v.score + (p.sub === 'far' ? 20 * v.fun : 0) + (p.sub === 'stance' ? 20 * v.parts.st : 0);
+      const key = v => v.score + (p.sub === 'far' ? 20 * v.fun : 0) + (p.tier === 'top' ? 10 * (1 - v.parts.pop) : 0) + (p.sub === 'stance' ? 20 * v.parts.st : 0);
       p.items = scored.sort((a, b) => key(b) - key(a)).filter(v => !v.short && !mine.has(norm(v.channel)));
     }
     for (const k in pools) pools[k] = pools[k].filter(p => p.items.length);
@@ -230,10 +257,10 @@ JSON만 출력: {"r":[[번호,d,s,q,f], ...]} 모든 후보를 빠짐없이, 숫
   // 칸 조립: app.js assemble과 같지만 세부 유형·점수·이유를 붙인다
   function assembleV2(pools){
     const sets = assemble(pools);
-    // 걸러져서 빈 칸은 남은 영상으로 채운다 (사각지대 → 같은 관심사 → 마이너 → 반대 입장 → 해외 순서)
+    // 걸러져서 빈 칸은 남은 영상으로 채운다 (같은 관심사 → 마이너 → 반대 입장 → 해외 → 사각지대 순서: 인기 영상이 빈 칸을 메우지 않게)
     const used = new Set(sets.flat().map(v => v.id)), full = CONFIG.LAYOUT.length;
     const spare = [];
-    for (const k of ['cat', 'same', 'rookie', 'other', 'foreign']) for (const p of (pools[k] || [])) for (const v of p.items) if (!used.has(v.id)) spare.push([k, p, v]);
+    for (const k of ['same', 'rookie', 'other', 'foreign', 'cat']) for (const p of (pools[k] || [])) for (const v of p.items) if (!used.has(v.id)) spare.push([k, p, v]);
     while (sets.length < CONFIG.SETS && spare.length) sets.push([]);
     for (const set of sets) while (set.length < full && spare.length){
       const [k, p, v] = spare.shift(); if (used.has(v.id)) continue; used.add(v.id);

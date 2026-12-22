@@ -185,7 +185,7 @@ JSON만 출력:
 {"summary":"이 사용자의 알고리즘이 어떤 모습인지 2~3문장. '당신의 피드는'으로 시작.",
  "channels":[{"name":"위 채널명 그대로","tendency":"이 채널이 어떤 채널이고 어떤 성향·시청층인지 한 문장. 추정임을 드러낼 것"}],
  "sameDifferent":[{"q":"유튜브 검색어","reason":"왜 이 사용자의 알고리즘과 반대인지 한 문장"}],
- "facets":[{"t":"피드 영상 제목 앞 20자","topic":"세부 주제 (예: 클라이밍, AI 산업, 아이돌 무대)","tech":"기술에 대한 태도 −1 비판 ~ 1 낙관, 관련 없으면 null","pol":"정치 성향 −1 진보 ~ 1 보수, 관련 없으면 null"}],
+ "facets":[{"t":"피드 영상 제목 앞 20자","topic":"세부 주제 (예: 클라이밍, AI 산업, 아이돌 무대)","tech":"제목이 기술을 찬양·과장하면 1, 비판·우려하면 −1, 그 밖에는 null","pol":"제목에 정파적 관점이 드러나면 −1 진보 ~ 1 보수, 그 밖에는 null"}],
  "persona":{"tech":"−1~1 숫자: 피드 전체의 기술 태도","pol":"−1~1 숫자 또는 null: 시사·정치 영상이 없으면 null","idol":"자주 나오는 아이돌·연예인 이름, 없으면 빈 문자열","traits":[{"t":"특징 (예: 기술 낙관)","why":"근거가 된 영상 제목"}],"blind":["이 사람이 모를 법한 세계"]},
  "otherPerspective":[{"axis":"정치|기술|아이돌|생활","q":"유튜브 검색어","reason":"한 문장"}],
  "bridge":{"from":"이 사람 피드의 대표 관심사 한 단어","to":"이 사람이 거의 안 보는 분야 한 단어"},
@@ -194,14 +194,14 @@ JSON만 출력:
  "closing":"이 사용자에게 건네는 마무리 두 문장. 알고리즘이 이 피드를 어떻게 좁혀 왔는지, 그리고 반대 영상이 그 바깥을 보여 준다는 것."}
 
 규칙:
-- sameDifferent는 정확히 4개. 사용자가 많이 보는 카테고리 "안에서" 보지 않는 것을 고른다(예: 개 영상 → 고양이, 축구 → 배구, FPS 게임 → 농사 게임). 서로 다른 카테고리에서 고를 것. 반드시 위 분포에서 1개 이상 나온 카테고리 안에서 고르고, reason에 어느 카테고리 안에서 무엇이 다른지 적을 것. 성별 고정관념으로 반대를 정하지 말 것.
-- facets: 피드 영상 제목을 하나씩 쪼개 본다 (최대 40개). 제목·채널로 주제와 태도를 추정하고, 모르면 null.
-- persona: facets를 종합한다. traits는 3~5개, 각각 근거 영상 제목을 붙인다. blind는 3개.
-- otherPerspective는 2~3개, 같은 관심사 "안에서" 반대 입장을 고른다. 축마다 하나씩:
-  · 시사·정치 영상이 있으면 axis "정치": 피드에 많은 쪽과 반대 성향의 시사 콘텐츠 (특정 정당·인물 비하 금지)
+- sameDifferent는 정확히 4개. 사용자가 많이 보는 카테고리 "안에서" 보지 않는 것을 고른다(예: 개 영상 → 고양이, 축구 → 배구, FPS 게임 → 농사 게임). 서로 다른 카테고리에서 고를 것. 반드시 위 분포에서 피드의 10% 이상을 차지하는 카테고리 안에서 고르고, reason에 어느 카테고리 안에서 무엇이 다른지 적을 것. 성별 고정관념으로 반대를 정하지 말 것.
+- facets: 피드 영상 제목을 하나씩 쪼개 본다 (피드 영상 전부, 최대 100개). 제목·채널로 주제와 태도를 추정하고, 모르면 null. tech·pol은 엄격하게: 기술을 다루는 강의·리뷰·사용법·뉴스·실습은 태도가 없으니 null이다. "혁명", "미쳤다", "끝났다", "핵폭탄급", "무조건 사라" 같은 찬양·과장이 제목에 있을 때만 1, "위험", "거품", "부작용", "규제해야" 같은 비판이 있을 때만 −1. pol도 단순 보도·중계는 null, 한쪽 진영을 편드는 표현이 있을 때만 값을 준다.
+- persona: facets를 종합한다. traits는 근거 영상이 5개 이상인 특징만 3~5개, 각각 근거 영상 제목과 개수를 붙인다. blind는 3개.
+- otherPerspective는 해당하는 축마다 하나씩, 그리고 마지막에 axis "생활" 하나는 항상 넣는다 (최대 4개). 같은 관심사 "안에서" 반대 입장을 고른다. 쏠림이 뚜렷한지는 사이트가 facets 개수로 다시 판정하니, 축은 가능성이 있으면 넣어라:
+  · 시사·정치 영상이 있으면 axis "정치": 피드에 많은 쪽과 반대 성향의 시사 콘텐츠. 검색어에 반대 성향이 드러나야 한다 (예: 피드가 보수 성향이면 "진보 성향 시사 해설", 진보 성향이면 "보수 성향 시사 해설"). 중계·속보처럼 성향이 없는 검색어 금지. 특정 정당·인물 비하 금지
   · 기술 영상에 낙관적이면 axis "기술": 같은 기술의 부작용·비판·규제를 다루는 영상 (비관적이면 그 반대)
   · 특정 아이돌·연예인이 많으면 axis "아이돌": 다른 그룹·다른 장르의 인기 무대
-  · 위에 해당하는 게 2개가 안 되면 axis "생활": 이 사용자와 다른 연령대·생활방식의 사람들이 즐겨 보는 주제
+  · axis "생활"(항상 마지막): 이 사용자와 다른 연령대·생활방식의 사람들이 즐겨 보는 주제
 - bridge: from은 이 사람이 가장 좋아하는 주제, to는 아래 '한 번도 안 나온 카테고리'나 blind 중 하나.
 - rookie는 이 사용자가 보지 않는 주제 중 개인이 막 올린 영상이 많을 법한 짧은 검색어 2단어(예: 첫 브이로그, 자취 요리).
 - 검색어는 사용자의 주 언어로 2~4단어, 실제로 유튜브에 치면 영상이 나올 법한 말.
@@ -214,11 +214,38 @@ JSON만 출력:
   for (const c of (p.channels||[])){ const t = A.topChannels.find(x => norm(x.name)===norm(c.name)); if (t) t.tendency = c.tendency; }
   A.plan = {
     sameDifferent: (p.sameDifferent||[]).filter(x=>x&&x.q).slice(0,4),
-    otherPerspective: (p.otherPerspective||[]).filter(x=>x&&x.q).slice(0,3),
-    facets: (p.facets||[]).slice(0,40), persona: p.persona||{}, bridge: p.bridge||null,
+    otherPerspective: (p.otherPerspective||[]).filter(x=>x&&x.q).slice(0,4),
+    facets: (p.facets||[]).slice(0,100), persona: p.persona||{}, bridge: p.bridge||null,
     rookie: p.rookie?.q ? p.rookie : {q:'첫 브이로그', reason:'알고리즘이 거의 보여주지 않는 갓 시작한 채널이에요.'},
     unknownWorlds: (p.unknownWorlds||[]).slice(0,3), closing: p.closing||''
   };
+  judgeAxes(A);
+}
+
+// 쏠림 판정 (12/21 피드백): 관련 영상이 충분히 많고 한쪽으로 확실히 치우쳤을 때만 '반대 입장' 축으로 쓴다.
+// 기술 영상 몇 개로 '기술 낙관'이라고 단정하면, 결국 비슷한 과학기술 영상이 반대 영상으로 뜬다.
+const AXIS_RULE = {
+  기술: {key:'tech', min:6, share:.15, mean:.5, side:.8},   // 관련 영상 6개 이상·피드의 15% 이상, 평균 태도 ±0.5 이상, 80% 이상이 한쪽
+  정치: {key:'pol',  min:5, share:.10, mean:.4, side:.75}
+};
+function judgeAxes(A){
+  const P = A.plan, F = P.facets || [], n = Math.max(F.length, 1), out = {};
+  for (const [name, r] of Object.entries(AXIS_RULE)){
+    const num = v => /진보/.test(v) ? -1 : /보수/.test(v) ? 1 : parseFloat(v);   // AI가 숫자 대신 '보수'처럼 답할 때도 있다
+    const xs = F.map(f => num(f?.[r.key])).filter(x => isFinite(x) && x !== 0);
+    const pos = xs.filter(x => x > 0).length, neg = xs.length - pos, mean = xs.length ? xs.reduce((a,b)=>a+b,0)/xs.length : 0;
+    out[name] = {cnt: xs.length, n, mean, ok: xs.length >= r.min && xs.length/n >= r.share && Math.abs(mean) >= r.mean && Math.max(pos,neg)/Math.max(1,xs.length) >= r.side};
+  }
+  const idol = String(P.persona?.idol || '').trim(), titles = (A.titles || []).map(norm);
+  const names = idol.split(/[,/·、]+/).map(norm).filter(x => x.length >= 2);   // '투어스, 하츠투하츠'처럼 여러 이름
+  const hit = names.length ? titles.filter(t => names.some(nm => t.includes(nm))).length : 0;
+  out.아이돌 = {cnt: hit, n: Math.max(titles.length, 1), name: idol, ok: !!idol && hit >= 5 && hit / Math.max(titles.length,1) >= .08};
+  // 통과한 축 + '생활'만 남기고, 2개가 안 되면 '생활'로 채운다
+  const keep = (P.otherPerspective || []).filter(x => x.axis === '생활' || out[x.axis]?.ok);
+  const life = (P.otherPerspective || []).filter(x => x.axis === '생활');
+  P.otherPerspective = [...keep.filter(x => x.axis !== '생활'), ...life].slice(0, Math.max(2, keep.filter(x => x.axis !== '생활').length));
+  P.axes = out;
+  return out;
 }
 
 /* ───────── 4단계: 반대 피드 만들기 ───────── */
@@ -567,7 +594,10 @@ function logPlan(A){
   if (P.traits?.length){
     LOG('영상을 하나씩 쪼개 본 성향', 'h');
     P.traits.forEach(t => LOG(`${t.t || t}${t.why ? `  ← '${t.why}'` : ''}`));
-    if (P.tech != null) LOG(`기술 태도 ${(+P.tech).toFixed(1)} (−1 비판 ~ 1 낙관)${P.pol != null ? ` · 정치 ${(+P.pol).toFixed(1)} (−1 진보 ~ 1 보수, 추정)` : ''}`, 'k');
+    for (const [name, x] of Object.entries(A.plan.axes || {})){
+      const what = name === '아이돌' ? (x.name ? `'${x.name}' 영상 ${x.cnt}/${x.n}개` : '자주 나오는 아이돌 없음') : `관련 영상 ${x.cnt}/${x.n}개, 평균 ${x.mean >= 0 ? '+' : ''}${x.mean.toFixed(1)}`;
+      LOG(`${name}: ${what} → ${x.ok ? '쏠림이 뚜렷해서 반대 입장을 넣어요' : '쏠렸다고 보기 어려워 반대 입장으로 다루지 않아요'}`, x.ok ? 'k' : 'dim');
+    }
     if (P.blind?.length) LOG('모를 법한 세계: ' + P.blind.join(' · '), 'k');
   }
   LOG('반대 기준', 'h');
