@@ -266,7 +266,7 @@ const Recap = (() => {
 
   // 글자가 카드 밖으로 나가지 않게: 큰 숫자·키워드·제목을 넘치는 만큼 줄인다
   function fit(card){
-    card.classList.remove('fit1', 'fit2', 'fit3');
+    card.classList.remove('fit1', 'fit2', 'fit3'); card.style.paddingBottom = '';
     card.querySelectorAll('.huge').forEach(el => el.style.fontSize = '');
     card.querySelectorAll('.rc-words span').forEach(el => el.hidden = false);
     const over = () => card.scrollHeight > card.clientHeight + 1;
@@ -299,7 +299,12 @@ const Recap = (() => {
       if (room() < 96) card.classList.add('fit2');   // 아주 낮은 화면: 설명 문장을 빼고 띠 자리를 만든다
       st.style.height = Math.max(56, Math.min(H * .44, room())) + 'px';
     }
-    const fill = card.classList.contains('onfill') && card.querySelector('.art > i'), big = card.querySelector('.huge');
+    const big = card.querySelector('.huge'), tint = card.querySelector('.art > i[style*="height"]'), fill = card.classList.contains('onfill') && tint;
+    if (tint && !fill && big){   // 칠한 면이 낮으면(36% 미만) 글자를 면 위쪽으로 올린다: 회색 설명이 색 위에 깔려 안 읽히던 것
+      card.style.paddingBottom = card.clientHeight * parseFloat(tint.style.height) / 100 + 18 + 'px';
+      let g = 14;
+      while (g-- && card.scrollHeight > card.clientHeight + 1) big.style.fontSize = parseFloat(getComputedStyle(big).fontSize) * .93 + 'px';
+    }
     if (fill && big){   // 흰 숫자가 색칠한 면 위로 삐져나오면 숫자를 줄인다
       let g = 14; const top = card.clientHeight * (1 - parseFloat(fill.style.height) / 100) + 10;
       while (g-- && big.offsetTop < top) big.style.fontSize = parseFloat(getComputedStyle(big).fontSize) * .93 + 'px';
