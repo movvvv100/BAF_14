@@ -279,9 +279,13 @@ const Viz = (() => {
         .attr('fill-opacity', d => d.kind==='people' ? .75 : 1)
         .attr('stroke', d => d.hi ? ME_COLOR : 'var(--surface)').attr('stroke-width', d => d.hi?3:2);
       G.filter(d=>d.far).append('circle').attr('r', 15).attr('fill','none').attr('stroke','var(--text-3)').attr('stroke-dasharray','3 3');
-      G.filter(d => d.kind !== 'people').append('text').attr('class','pt-label').attr('x', d=>d.far?18:10).attr('y', 4).text(d => d.name + (d.far?' (지도 밖, 아주 멀리)':''))
+      G.filter(d => d.kind !== 'people' && (d.kind !== 'persona' || d.hi)).append('text').attr('class','pt-label')   // MBTI 이름표는 내가 고른 것 하나만(나머지는 마우스를 올리면 보임)
+        .attr('x', d=>d.far?18:10).attr('y', 4).text(d => d.name + (d.far?' (지도 밖, 아주 멀리)':''))
         .style('font-weight', d => d.kind==='me'||d.hi ? 700 : 400).style('fill', d => d.kind==='me' ? 'var(--text)' : null);
       placeLabels(svg, G, W, H);
+      // 이름표 없는 회색 점(다른 MBTI 예상 피드)을 보는 법
+      const nOther = pts.filter(p => p.kind === 'persona' && !p.hi).length, hint = $('mapHint');
+      if (hint){ hint.hidden = !nOther; hint.textContent = nOther ? `이름 없는 회색 점 ${nOther}개는 다른 MBTI로 예상한 피드예요. 마우스를 올리면(휴대폰은 누르면) 어떤 MBTI인지 보여요.` : ''; }
     }
   };
   // 피드 지도의 '나' 색: 설명 문구('초록 점이 나')와 사이트의 '나' 색(유니버스 가운데 행성)에 맞춘 초록. 테마와 상관없이 고정

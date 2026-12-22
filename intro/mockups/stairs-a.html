@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>시안 A · 진짜 계단 · 14기 피드 실험</title>
+<title>14기 피드 실험 결과 · ebuTuoY</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#fbf1e6;font-family:Pretendard,system-ui,sans-serif;color:#2a2320}
@@ -11,6 +11,7 @@
   .top{position:fixed;left:40px;top:30px;right:40px;display:flex;align-items:flex-start;gap:24px;pointer-events:none}
   .ttl{font-size:15px;font-weight:700;letter-spacing:.2px;color:#8a6f5c;display:flex;align-items:center;gap:8px}
   .live{display:inline-flex;align-items:center;gap:6px;background:#e8573f;color:#fff;border-radius:99px;padding:3px 10px 3px 8px;font-size:12px;font-weight:800;letter-spacing:.6px}
+  .live.demo{background:#b39a86}.live.off{background:#8a7d72}.live.demo i,.live.off i{display:none}
   .live i{width:7px;height:7px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
   @keyframes blink{50%{opacity:.25}}
   h1{margin:8px 0 0;font-size:40px;line-height:1.2;font-weight:800;letter-spacing:-1px}
@@ -26,12 +27,12 @@
   @keyframes evin{from{opacity:0;transform:translateX(-30px) scale(.9)}}
   .tag{position:fixed;right:40px;top:110px;font-size:12px;color:#b39a86}
   /* 발표자 카드(?host): QR · 세션 코드 · 마감. 보기 전용(?view)과 가짜 시연(주소에 s·host 없음)에서는 안 보임 */
-  .host{position:fixed;left:40px;top:130px;width:176px;background:#fffaf4;border:1px solid #f0dfcc;border-radius:16px;padding:12px;display:grid;gap:10px}
+  .host{position:fixed;left:40px;top:130px;width:clamp(176px,15vw,290px);background:#fffaf4;border:1px solid #f0dfcc;border-radius:16px;padding:12px;display:grid;gap:10px}
   .host[hidden]{display:none}
   .host .qr{background:#fff;border-radius:8px;padding:8px;aspect-ratio:1;display:grid;place-items:center}
   .host .qr img,.host .qr canvas{width:100%!important;height:auto!important;image-rendering:pixelated}
   .host .cd{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;color:#8a6f5c}
-  .host .cd b{font-size:24px;letter-spacing:3px;color:#2a2320;font-variant-numeric:tabular-nums}
+  .host .cd b{font-size:clamp(24px,2vw,36px);letter-spacing:3px;color:#2a2320;font-variant-numeric:tabular-nums}
   .host button{height:36px;border:0;border-radius:10px;background:#2a2320;color:#fff;font:600 13px Pretendard,system-ui,sans-serif;cursor:pointer}
   .host button:disabled{background:#e6dbcf;color:#8a6f5c;cursor:default}
   .host .nw{background:transparent;color:#8a6f5c;height:24px;font-weight:500}
@@ -59,7 +60,7 @@
 <canvas id="c"></canvas>
 <div class="top">
   <div>
-    <div class="ttl">14기 피드 실험 <span class="live"><i></i>LIVE</span></div>
+    <div class="ttl">14기 피드 실험 <span class="live" id="live"><i></i>LIVE</span></div>
     <h1 id="hl">곧 시작해요</h1>
   </div>
   <div class="stats">
@@ -69,7 +70,7 @@
   </div>
   <div class="sub"><span class="taphint">캐릭터를 누르면 이름이 보여요</span><button id="replay" type="button" hidden>다시 재생</button></div>
 </div>
-<div class="tag" id="tag">시안 A · 가짜 참가자 30명</div>
+<div class="tag" id="tag">예시 화면 · 가짜 참가자 30명</div>
 <div class="host" id="host" hidden>
   <div class="qr" id="qr"></div>
   <div class="cd"><span>입장 코드</span><b id="code">----</b></div>
@@ -236,7 +237,8 @@ function onPick(e) {
   if (e.to === 5) a && (a.spark = true);
   const [nm, col] = SIM.TOPICS[e.tp], tk = document.getElementById('tk');
   const el = document.createElement('div'); el.className = 'ev';
-  el.innerHTML = `<span class="dot" style="background:${col}"></span><b>${e.p.name}</b> → ${nm} · ${e.to > 1 ? `<span class="up">${e.run || e.to}번 연속 ↑</span>` : `<span class="dn">새 주제</span>`}`;
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);   // 닉네임은 글자로만 보여 준다
+  el.innerHTML = `<span class="dot" style="background:${col}"></span><b>${esc(e.p.name)}</b> → ${nm} · ${e.to > 1 ? `<span class="up">${e.run || e.to}번 연속 ↑</span>` : `<span class="dn">새 주제</span>`}`;
   tk.prepend(el); while (tk.children.length > 6) tk.lastChild.remove();
 }
 
@@ -280,12 +282,12 @@ function frame(now) {
     cx.beginPath(); for (let k = 0; k < 8; k++) { const r = k % 2 ? q.r * .4 : q.r, a = k * Math.PI / 4; cx.lineTo(Math.cos(a) * r, Math.sin(a) * r) } cx.fill(); cx.restore();
   }
   // 글자
-  const st = play ? { started: ppl.length, done: ppl.filter(p => p.done).length, five: ppl.filter(p => p.lv === 5).length } : SIM.stats();
+  const st = play ? { n: ppl.length, started: ppl.length, done: ppl.filter(p => p.done).length, five: ppl.filter(p => p.lv === 5).length } : SIM.stats();
   btnRe.hidden = !play && !st.done; const bt = play ? '멈추기' : '다시 재생'; if (btnRe.textContent !== bt) btnRe.textContent = bt;   // 다 본 사람이 생기면 나타남
-  document.getElementById('sN').textContent = st.started;
-  document.getElementById('sG').textContent = st.started - st.done;
+  document.getElementById('sN').textContent = st.n;   // 참가 = 들어온 사람 전부(아직 안 고른 사람 포함)
+  document.getElementById('sG').textContent = st.n - st.done;
   document.getElementById('sD').textContent = st.done;
-  document.getElementById('hl').innerHTML = st.started ? `${st.started}명 중 <em>${st.five}명</em>이 같은 주제를 5번 연속 봤어요` : '곧 시작해요';
+  document.getElementById('hl').innerHTML = st.started ? `${st.n}명 중 <em>${st.five}명</em>이 같은 주제를 5번 연속 봤어요` : (window.CONN_FAIL ? '연결이 안 됐어요' : '곧 시작해요');
   requestAnimationFrame(frame);
 }
 function burst(x, y) { const f = PHONE.matches ? .45 : 1; for (let i = 0; i < 16 * (f < 1 ? .6 : 1); i++) { const a = Math.random() * 7; sparks.push({ x, y, vx: Math.cos(a) * 2.6 * f, vy: (Math.sin(a) * 2.6 - 1.5) * f, r: (4 + Math.random() * 4) * (f < 1 ? .7 : 1), t: 0, c: ['#ffd25e', '#ff8a6b', '#fff'][i % 3] }) } }
@@ -325,10 +327,15 @@ addEventListener('resize', () => { layout(); M.y = []; M.h = [] }); layout(); re
 <script type="module">
 const qs = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const tag = t => { $('tag').textContent = t };
+// 배지: 가짜 시연 = 예시, 실제 기록을 받는 중 = LIVE, 연결 실패·코드 틀림 = 연결 안 됨(가짜 참가자도 멈춤)
+const badge = st => { const b = $('live'); b.className = 'live' + (st === 'on' ? '' : st === 'demo' ? ' demo' : ' off'); b.lastChild.textContent = st === 'on' ? 'LIVE' : st === 'demo' ? '예시' : '연결 안 됨' };
+const fail = t => { window.SIM.attach(); window.CONN_FAIL = true; badge('off'); tag(t) };
+const status = t => /실시간/.test(t) ? (window.CONN_FAIL = false, badge('on'), tag(t)) : fail(t);
 async function main() {
-  if (!qs.has('host') && !qs.get('s')) return;   // 가짜 시연
+  if (!qs.has('host') && !qs.get('s')) return badge('demo');   // 가짜 시연
+  window.SIM.attach(); badge('off'); tag('연결하는 중…');   // 연결되기 전에도 가짜 참가자는 띄우지 않는다
   const sh = await import('../classroom/shared.js'), live = await import('../classroom/live.js?v=1223');
-  if (!qs.has('host')) return live.connect(qs.get('s'), window.SIM, { onStatus: tag });
+  if (!qs.has('host')) return live.connect(qs.get('s'), window.SIM, { onStatus: status });
   const store = await sh.openStore(), KEY = 'ebt:screen-code';
   let code = sh.cleanCode(qs.get('s')) || localStorage.getItem(KEY) || sh.newCode(), meta = await store.getMeta(code);
   // 닫힌 세션이거나 남이 만든 세션이면(마감·새 코드 권한이 없음) 새로 만듦
@@ -350,9 +357,9 @@ async function main() {
     try { await store.closeSession(code) } catch (e) { console.warn(e) }
     localStorage.removeItem(KEY); p.delete('s'); location.search = '?' + p.toString().replace(/=(&|$)/g, '$1');
   };
-  await live.connect(code, window.SIM, { onStatus: tag });
+  await live.connect(code, window.SIM, { onStatus: status });
 }
-main().catch(e => { console.warn(e); tag('연결 실패') });
+main().catch(e => { console.warn(e); fail('연결 실패 · 인터넷을 확인하고 새로고침하세요') });
 </script>
 </body>
 </html>

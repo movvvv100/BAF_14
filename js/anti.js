@@ -21,6 +21,8 @@
 */
 const ANTI = (() => {
   const W = {sem: .45, cat: .25, st: .15, pop: .15};
+  // 받침 있으면 '을', 없으면 '를' ('음악'을, '뉴스/정치'를)
+  const eulReul = w => { const c = String(w).replace(/[^가-힣]/g, '').slice(-1); return c && (c.charCodeAt(0) - 0xAC00) % 28 ? '을' : '를'; };
   const SUB = {diff: '같은 관심사, 다른 것', stance: '반대 입장', minor: '내 분야 마이너', fresh: '방금 올라옴', far: '사각지대 인기', foreign: '해외 인기'};
   // 세부 유형별 카드 등급 범위 [최저, 최고] (0 일반 · 1 희귀 · 2 영웅 · 3 전설 · 4 신화)
   const BAND = {diff: [0, 1], minor: [1, 2], fresh: [1, 2], stance: [2, 3], foreign: [2, 3], far: [2, 4]};
@@ -192,8 +194,8 @@ JSON만 출력: {"r":[[번호,d,s,q,f], ...]} 모든 후보를 빠짐없이, 숫
       if (!items.length) continue;
       const pool = {items, sub: 'far', tier, tag: CATS[x.id],
         reason: x.have === 0
-          ? `평범한 시청자는 '${CATS[x.id]}'를 ${avg}% 보는데, 내 피드에는 하나도 없었어요. 이 분야에서 가장 많이 본 영상부터 보여 드려요.`
-          : `평범한 시청자는 '${CATS[x.id]}'를 ${avg}% 보는데, 내 피드에는 ${A.n}개 중 ${x.have}개뿐이었어요. 이 분야 사람들은 아는데 나는 모를 영상이에요.`};
+          ? `평범한 시청자는 '${CATS[x.id]}'${eulReul(CATS[x.id])} ${avg}% 보는데, 내 피드에는 하나도 없었어요. 이 분야에서 가장 많이 본 영상부터 보여 드려요.`
+          : `평범한 시청자는 '${CATS[x.id]}'${eulReul(CATS[x.id])} ${avg}% 보는데, 내 피드에는 ${A.n}개 중 ${x.have}개뿐이었어요. 이 분야 사람들은 아는데 나는 모를 영상이에요.`};
       const k = Math.max(1, Math.round(catSlots * x.w / wsum / Math.max(1, items.length >= 3 ? 1 : 2)));
       for (let j = 0; j < Math.min(k, 4); j++) pools.cat.push(pool);   // 같은 묶음을 여러 번 넣어 칸 수를 비중에 맞춘다
     }
