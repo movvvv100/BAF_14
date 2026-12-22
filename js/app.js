@@ -549,6 +549,77 @@ function placeholderFeed(A){
 }
 
 /* ───────── 1·2. 분석 텍스트 → 캡처 넘기기 → 반전 ───────── */
+const StageSfx = {
+  muted: false, ctx: null, lastTick: 0,
+  init(){
+    try { this.muted = store.get('stageMute') === '1'; } catch { this.muted = false; }
+    this.syncBtn();
+    const b = $('btnStageMute');
+    if (b && !b._bound){ b._bound = 1; b.onclick = () => this.toggle(); }
+  },
+  syncBtn(){
+    const b = $('btnStageMute'); if (!b) return;
+    b.textContent = this.muted ? '🔇 음소거' : '🔊 사운드';
+    b.setAttribute('aria-pressed', String(this.muted));
+    b.classList.toggle('is-muted', this.muted);
+  },
+  toggle(){
+    this.muted = !this.muted;
+    try { store.set('stageMute', this.muted ? '1' : '0'); } catch {}
+    this.syncBtn();
+    if (!this.muted) this.tone(660, 0.06, 'triangle', 0.032, 880);
+  },
+  ensure(){
+    if (this.muted) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!this.ctx) this.ctx = new AC();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    } catch { return null; }
+  },
+  tone(freq, dur, type = 'sine', gain = 0.04, freqEnd = null, delay = 0){
+    const ctx = this.ensure(); if (!ctx) return;
+    try {
+      const t0 = ctx.currentTime + delay;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (freqEnd != null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + dur);
+      const peak = Math.min(0.055, Math.max(0.001, gain));
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.012, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
+    } catch {}
+  },
+  boot(){
+    this.tone(330, 0.09, 'triangle', 0.042, 495, 0);
+    this.tone(495, 0.13, 'triangle', 0.045, 660, 0.07);
+  },
+  tick(cls){
+    if (this.muted || Stage.skip) return;
+    const now = performance.now();
+    if (now - this.lastTick < 75) return;
+    this.lastTick = now;
+    if (cls === 'big') this.tone(520, 0.075, 'triangle', 0.036, 780);
+    else this.tone(880, 0.028, 'triangle', 0.018);
+  },
+  slide(i, n){
+    if (this.muted || Stage.skip) return;
+    this.tone(260 + Math.min(12, i) * 18, 0.026, 'triangle', 0.022);
+  },
+  flip(){
+    if (this.muted) return;
+    this.tone(140, 0.24, 'sawtooth', 0.028, 560, 0);
+    this.tone(523.25, 0.28, 'triangle', 0.042, null, 0.06);
+    this.tone(783.99, 0.34, 'triangle', 0.038, null, 0.09);
+  }
+};
+StageSfx.init();
+
 const Stage = {
   on:false, skip:false, q:[], timer:null, beat:null, prep:null,
   clockT:null, scanT:null, startedAt:0, lines:0, shots:[],
@@ -569,7 +640,9 @@ const Stage = {
     sl.classList.add('hidden'); sl.classList.remove('inv', 'mirror'); sl.innerHTML = ''; sl.style.transition = '';
     $('stSeam').classList.remove('on'); $('stMark').classList.remove('on');
     $('stProg').classList.remove('flip'); $('stProg').style.width = '0';
-    st.classList.remove('sliding', 'is-err', 'is-flip');
+    st.classList.remove('sliding', 'is-err', 'is-flip', 'is-glitch');
+    StageSfx.init();
+    StageSfx.boot();
     if ($('stUrlTxt')) $('stUrlTxt').textContent = 'youtube.com/feed/recommended';
     if ($('stScanTag')) $('stScanTag').textContent = 'SCANNING';
     if ($('stLineCnt')) $('stLineCnt').textContent = '0 lines';
@@ -670,6 +743,7 @@ const Stage = {
       for (let i=0;i<n && this.q.length;i++){
         const [t,c] = this.q.shift(); const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; box.appendChild(d);
         this.lines++;
+        if (!this.skip && (c === 'h' || c === 'big')) StageSfx.tick(c);
         if (c === 'big'){ hold = true; break; }   // 큰 초록 문장은 읽을 시간을 준다
       }
       if ($('stLineCnt')) $('stLineCnt').textContent = `${this.lines} lines`;
@@ -738,6 +812,7 @@ const Stage = {
     };
     for (let i=0;i<n;i++){
       show(i);
+      if (!this.skip) StageSfx.slide(i, n);
       if (i < n-1) await this.wait(Math.max(70, 420 * Math.pow(1 - i/n, 1.8)));
     }
     await this.wait(900);
@@ -759,6 +834,9 @@ const Stage = {
     const P = 'perspective(1800px) ';
     await sl.animate([{transform: P + 'rotateY(0deg)'}, {transform: P + 'rotateY(90deg)'}], {duration: 430, easing: 'cubic-bezier(.55,0,.8,.35)', fill: 'forwards'}).finished.catch(() => {});
     sl.classList.add('inv', 'mirror');
+    $('stage')?.classList.add('is-glitch');
+    StageSfx.flip();
+    setTimeout(() => $('stage')?.classList.remove('is-glitch'), 280);
     await sl.animate([{transform: P + 'rotateY(-90deg)'}, {transform: P + 'rotateY(0deg)'}], {duration: 560, easing: 'cubic-bezier(.15,.75,.3,1)', fill: 'forwards'}).finished.catch(() => {});
     seam.classList.remove('on');
     fl.style.transition = 'none'; fl.style.opacity = .22; void fl.offsetWidth;
@@ -773,6 +851,7 @@ const Stage = {
     st.style.transition = 'opacity .45s'; st.style.opacity = 0;
     await sleep(this.skip ? 0 : 450);
     st.classList.add('hidden'); document.body.style.overflow = '';
+    st.classList.remove('is-glitch');
     $('stMark')?.classList.remove('on'); $('stSeam')?.classList.remove('on');
     animateCards();
   }
@@ -836,7 +915,8 @@ function cardHTML(v, opt={}){
   const href = v.ph ? 'https://www.youtube.com/results?search_query='+encodeURIComponent(v.q) : 'https://www.youtube.com/watch?v='+encodeURIComponent(v.id);
   const what = v.ph ? '눌러서 유튜브에서 직접 찾아보세요.' : (v.desc || `${v.channel} 채널의 ${CATS[v.cat]||''} 영상이에요.`);
   const ava = v.avatar ? `<img loading="lazy" src="${esc(v.avatar)}" alt="">` : esc(String(v.channel||'?').trim().charAt(0));
-  const why = v.reason ? `<div class="why"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div></div>` : '';
+  const whyActs = !v.ph && v.id ? `<div class="why-acts"><span class="why-hint">▶ 눌러서 안전 시식</span><button type="button" class="why-plant" data-plant-id="${esc(v.id)}">↗ 바로 심기</button></div>` : '';
+  const why = v.reason ? `<div class="why${whyActs ? ' has-acts' : ''}"><div><b>왜 내 알고리즘과 반대일까</b><p>${esc(v.reason)}</p></div><div><b>어떤 영상?</b><p>${esc(what)}</p></div>${whyActs}</div>` : '';
   const kind = v.kind && !opt.noKind ? `<span class="badge">${v.label ? esc(v.label) : esc(KIND[v.kind]) + (v.kind==='foreign'||v.kind==='cat'?' · '+esc(v.tag):'')}</span>` : '';
   const data = v.ph ? '' : ` data-id="${esc(v.id)}" data-cat="${+v.cat||22}" data-kind="${esc(v.kind||'')}" data-title="${esc(v.title)}"`;
   return `<a class="card" href="${href}" target="_blank" rel="noopener"${data}>
@@ -867,6 +947,20 @@ function feedItems(){
   const shift = sets.length > 1 ? Math.floor((current % sets.length) * pool.length / sets.length) : 0;
   return pool.slice(shift).concat(pool.slice(0, shift)).slice(0, 12);
 }
+function blindChipBadge(S){
+  const missing = CAT_IDS.filter(id => !(S?.A?.catCount?.[id]));
+  if (!missing.length) return '';
+  const expCats = new Set((S?.explored || []).map(x => +x.cat));
+  const left = missing.filter(id => !expCats.has(id)).length;
+  return left > 0 ? `<em class="chip-cnt">미개척 ${left}</em>` : `<em class="chip-cnt ok">✓ 완료</em>`;
+}
+function syncCatChip(){
+  const btn = document.querySelector('#chips button[data-kind="cat"]');
+  if (!btn || !STATE) return;
+  btn.innerHTML = `${KIND_CHIP.cat}${blindChipBadge(STATE)}`;
+}
+addEventListener('ebutuoy:explore', syncCatChip);
+
 function renderFeed(){
   const sets = STATE.sets || [], all = sets.flat();
   const kinds = ['all', ...KIND_ORDER.filter(k => all.some(v => v && v.kind === k))];
@@ -877,7 +971,7 @@ function renderFeed(){
   else if (STATE.pool) tags.push('YouTube 한도가 끝나 미리 모아 둔 영상으로 채웠어요');
   const fresh = sets.length > 1 ? `<button class="chip" type="button" data-fresh="1">새로운 무관 동영상</button>` : '';
   const note = tags.length ? `<span class="note">${tags.join(' · ')}</span>` : '';
-  $('chips').innerHTML = kinds.map(k => `<button class="chip" type="button" aria-pressed="${k===feedKind}" data-kind="${k}">${KIND_CHIP[k]}</button>`).join('') + fresh + note;
+  $('chips').innerHTML = kinds.map(k => `<button class="chip" type="button" aria-pressed="${k===feedKind}" data-kind="${k}">${KIND_CHIP[k]}${k==='cat' ? blindChipBadge(STATE) : ''}</button>`).join('') + fresh + note;
   $('grid').innerHTML = feedItems().map(v => cardHTML(v)).join('');
   if (typeof Taste !== 'undefined') Taste.markCards();
 }
@@ -1244,6 +1338,19 @@ addEventListener('scroll', () => {
 
 // 반대 영상 카드를 누르면 '안전 시식 모달'(피드) 또는 '탐험'으로 기록
 document.addEventListener('click', e => {
+  const plantBtn = e.target.closest?.('button.why-plant[data-plant-id]');
+  if (plantBtn && STATE){
+    e.preventDefault();
+    e.stopPropagation();
+    const id = plantBtn.dataset.plantId;
+    const card = plantBtn.closest('a.card[data-id]');
+    const v = (typeof Taste !== 'undefined' && Taste.findVideo(id)) || (card ? {
+      id, cat: +card.dataset.cat || 22, kind: card.dataset.kind || 'same',
+      title: card.dataset.title || card.querySelector('.title')?.textContent?.trim() || ''
+    } : null);
+    if (v && typeof Taste !== 'undefined') Taste.plant(v);
+    return;
+  }
   const c = e.target.closest?.('a.card[data-id]'); if (!c || !STATE) return;
   if (typeof Taste !== 'undefined' && Taste.intercept(e, c)) return;
   Explore.add({id:c.dataset.id, cat:+c.dataset.cat, kind:c.dataset.kind, title:c.dataset.title});

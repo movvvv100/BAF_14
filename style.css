@@ -344,9 +344,11 @@ body.collapsed main{margin-left:0}
 
 /* ───────── 유튜브와 같은 칩과 영상 카드 ───────── */
 .chips{position:sticky;top:56px;z-index:10;display:flex;gap:12px;align-items:center;padding:12px 0;margin-bottom:12px;background:var(--bg);overflow-x:auto;scrollbar-width:none}
-.chip{height:32px;padding:0 12px;border-radius:8px;background:var(--surface-2);font-size:14px;font-weight:500;flex:none;white-space:nowrap}
+.chip{height:32px;padding:0 12px;border-radius:8px;background:var(--surface-2);font-size:14px;font-weight:500;flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .chip:hover{background:var(--hover)}
 .chip[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.chip-cnt{font-style:normal;font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.3}
+.chip[aria-pressed="true"] .chip-cnt{background:color-mix(in srgb,var(--bg) 18%,transparent);color:var(--bg)}
 .chips .note{color:var(--text-2);margin-left:4px;white-space:nowrap;font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 14px}
 @media(min-width:1760px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
@@ -372,9 +374,17 @@ body.collapsed main{margin-left:0}
 .more:hover,.card.menu-open .more{background:var(--surface-2)}
 .more svg{width:20px;height:20px;fill:currentColor}
 .why{position:absolute;inset:0;padding:12px 14px;background:rgba(15,15,15,.93);color:#f0efec;opacity:0;transition:opacity .15s;overflow:hidden;font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:6px}
-.card:hover .why,.card:focus-visible .why{opacity:1}
+.why.has-acts{padding:10px 12px;gap:5px;font-size:12.5px;line-height:1.38}
+.card:hover .why,.card:focus-visible .why,.card:focus-within .why{opacity:1}
 .why b{display:block;font-size:11px;color:var(--accent);letter-spacing:.2px;margin-bottom:1px}
 .why p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.why.has-acts p{-webkit-line-clamp:2}
+.why-acts{margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.why-hint{font-size:11.5px;font-weight:600;color:#c7e8cd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.why-plant{height:24px;padding:0 9px;border-radius:12px;background:rgba(47,179,68,.22);border:1px solid rgba(110,231,135,.48);color:#9cf2ab;font-size:11.5px;font-weight:700;white-space:nowrap;flex:none;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+.why-plant:hover{background:#2fb344;border-color:#2fb344;color:#06200f}
+html.touch .why-acts{display:none}
+@media(hover:none){.why-acts{display:none}}
 .scrollhint{text-align:center;color:var(--text-3);margin:44px 0 0}
 .scrollhint a{display:inline-block;padding:8px 16px;border-radius:18px}
 .scrollhint a:hover{background:var(--surface)}
@@ -458,6 +468,9 @@ details td:first-child,details th:first-child{text-align:left}
 .st-tabs{display:flex;align-items:stretch;gap:2px;margin-left:auto;height:100%;font:600 11.5px/1 "SF Mono","JetBrains Mono",ui-monospace,Menlo,monospace}
 .st-tabs span{display:inline-flex;align-items:center;padding:0 10px;color:#5c7a62;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
 .st-tabs span.on{color:#86ef9b;border-bottom-color:#2fb344;background:rgba(47,179,68,.08)}
+.stage .st-mute{height:28px;padding:0 11px;border-radius:14px;background:rgba(47,179,68,.14);border:1px solid rgba(110,231,135,.34);color:#9cf2ab;font:600 11.5px var(--font);flex:none;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.stage .st-mute:hover{background:rgba(47,179,68,.24);color:#e7ffeb}
+.stage .st-mute.is-muted{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14);color:#8aa18e}
 .stage .skip{height:28px;padding:0 13px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#d7e5da;font:600 12px var(--font);flex:none;transition:background .15s,color .15s}
 .stage .skip:hover{background:rgba(255,255,255,.15);color:#fff}
 
@@ -535,7 +548,7 @@ details td:first-child,details th:first-child{text-align:left}
 /* 슬라이드(캡처 넘기기) 전환 시: CRT 창은 물러나고 #btnSkip만 좌하단 고정 유지 */
 .stage.sliding .st-win{position:static;width:0;height:0;overflow:visible;background:none;border:0;box-shadow:none;pointer-events:none}
 .stage.sliding .st-chrome{background:none;border:0;padding:0;height:0}
-.stage.sliding .st-deck,.stage.sliding .st-dots,.stage.sliding .st-url,.stage.sliding .st-tabs{display:none}
+.stage.sliding .st-deck,.stage.sliding .st-dots,.stage.sliding .st-url,.stage.sliding .st-tabs,.stage.sliding .st-mute{display:none}
 .stage.sliding .skip{position:fixed;left:20px;bottom:16px;z-index:8;pointer-events:auto;background:rgba(15,18,16,.84);border-color:rgba(255,255,255,.22)}
 .slides{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;transition:filter .32s ease}
 .slides::after{content:"";position:absolute;inset:12px;border:1px solid rgba(110,231,135,.16);border-radius:10px;pointer-events:none;z-index:2}
@@ -543,6 +556,13 @@ details td:first-child,details th:first-child{text-align:left}
 .slides.inv{filter:invert(1) hue-rotate(180deg)}
 .slides .count{position:absolute;right:20px;bottom:16px;z-index:3;font:600 12px "SF Mono","JetBrains Mono",ui-monospace,Menlo,var(--font);color:#b7e5bf;background:rgba(6,10,8,.74);border:1px solid rgba(110,231,135,.22);padding:4px 9px;border-radius:6px;transition:filter .32s ease}
 .slides.inv .count{filter:invert(1) hue-rotate(180deg)}
+.stage.is-glitch .slides{animation:stGlitch .26s steps(2,end)}
+@keyframes stGlitch{
+  0%{filter:invert(1) hue-rotate(158deg) saturate(1.55) contrast(1.18) drop-shadow(-4px 0 0 rgba(255,40,80,.5)) drop-shadow(4px 0 0 rgba(47,230,110,.5))}
+  35%{filter:invert(1) hue-rotate(204deg) saturate(1.45) contrast(1.14) drop-shadow(5px 0 0 rgba(255,40,80,.42)) drop-shadow(-5px 0 0 rgba(47,230,110,.42))}
+  70%{filter:invert(1) hue-rotate(174deg) saturate(1.25) drop-shadow(-2px 0 0 rgba(47,230,110,.35))}
+  100%{filter:invert(1) hue-rotate(180deg)}
+}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
 @media(max-width:860px){
   .st-win{width:calc(100vw - 16px);height:calc(100dvh - 28px);border-radius:12px}
@@ -558,7 +578,7 @@ details td:first-child,details th:first-child{text-align:left}
   .st-prompt{padding:0 12px 5px}
 }
 @media(prefers-reduced-motion:reduce){
-  .st-beam,.st-cur,.st-led,.st-steps li.run i,.st-win{animation:none}
+  .st-beam,.st-cur,.st-led,.st-steps li.run i,.st-win,.stage.is-glitch .slides{animation:none}
   .st-win,.st-btr i{transition:none}
 }
 /* 캡처가 없을 때(샘플·다시 보기) 쓰는 가상 유튜브 화면 */
