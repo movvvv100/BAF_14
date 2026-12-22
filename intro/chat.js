@@ -9,14 +9,27 @@ window.CHAT=(()=>{
   const pickOne=a=>a[Math.floor(Math.random()*a.length)];
   const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ROOM='우리 다섯';
-  /* 알림음: 직접 만든 짧은 '띠링'(WebAudio, 외부 음원 없음). 브라우저 정책상 첫 터치·키 입력 뒤부터 소리남. */
+  /* 효과음: 직접 만든 '띠링'(알림)·'톡'(대화창 안)·'스윽'(보내기) (WebAudio, 외부 음원 없음). 브라우저 정책상 첫 터치·키 입력 뒤부터 소리남. */
   const SND=(()=>{let ac=null,last=0,on=true;try{on=localStorage.getItem('ix:snd')!=='0'}catch(e){}
     function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
     function ding(){if(!on||!ac||ac.state!=='running')return;const t=ac.currentTime;if(t-last<.22)return;last=t;
-      [[1318.5,0,.16],[1975.5,.085,.12]].forEach(([f,d,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+      [[1318.5,0,.24],[1975.5,.085,.18]].forEach(([f,d,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
         g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.008);g.gain.exponentialRampToValueAtTime(.0008,t+d+.42);
         o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.45)})}
-    return {unlock,ding,get on(){return on},set on(v){on=!!v;try{localStorage.setItem('ix:snd',on?'1':'0')}catch(e){}}}})();
+    // 대화창을 연 채로 친구 말이 올라올 때: 짧고 작은 '톡'
+    function pop(){if(!on||!ac||ac.state!=='running')return;const t=ac.currentTime;if(t-last<.12)return;last=t;
+      const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(880,t);o.frequency.exponentialRampToValueAtTime(1320,t+.05);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+.16);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.18)}
+    // 내가 보낼 때: '스윽' (잡음을 대역 필터로 걸러 높은 쪽으로 쓸어 올림)
+    let nb=null;
+    function swoosh(){if(!on||!ac||ac.state!=='running')return;const t=ac.currentTime,len=.32;
+      if(!nb){nb=ac.createBuffer(1,Math.ceil(ac.sampleRate*len),ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+      const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;
+      f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(700,t);f.frequency.exponentialRampToValueAtTime(4200,t+len*.85);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.45,t+.07);g.gain.exponentialRampToValueAtTime(.001,t+len);
+      s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+len)}
+    return {unlock,ding,pop,swoosh,get on(){return on},set on(v){on=!!v;try{localStorage.setItem('ix:snd',on?'1':'0')}catch(e){}}}})();
   addEventListener('pointerdown',()=>{const first=!SND.ready;SND.ready=true;SND.unlock();if(first&&$('#intro'))setTimeout(()=>SND.ding(),120)},{capture:true});
   addEventListener('keydown',()=>{SND.ready=true;SND.unlock()},{capture:true});
   const TP={economy:['경제','#1e9e6a'],gaming:['게임','#6d4aff'],food:['음식','#ff6a2b'],music:['음악','#ff2e6e'],science:['과학·기술','#0b8aa0']};
@@ -46,6 +59,7 @@ window.CHAT=(()=>{
   let open=false,phase='wake',scriptDone=false,friendV=null,friendWatched=false,lastReplyAt=-1,ov=null;
   function add(w,t,o={}){const m={w,t,at:o.at??now(),link:o.link||null,unread:w>=0&&!open,rc:o.rc??(w<0?4:3)};log.push(m);
     if(w>=0&&!open){received.push(m);window.ST?.notify('chat');SND.ding()}
+    else if(w>=0)SND.pop();else SND.swoosh();   // 대화창이 열려 있으면 '톡', 내가 보내면 '스윽'
     if(open)appendMsg(m,log.length-1);badge();return m}
   const unread=()=>log.filter(m=>m.unread).length;
 
