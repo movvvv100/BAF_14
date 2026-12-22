@@ -1002,3 +1002,11 @@ table.cmp tr.worse td:not(:first-child){color:var(--ink3)}
 .wlg i.on{background:var(--ink)}
 #reflect .body>.card{align-self:stretch}   /* 17장 두 카드 아랫선 맞춤 */
 .p3 .planets{justify-content:flex-start}   /* 8장 체험 동그라미: 카드 글자 왼쪽 선에 맞춤 */
+
+/* 12/23: 데이터 다섯 가지 표 (출처·기준·쓰임) */
+table.src5{font-size:27px;margin-top:10px}
+table.src5 th,table.src5 td{text-align:left;padding-left:0;padding-right:28px}
+table.src5 td{padding-top:29px;padding-bottom:29px}
+table.src5 th:last-child,table.src5 td:last-child{text-align:right;padding-right:0}
+table.src5 td b{color:var(--ink);font-family:var(--display);font-size:38px;font-variant-numeric:tabular-nums;margin-right:3px}
+table.src5 tr.me td:first-child,table.src5 tr.me td b{color:var(--accent)}
