@@ -74,9 +74,13 @@ const Tabs = (() => {
   addEventListener('ebutuoy:render', () => {
     const h = location.hash.slice(1);
     show(NAMES.includes(h) ? h : (tabOf(h) || 'feed'));
+    // 주소가 장 이름(#s-spectrum 등)이면 그 탭을 연 뒤 그 장까지 내려간다 (발표 슬라이드의 '사이트에서 보기' 링크)
+    if (!NAMES.includes(h) && tabOf(h)) setTimeout(() => $(h)?.scrollIntoView({block: 'start'}), 400);
     gauge();
   });
   addEventListener('ebutuoy:explore', gauge);
+  // i 단추: 터치 화면에선 눌러서 열고, 다른 곳을 누르면 닫는다
+  document.addEventListener('click', e => { const g = $('sideGauge'); if (!g) return; g.classList.toggle('sg-open', !!e.target.closest('.sg-i') && !g.classList.contains('sg-open')); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (cur && NAMES.includes(h)) show(h); });
   // 새로 분석: 탭 모드 끝
   $('btnNew').addEventListener('click', () => { cur = null; delete document.body.dataset.tab; document.querySelectorAll('.tab-off').forEach(el => el.classList.remove('tab-off')); history.replaceState(null, '', location.pathname + location.search); });
@@ -87,6 +91,8 @@ const Tabs = (() => {
     $('sgNum').textContent = b;
     $('sgDelta').textContent = b < b0 ? `−${b0 - b}` : '';
     $('sgBar').style.width = Math.max(2, b) + '%';
+    const n = Explore.state?.()?.explored?.length || 0;
+    $('sgNow').innerHTML = `현재 <b>${b}</b>` + (n ? ` · 처음 ${b0}에서 반대 영상 ${n}개로 ${b0 - b} 낮아짐` : ' · 아직 연 반대 영상 없음');
   }
 
   return {show, current: () => cur};

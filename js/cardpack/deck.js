@@ -13,17 +13,17 @@ const G = {
   catColor: typeof CAT_COLOR !== 'undefined' ? CAT_COLOR : {},
   country: typeof COUNTRY !== 'undefined' ? COUNTRY : {},
   kind: typeof KIND !== 'undefined' ? KIND
-    : { same: '같은 관심사, 다른 것', cat: '처음 보는 카테고리', foreign: '해외 인기', other: '다른 관점', rookie: '신인 영상' }
+    : { same: '같은 관심사, 다른 것', cat: '사각지대 인기', foreign: '해외 인기', other: '반대 입장', rookie: '마이너 · 방금 올라옴' }
 };
 
 export const RAINBOW = ['#ff4fd8', '#8a5cff', '#2ad4ff', '#3dffb0', '#ffe45c'];
 // 빙산 층(explore.js LAYERS)과 같은 깊이·이름
 export const RARITY = [
   { r: 0, kind: 'same',    name: '일반', en: 'COMMON',    depth: 50,   zone: '얕은 바다',     layer: '같은 관심사', color: '#9aa4b2', colors: ['#9aa4b2', '#e4ebf3'] },
-  { r: 1, kind: 'other',   name: '희귀', en: 'RARE',      depth: 300,  zone: '박광층',        layer: '다른 관점',   color: '#3d9bff', colors: ['#3d9bff', '#a8d4ff', '#ffffff'] },
-  { r: 2, kind: 'cat',     name: '영웅', en: 'EPIC',      depth: 1500, zone: '빛이 끊기는 곳', layer: '사각지대',    color: '#b45cff', colors: ['#b45cff', '#e3bdff', '#7a5cff'] },
+  { r: 1, kind: 'other',   name: '희귀', en: 'RARE',      depth: 300,  zone: '박광층',        layer: '반대 입장',   color: '#3d9bff', colors: ['#3d9bff', '#a8d4ff', '#ffffff'] },
+  { r: 2, kind: 'cat',     name: '영웅', en: 'EPIC',      depth: 1500, zone: '빛이 끊기는 곳', layer: '사각지대 인기', color: '#b45cff', colors: ['#b45cff', '#e3bdff', '#7a5cff'] },
   { r: 3, kind: 'foreign', name: '전설', en: 'LEGENDARY', depth: 4000, zone: '심해',          layer: '해외',        color: '#ffbf1f', colors: ['#ffbf1f', '#fff0b3', '#ff9500'] },
-  { r: 4, kind: 'rookie',  name: '신화', en: 'MYTHIC',    depth: 8000, zone: '초심해대',      layer: '신인',        color: '#ff4fd8', colors: RAINBOW }
+  { r: 4, kind: 'rookie',  name: '신화', en: 'MYTHIC',    depth: 8000, zone: '초심해대',      layer: '마이너 · 방금 올라옴', color: '#ff4fd8', colors: RAINBOW }
 ];
 export const KIND_R = { same: 0, other: 1, cat: 2, foreign: 3, rookie: 4 };
 export const PACK_SIZE = 5;
