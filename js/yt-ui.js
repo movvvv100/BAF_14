@@ -470,35 +470,96 @@
   }
 
   /* ═══════════════════════════════════════════════════════════
-     5. 로고 스티커 벗겨짐 인터랙션 (#brandLogo)
+     5. 로고 귀퉁이 접힘 · 클릭/드래그로 뜯으면 진짜 YouTube로 회귀 (#brandLogo)
      ═══════════════════════════════════════════════════════════ */
   function initLogoPeel(){
     const logo = $('brandLogo'); if (!logo) return;
-    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-    logo.addEventListener('pointerenter', () => {
-      if (reduced()) return;
-      logo.classList.remove('peel-drag');
-      logo.style.setProperty('--px', '42px');
-      logo.style.setProperty('--py', '23px');
-    });
-    logo.addEventListener('pointermove', e => {
-      if (reduced()) return;
+    const SLANT = 28;
+    let dragging = false, startX = 0, startY = 0, baseP = 0, curP = 0, moved = false, suppressClick = false, torn = false;
+
+    const setP = p => {
       const r = logo.getBoundingClientRect();
-      const tx = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
-      const ty = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
-      // 좌상단에 손을 가까이 댈수록 조금 더 벗겨지되, 끝까지 뒤집히지 않고 살짝 엿보이는 선에서 멈춤
-      const pull = 1 - Math.min(1, Math.hypot(tx * .9, ty * .7));
-      const px = 32 + pull * 24;
-      const py = 18 + pull * 10;
+      const w = r.width || 136, h = r.height || 30;
+      const clamped = Math.max(0.11, Math.min(1, p));
+      const tx = clamped * (w + SLANT);
+      const bx = Math.max(0, tx - SLANT);
+      const ly = Math.min(h, tx * 0.85);
+      logo.style.setProperty('--tx', tx.toFixed(1) + 'px');
+      logo.style.setProperty('--bx', bx.toFixed(1) + 'px');
+      logo.style.setProperty('--ly', ly.toFixed(1) + 'px');
+      curP = clamped;
+    };
+    const resetPeel = () => {
+      dragging = false; torn = false; curP = 0;
+      logo.classList.remove('peel-drag', 'peel-armed', 'is-torn');
+      logo.style.removeProperty('--tx'); logo.style.removeProperty('--bx'); logo.style.removeProperty('--ly');
+    };
+    const tearOff = () => {
+      if (torn) return;
+      torn = true; dragging = false; suppressClick = true;
+      logo.classList.remove('peel-drag', 'peel-armed');
+      logo.style.removeProperty('--tx'); logo.style.removeProperty('--bx'); logo.style.removeProperty('--ly');
+      logo.classList.add('is-torn');
+      showSnack('ebuTuoY 스티커를 뜯었어요 · 원래 YouTube로 돌아갑니다');
+      setTimeout(() => { location.href = 'https://www.youtube.com'; }, 620);
+    };
+
+    logo.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || torn) return;
+      const r = logo.getBoundingClientRect();
+      const onFlap = !!e.target.closest?.('.logo-curl') || (e.clientX - r.left <= 42) || logo.classList.contains('peel-armed');
+      if (!onFlap) return;
+      dragging = true; moved = false; startX = e.clientX; startY = e.clientY;
+      baseP = logo.classList.contains('peel-armed') ? 0.44 : 0.21;
+      curP = baseP;
+      try { logo.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    logo.addEventListener('pointermove', e => {
+      if (!dragging || torn) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      moved = true;
       logo.classList.add('peel-drag');
-      logo.style.setProperty('--px', px.toFixed(1) + 'px');
-      logo.style.setProperty('--py', py.toFixed(1) + 'px');
+      const r = logo.getBoundingClientRect();
+      const delta = (dx + dy * 0.35) / Math.max(84, r.width * 0.82);
+      setP(baseP + delta);
     });
-    logo.addEventListener('pointerleave', () => {
+
+    const finishDrag = e => {
+      if (!dragging) return;
+      dragging = false;
+      try { logo.releasePointerCapture(e.pointerId); } catch {}
       logo.classList.remove('peel-drag');
-      logo.style.removeProperty('--px');
-      logo.style.removeProperty('--py');
+      if (moved){
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 120);
+        if (curP >= 0.56){ tearOff(); return; }
+        logo.style.removeProperty('--tx'); logo.style.removeProperty('--bx'); logo.style.removeProperty('--ly');
+        logo.classList.remove('peel-armed');
+        return;
+      }
+      // 드래그 없이 접힌 모서리만 클릭한 경우: 1차 클릭 → 반쯤 뜯긴 대기 상태, 2차 클릭 → 완전히 뜯고 YouTube 회귀
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 120);
+      if (logo.classList.contains('peel-armed')){ tearOff(); return; }
+      logo.classList.add('peel-armed');
+      showSnack('오른쪽으로 쭉 뜯거나 한 번 더 누르면 원래 YouTube로 돌아가요');
+    };
+    logo.addEventListener('pointerup', finishDrag);
+    logo.addEventListener('pointercancel', finishDrag);
+
+    // 뜯기 동작 중에는 tabs.js의 기본 로고 클릭(피드 새로고침) 가로채기
+    logo.addEventListener('click', e => {
+      if (!suppressClick && !torn) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+
+    document.addEventListener('click', e => {
+      if (logo.classList.contains('peel-armed') && !logo.contains(e.target)) logo.classList.remove('peel-armed');
     });
+    addEventListener('pageshow', resetPeel);
   }
 
   /* ═══════════════════════════════════════════════════════════
