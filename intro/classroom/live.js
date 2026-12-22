@@ -21,7 +21,7 @@ export async function connect(rawCode, SIM, { onStatus } = {}) {
       seen.add(q.id);
       let p = byId.get(q.id);
       if (!p) { p = { i: seq++, id: q.id, name: q.display, picks: [], tp: null, run: 0, lv: 0, done: false, at: now }; byId.set(q.id, p); }
-      p.name = q.display; p.done = q.done;
+      p.name = q.display; p.done = q.done; p.me = q.id === store.uid;   // me: 이 기기로 참가한 본인
       if (q.picks.length < p.picks.length) { p.picks = []; p.tp = null; p.run = 0; p.lv = 0; }   // 기록이 줄면(다시 시작) 처음부터
       for (let k = p.picks.length; k < q.picks.length; k++) {
         const tp = q.picks[k].tp, from = p.lv;

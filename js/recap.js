@@ -235,6 +235,7 @@ const Recap = (() => {
       if (c.pad) el.classList.add('pad');
       if (c.onfill) el.classList.add('onfill');
       if (c.onfill && c.inkdark) el.classList.add('inkdark');
+      if (c.inkdark) el.dataset.ink = 'dark';
       el.setAttribute('aria-label', `${i + 1} / ${cards.length} ${c.name}`);
       el.querySelectorAll('.rc-tlg span').forEach((x, j) => x.style.setProperty('--i', j));
       el.querySelectorAll('.rc-tiles i, .rc-rank div, .rc-words span, .rc-db .r, .rc-stripes i, .rc-days div, .rc-how li, .rc-act, .rc-rplan li').forEach((x, j) => x.style.setProperty('--i', j));
@@ -266,7 +267,7 @@ const Recap = (() => {
 
   // 글자가 카드 밖으로 나가지 않게: 큰 숫자·키워드·제목을 넘치는 만큼 줄인다
   function fit(card){
-    card.classList.remove('fit1', 'fit2', 'fit3');
+    card.classList.remove('fit1', 'fit2', 'fit3'); card.style.paddingBottom = '';
     card.querySelectorAll('.huge').forEach(el => el.style.fontSize = '');
     card.querySelectorAll('.rc-words span').forEach(el => el.hidden = false);
     const over = () => card.scrollHeight > card.clientHeight + 1;
@@ -287,6 +288,28 @@ const Recap = (() => {
     if (over()) card.classList.add('fit3');   // 아주 낮은 화면: 제목·여백을 줄이고, 그래도 넘치는 목록·차트 줄은 카드 안에서 스크롤
     let g = 12;
     while (g-- && over()) card.querySelectorAll('.huge').forEach(el => el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * .94 + 'px');
+  }
+  // 바닥에 깔린 그림(색 띠·색칠한 면)은 글자 흐름과 따로 놓여서 넘침 검사에 안 걸린다 → 글자·단추 아래 끝을 재서 그림이 침범하지 않게 맞춘다
+  function clear(card){
+    const st = card.querySelector('.rc-stripes');
+    const below = el => el.offsetTop + el.offsetHeight;
+    if (st){
+      st.style.height = '';
+      const H = card.clientHeight, room = () => H - Math.max(...[...card.children].filter(e => e !== st && e.offsetHeight).map(below)) - 16;
+      if (room() < 96) card.classList.add('fit1');
+      if (room() < 96) card.classList.add('fit2');   // 아주 낮은 화면: 설명 문장을 빼고 띠 자리를 만든다
+      st.style.height = Math.max(56, Math.min(H * .44, room())) + 'px';
+    }
+    const big = card.querySelector('.huge'), tint = card.querySelector('.art > i[style*="height"]'), fill = card.classList.contains('onfill') && tint;
+    const sub = card.querySelector('.sub'); if (sub) sub.style.color = '';
+    if (tint && !fill && sub){   // 칠한 면이 낮을 때(36% 미만): 숫자는 면에 걸친 채 두고, 색 위에 놓인 회색 설명만 읽히는 색으로 바꾼다
+      const top = card.clientHeight * (1 - parseFloat(tint.style.height) / 100);
+      if (sub.offsetTop + sub.offsetHeight / 2 > top) sub.style.color = card.dataset.ink === 'dark' ? '#111118' : '#fff';
+    }
+    if (fill && big){   // 흰 숫자가 색칠한 면 위로 삐져나오면 숫자를 줄인다
+      let g = 14; const top = card.clientHeight * (1 - parseFloat(fill.style.height) / 100) + 10;
+      while (g-- && big.offsetTop < top) big.style.fontSize = parseFloat(getComputedStyle(big).fontSize) * .93 + 'px';
+    }
   }
   // 겹침 원: 원 크기는 남은 높이에 맞추고, 겹친 넓이 = 일치율 (원 하나 넓이 대비)
   // 일치율은 카테고리마다 두 비율 중 작은 쪽을 더한 값이라, 겹친 넓이로 그대로 그릴 수 있다
@@ -312,7 +335,7 @@ const Recap = (() => {
     const h = Math.floor(limit - dk.getBoundingClientRect().top - 12);
     if (h > 200){ dk.style.height = h + 'px'; dk.style.minHeight = Math.min(380, h) + 'px'; }
   }
-  function fitAll(){ fitDeck(); els.forEach(c => { fit(c); venn(c); }); }
+  function fitAll(){ fitDeck(); els.forEach(c => { fit(c); clear(c); venn(c); }); }
   window.visualViewport?.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { if (Tabs.current() === 'recap') fitAll(); }, 150); });
   // 모바일: 카드가 화면을 채우는 동안 아래 편향 지수 칩을 숨긴다 (style.css body.rc-inview)
   if ('IntersectionObserver' in window){
@@ -446,8 +469,8 @@ const Recap = (() => {
   requestAnimationFrame(() => lock(true));
   // 카드의 '자세히' 단추로 아래 장에 내려갔을 때: 보던 리캡 카드로 돌아가는 단추
   const back = document.createElement('button');
-  back.type = 'button'; back.className = 'rc-back'; back.hidden = true;
-  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>리캡 카드로 돌아가기';
+  back.type = 'button'; back.setAttribute('aria-label', '리캡 카드로 돌아가기'); back.className = 'rc-back'; back.hidden = true;
+  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>리캡 카드로 돌아가기</span>';
   document.body.append(back);
   const syncBack = () => { back.hidden = !(Tabs.current() === 'recap' && started && box.getBoundingClientRect().bottom < innerHeight * .35); };
   addEventListener('scroll', syncBack, {passive: true});
