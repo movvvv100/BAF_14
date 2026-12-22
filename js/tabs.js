@@ -74,6 +74,8 @@ const Tabs = (() => {
   addEventListener('ebutuoy:render', () => {
     const h = location.hash.slice(1);
     show(NAMES.includes(h) ? h : (tabOf(h) || 'feed'));
+    // 주소가 장 이름(#s-spectrum 등)이면 그 탭을 연 뒤 그 장까지 내려간다 (발표 슬라이드의 '사이트에서 보기' 링크)
+    if (!NAMES.includes(h) && tabOf(h)) setTimeout(() => $(h)?.scrollIntoView({block: 'start'}), 400);
     gauge();
   });
   addEventListener('ebutuoy:explore', gauge);
