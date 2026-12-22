@@ -1,7 +1,7 @@
 // ebuTuoY 발표 슬라이드: 넘기기, 화면 맞춤, 발표자 창, 점검.
 // 주소 옵션: #3 (3번째 장) · ?notes (발표자 창) · ?clean (노란 표시 숨김) · ?code=ABCD (14기 실험 세션 코드)
 const SITE = 'https://baf14.vercel.app/';   // 배포 주소(Vercel). 분석·14기 실험·QR 모두 여기로
-const STAGES = ['체험', '문제 정의', '데이터 처리와 분석', '시연', '설계와 구현', '결과와 한계', '부록'];   // 부록 = 질문 대비(시간 합계 0초)
+const STAGES = ['체험', '문제 정의', '데이터 처리와 분석', '시연', '설계와 구현', '결과와 한계', '부록'];   // 부록은 시간 합계에서 뺌
 const Q = new URLSearchParams(location.search);
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 // 세션 코드: 주소의 ?code= 가 먼저, 없으면 2장에서 입력해 저장해 둔 코드
@@ -157,7 +157,7 @@ const CAT_NEON = {1:'#ff7c6c',2:'#a1acb8',10:'#5adcff',15:'#d09855',17:'#57cd78'
 // 반대 피드 12칸 (사이트 CONFIG.LAYOUT 순서 그대로)과 칸 종류 색
 const LAYOUT = ['same','cat','foreign','same','other','cat','same','rookie','cat','other','same','cat'];
 // 칸 종류 = 카테고리가 아니라서 카테고리 색·내 피드 초록·반대 피드 하늘색과 겹치지 않게 회청색 다섯 단계 (칸 안에 이름이 적혀 있음)
-const KIND = {same:['같은 관심사','#c9cdd8'], cat:['사각지대 인기','#c9cdd8'], other:['반대 입장','#c9cdd8'], foreign:['해외 인기','#c9cdd8'], rookie:['마이너·방금','#c9cdd8']};   // 칸 종류는 이름으로 구분 (명목형이라 밝기 차이로 순서를 암시하지 않음)
+const KIND = {same:['같은 관심사','#6f8cff'], cat:['사각지대 인기','#ffd166'], other:['반대 입장','#d28bff'], foreign:['해외 인기','#56d0e8'], rookie:['마이너·방금','#f1f3fa']};   // 칸 종류 다섯 색: 옅은 색이라 카테고리 15색(진한 색)과 구분. 초록은 '나'라서 안 씀
 // "24:9,26:3" → [[24,9],[26,3]] (개수 큰 순)
 const parseFeed = t => !t ? [] : t.split(',').map(x => x.split(':').map(Number)).sort((a, b) => b[1] - a[1]);
 // 카테고리 이름은 줄이지 않는다. 좁은 자리에서는 '/' 뒤에서만 줄을 바꾼다
@@ -235,7 +235,7 @@ async function live() {
     store.watch(CODE, raw => {
       const P = S.normalizePeople(raw).filter(p => p.picks.length), D = P.filter(p => p.done);
       const v = { started: P.length, done: D.length, narrow: D.filter(p => S.isNarrowed(p.picks)).length, five: D.filter(p => S.longestRun(p.picks) >= 5).length };
-      document.querySelectorAll('[data-live]').forEach(el => { el.textContent = v[el.dataset.live]; el.classList.toggle('tbd', !P.length); });
+      document.querySelectorAll('[data-live]').forEach(el => { el.textContent = v[el.dataset.live]; el.classList.toggle('filled', !!P.length); });
       status(P.length ? `코드 ${CODE} 실시간 집계` : `코드 ${CODE} 연결됨, 참가자 대기 중`);
       if (chan) chan.postMessage({ live: v });
     }, e => status(`코드 ${CODE} 읽기 실패: ${e.code || e.message}`));
