@@ -68,6 +68,8 @@ const Explore = (() => {
         ? `당신의 알고리즘은<br><span class="rc-cat" style="--c:${CAT_COLOR[big.id]};--cn:${CAT_NEON[big.id]}">${esc(CATS[big.id])}</span> 쪽으로 ${big.k.toFixed(1)}배 기울어 있어요`
         : `내 피드의 ${pct(top.s)}%는<br><span class="rc-cat" style="--c:${CAT_COLOR[top.id]};--cn:${CAT_NEON[top.id]}">${esc(CATS[top.id])}</span>예요`;
       this.big = big;
+      // 표지 숫자를 01장 그림으로 잇는 한 줄 (표지 제목이 '몇 배'일 때만)
+      const br = $('uniBridge'); if (br) br.innerHTML = big.k >= 1.3 && !big.zero ? `표지의 <b>${esc(CATS[big.id])} ${big.k.toFixed(1)}배</b>는 '${esc(B.short)}만큼(1배)' 고리보다 안쪽에 있어요. ` : '';
       $('artCover').innerHTML = `
         <div class="kick">탐사 기록 · ${date} · 영상 ${A.n}개 분석</div>
         <h1>${title}</h1>
@@ -324,7 +326,7 @@ const Explore = (() => {
         sh.append('stop').attr('offset', '55%').attr('stop-color', '#020512').attr('stop-opacity', .1);
         sh.append('stop').attr('offset', '100%').attr('stop-color', '#020512').attr('stop-opacity', .88);
       });
-      pg.filter(p => p.mine).append('circle').attr('class','halo').attr('r', p => p.size*2.6).attr('fill', p => `url(#halo${p.id})`).style('mix-blend-mode','screen');
+      pg.filter(p => p.mine).append('circle').attr('class','halo').attr('r', p => p.size*2.6).attr('fill', p => `url(#halo${p.id})`).style('mix-blend-mode','screen').style('pointer-events','none');   // 빛무리가 옆 행성을 덮어 다른 행성 설명이 뜨던 문제
       const pin = pg.append('g').attr('class','pin');
       pin.append('circle').attr('class','ring').attr('r', p => p.size + 4).attr('fill','none')
         .attr('stroke','rgba(255,255,255,.4)').attr('stroke-dasharray','3 4');
@@ -344,7 +346,7 @@ const Explore = (() => {
         .style('fill', p => p.mine ? NEON[p.id] : null)
         .text(p => p.mine ? `${CATS[p.id]} ${pct(p.s)}%` : CATS[p.id]);
       // 중심: 나
-      this.meG = sys.append('g'); const meG = this.meG;
+      this.meG = sys.append('g').style('pointer-events','none'); const meG = this.meG;   // '나'의 빛(지름 약 300px)이 안쪽 행성 위를 덮어 마우스 설명이 안 뜨던 문제
       // '나' = 가운데 항성: 넓게 번지는 빛 (행성 음영의 광원)
       const sg = defs.append('radialGradient').attr('id','starGlow');
       [[0,'#ffffff',.7],[.16,'#bff6ff',.45],[.4,'#3de0ff',.16],[1,'#3de0ff',0]].forEach(([o,c,a]) => sg.append('stop').attr('offset', o*100+'%').attr('stop-color', c).attr('stop-opacity', a));
@@ -373,7 +375,7 @@ const Explore = (() => {
       }
       const rowH = rows.map(rw => Math.max(...rw.map(o => o.p.size))*k*2 + 62);
       let y0 = -rowH.reduce((a,b)=>a+b,0)/2 + 18;
-      this.lineDeco = svg.append('g').attr('transform', `translate(${cx},${cy})`).attr('class','linedeco');
+      this.lineDeco = svg.append('g').attr('transform', `translate(${cx},${cy})`).attr('class','linedeco').style('pointer-events','none');   // 사라진 '비중 순위' 제목이 마우스를 가로채지 않게
       // 제목·부제 뒤 어두운 판: 은하수 띠 위에서도 회색 부제가 읽히게
       const capW = W < 640 ? 270 : 430;
       this.lineDeco.append('rect').attr('class','ld-bg').attr('x', -capW/2).attr('y', y0 - 64).attr('width', capW).attr('height', 58).attr('rx', 12);
@@ -432,7 +434,7 @@ const Explore = (() => {
       });
       const keep = [];
       svg.querySelectorAll('g.planet image.pimg, g.planet text.plabel, g.planet text.llabel').forEach(el => { if (shown(el)) { const r = box(el); if (r) keep.push(r); } });
-      const tiers = [svg.querySelectorAll('.slabel text'), svg.querySelectorAll('.reflab text')];
+      const tiers = [svg.querySelectorAll('.slabel text')];   // 거리 눈금 글자(2배·4배 이상)는 숨기지 않는다: 안쪽 행성 거리를 읽을 유일한 단서
       tiers.forEach(list => list.forEach(el => {
         const r = box(el); if (!r) return;
         // 숨긴 글자는 여유(10px)가 생겨야 다시 보인다 (경계에서 켜졌다 꺼졌다 반복 방지)
@@ -540,11 +542,13 @@ const Explore = (() => {
       $('uniHud').innerHTML = `<div class="u-eye">알고리즘 천체 투영도</div>
         <div class="u-stat">피드 영상 ${S.A.n}개 · 체험한 반대 영상 ${done.size}/${this.stars.length}개 · ${blind.length ? `안 나온 카테고리 ${blind.length}개 중 ${blind.length - opened}개 남음` : '안 나온 카테고리 없음'}</div>
         <div class="u-bar" title="체험한 반대 영상 ${done.size}/${this.stars.length}개"><i style="width:${(ratio*100).toFixed(1)}%"></i></div>`;
-      if (!$('uniLegend')) $('uniBox').insertAdjacentHTML('beforeend', `<div class="uni-legend" id="uniLegend"><b>범례</b>
-        <div><i class="lg-solid"></i>실선 궤도 · 내 피드에 나온 카테고리</div><div><i class="lg-dash"></i>점선 행성 · 한 번도 안 나온 카테고리</div>
+      if (!$('uniLegend')) $('uniBox').insertAdjacentHTML('beforeend', `<div class="uni-legend" id="uniLegend"><b>읽는 법</b>
+        <div class="lg-key"><i class="lg-area"></i>행성 넓이 = 내 피드에서의 비중</div>
+        <div class="lg-key"><i class="lg-ref"></i>'나'에 가까울수록 ${this.baseShort}보다 많이 나옴</div><div class="lg-sub">고리 한 칸 = 2배 · ${this.baseShort}에 없는 카테고리도 맨 안쪽</div>
+        <div class="lg-hd">그 밖의 표시</div>
+        <div><i class="lg-dash"></i>점선 행성 · 한 번도 안 나온 카테고리 (크기 고정)</div>
         <div><i class="lg-star"></i>옅은 별 · 반대 영상</div><div><i class="lg-dot"></i>밝은 별과 점선 · 체험한 반대 영상</div>
-        <div><i class="lg-area"></i>행성 넓이 = 내 피드 비중</div><div class="lg-sub">점선 행성은 0%라 고정 크기예요</div>
-        <div><i class="lg-ref"></i>거리 = ${this.baseShort}의 몇 배 (로그 눈금)</div><div class="lg-sub">4배 이상이거나 ${this.baseShort}에 없으면 맨 안쪽, 1/4배 이하는 맨 바깥</div><div class="lg-sub">순서 = 내 피드 비중이 큰 것부터 시계 방향</div>
+        <div class="lg-sub" style="margin-left:0">순서 = 비중이 큰 것부터 시계 방향</div>
         <small>비교 기준 = ${this.baseName}${this.baseN ? ` ${this.baseN}개` : ''}</small></div>`);
       // 좁은 화면(폰·아이패드 세로)에선 범례가 행성을 가려서 접어 두고, 누르면 펼친다
       const lg = $('uniLegend'); if (lg && !lg._tog){ lg._tog = 1; lg.addEventListener('click', e => { e.stopPropagation(); lg.classList.toggle('open'); }); }
