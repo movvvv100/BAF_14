@@ -433,6 +433,46 @@ details td:first-child,details th:first-child{text-align:left}
 .fake .fc .ft{aspect-ratio:16/9;border-radius:12px}
 .fake .fc b{display:block;margin-top:10px;font-size:14px;font-weight:500;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .fake .fc span{display:block;font-size:12px;opacity:.6;margin-top:4px}
+/* 샘플·다시 보기: 예비 풀 실제 영상으로 만든 진짜 유튜브 홈 */
+.fyt{position:absolute;inset:0;padding:12px 24px 0;font-family:"Roboto","Arial",var(--font);overflow:hidden;text-align:left}
+.fyt.light{background:#fff;color:#0f0f0f;--f2:#606060;--fl:#d3d3d3;--fc:#f2f2f2}
+.fyt.dark{background:#0f0f0f;color:#f1f1f1;--f2:#aaa;--fl:#303030;--fc:#272727}
+.fyt .fb{display:flex;align-items:center;gap:16px;height:44px;margin-bottom:10px}
+.fyt .fl{position:relative;display:inline-flex;align-items:center;gap:5px;padding-right:16px;font-weight:700;font-size:20px;letter-spacing:-1.1px}
+.fyt .fl svg{width:29px;height:20px;flex:none}
+.fyt .fl sup{position:absolute;right:0;top:-3px;font-size:10px;font-weight:500;letter-spacing:0;color:var(--f2)}
+.fyt .fs{flex:0 1 560px;margin:0 auto;height:38px;padding:0 16px;border:1px solid var(--fl);border-radius:19px;display:flex;align-items:center;color:var(--f2);font-size:15px}
+.fyt .fa{width:32px;height:32px;border-radius:50%;background:#5c6bc0;flex:none}
+.fyt .fch{display:flex;gap:10px;margin-bottom:18px;white-space:nowrap;overflow:hidden}
+.fyt .fch span{height:32px;padding:0 12px;border-radius:8px;background:var(--fc);font-size:14px;font-weight:500;display:inline-flex;align-items:center;flex:none}
+.fyt.light .fch span.on{background:#0f0f0f;color:#fff}
+.fyt.dark .fch span.on{background:#f1f1f1;color:#0f0f0f}
+.fyt .fg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 16px}
+.fyt .ft{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--fc)}
+.fyt .ft img{width:100%;height:100%;object-fit:fill;display:block}
+.fyt .ft em{position:absolute;right:6px;bottom:6px;padding:1px 4px;border-radius:4px;background:rgba(0,0,0,.8);color:#fff;font:500 12px/18px "Roboto","Arial",sans-serif;font-style:normal}
+.fyt .fd{display:flex;gap:12px;margin-top:12px;min-width:0}
+.fyt .fd>div{min-width:0}
+.fyt .fv{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:700;font-style:normal}
+.fyt .fd b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-bottom:4px;font-size:15px;font-weight:600;line-height:21px}
+.fyt .fd span{display:block;font-size:13px;line-height:19px;color:var(--f2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){.fyt .fg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.fyt{padding:10px 12px 0}.fyt .fg{grid-template-columns:1fr}.fyt .fs,.fyt .fl sup{display:none}}
+/* 반전 = 거울 뒤집기: 돌고 난 뒤엔 좌우가 바뀐 세계 (장수 표시는 그대로) */
+.slides.mirror>:not(.count){transform:scaleX(-1)}
+.st-prog{position:absolute;left:0;top:0;z-index:6;width:0;height:3px;background:#ff0033;box-shadow:0 0 10px rgba(255,0,51,.55);transition:width 1.4s cubic-bezier(.2,.7,.2,1),background .45s ease,box-shadow .45s ease;pointer-events:none}
+.st-prog.flip{background:#2fb344;box-shadow:0 0 12px rgba(47,179,68,.7)}
+.st-seam{position:absolute;left:50%;top:0;bottom:0;z-index:5;width:2px;margin-left:-1px;pointer-events:none;background:linear-gradient(transparent,rgba(255,255,255,.9) 18%,#fff 50%,rgba(255,255,255,.9) 82%,transparent);box-shadow:0 0 18px rgba(255,255,255,.7),0 0 42px rgba(47,179,68,.55);opacity:0;transform:scaleY(0);transition:transform .34s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
+.st-seam.on{opacity:1;transform:none}
+.st-mark{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;opacity:0;transition:opacity .35s ease;background:radial-gradient(ellipse 46% 38% at 50% 50%,rgba(0,0,0,.62),rgba(0,0,0,.28) 62%,transparent 100%)}
+.st-mark.on{opacity:1}
+.st-mk{display:inline-flex;align-items:center;gap:12px;padding:16px 34px 16px 20px;border-radius:22px;background:rgba(8,10,9,.74);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 64px rgba(0,0,0,.5);color:#fff;font:800 46px/1 "Roboto","Arial",var(--font);letter-spacing:-2px;transform:scale(.92);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.st-mark.on .st-mk{transform:none}
+.st-mk svg{width:60px;height:41px;flex:none}
+.st-mk span{position:relative}
+.st-mk sup{position:absolute;right:-24px;top:-4px;font-size:14px;font-weight:600;letter-spacing:0;color:#9aa49d}
+.st-mark p{margin:0;padding:8px 18px;border-radius:99px;background:rgba(8,10,9,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);color:#d7f5dc;font:600 15px var(--font)}
+@media(max-width:560px){.st-mk{font-size:30px;padding:12px 26px 12px 14px}.st-mk svg{width:40px;height:28px}.st-mk sup{font-size:11px;right:-18px}}
 .card.enter{animation:cardIn .7s cubic-bezier(.2,.7,.2,1) both}
 @keyframes cardIn{from{opacity:0;transform:perspective(800px) rotateY(80deg) translateY(16px)}to{opacity:1;transform:none}}
 

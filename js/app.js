@@ -521,26 +521,58 @@ function placeholderFeed(A){
 
 /* ───────── 1·2. 분석 텍스트 → 캡처 넘기기 → 반전 ───────── */
 const Stage = {
-  on:false, skip:false, q:[], timer:null, beat:null,
+  on:false, skip:false, q:[], timer:null, beat:null, prep:null,
+  // 발표 화면에 보일 필요 없는 개발용 집계 줄 (js/anti.js는 그대로 두고 여기서만 거른다)
+  HIDE: [/^반대 피드 v2: 검색/, /^채점 \d+개 · 품질 탈락/],
   open(){
-    this.on = true; this.skip = false; this.q = []; clearTimeout(this.timer); this.timer = null; this.stopBeat();
+    this.on = true; this.skip = false; this.q = []; this.prep = null; clearTimeout(this.timer); this.timer = null; this.stopBeat();
     $('btnSkip').onclick = () => { Stage.skip = true; };
     const st = $('stage'); st.style.transition = ''; st.style.opacity = 1;
+    this.fx();
     $('log').innerHTML = ''; $('log').classList.remove('hidden');
-    $('slides').classList.add('hidden'); $('slides').classList.remove('inv'); $('slides').innerHTML = '';
+    const sl = $('slides'); sl.getAnimations?.().forEach(a => a.cancel());
+    sl.classList.add('hidden'); sl.classList.remove('inv', 'mirror'); sl.innerHTML = ''; sl.style.transition = '';
+    $('stSeam').classList.remove('on'); $('stMark').classList.remove('on');
+    $('stProg').classList.remove('flip'); $('stProg').style.width = '0';
     $('stPhase').textContent = ''; this.step('알고리즘 분석'); st.classList.remove('sliding');
     st.classList.remove('hidden'); document.body.style.overflow = 'hidden';
   },
-  step(t){ $('stStep').textContent = t; },
-  log(text, cls){ if (!this.on) return; this.q.push([String(text), cls||'']); this.pump(); },
+  // 진행 막대 · 거울 축 · 반전 끝 로고 (처음 한 번만 만든다)
+  fx(){
+    if ($('stProg')) return;
+    $('stage').insertAdjacentHTML('beforeend', `<i class="st-prog" id="stProg" aria-hidden="true"></i>
+      <div class="st-seam" id="stSeam" aria-hidden="true"></div>
+      <div class="st-mark" id="stMark" aria-hidden="true">
+        <div class="st-mk"><svg viewBox="0 0 29 20"><rect width="29" height="20" rx="5.5" fill="#2fb344"/><path d="M18 5.5v9l-7.5-4.5z" fill="#fff"/></svg><span>ebuTuoY<sup>RK</sup></span></div>
+        <p>내 유튜브를 거울에 비춰 뒤집었어요</p>
+      </div>`);
+  },
+  // 단계 이름 → 위쪽 빨간 진행 막대 (유튜브 페이지 로딩 막대처럼). 반전 순간에 초록으로
+  step(t){
+    $('stStep').textContent = t;
+    const m = /^(\d)\/4/.exec(t);
+    const p = m ? [0, .14, .38, .6, .8][+m[1]] : {'알고리즘 분석': .06, '반대 영상 모으기': .6, '내가 올린 화면': .88, '반전': 1}[t];
+    const bar = $('stProg');
+    if (bar && p != null){ bar.style.width = (p * 100) + '%'; bar.classList.toggle('flip', t === '반전'); }
+  },
+  log(text, cls){
+    if (!this.on) return;
+    text = String(text);
+    if (this.HIDE.some(r => r.test(text))) return;
+    this.q.push([text, cls||'']); this.pump();
+  },
   pump(){
     if (this.timer) return;
     const tick = () => {
       if (!this.q.length){ this.timer = null; return; }
       const box = $('log'), n = this.skip ? this.q.length : this.q.length > 40 ? 4 : this.q.length > 12 ? 2 : 1;
-      for (let i=0;i<n && this.q.length;i++){ const [t,c] = this.q.shift(); const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; box.appendChild(d); }
+      let hold = false;
+      for (let i=0;i<n && this.q.length;i++){
+        const [t,c] = this.q.shift(); const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; box.appendChild(d);
+        if (c === 'big'){ hold = true; break; }   // 큰 초록 문장은 읽을 시간을 준다
+      }
       while (box.children.length > 240) box.firstChild.remove();
-      this.timer = setTimeout(tick, this.skip ? 0 : this.q.length > 12 ? 18 : 55);
+      this.timer = setTimeout(tick, this.skip ? 0 : hold ? 900 : this.q.length > 12 ? 18 : 55);
     };
     tick();
   },
@@ -558,13 +590,46 @@ const Stage = {
     }
     return out;
   },
+  // 캡처가 없을 때(샘플·다시 보기): 예비 풀의 실제 영상으로 진짜 유튜브 홈처럼. 피드 카테고리 비중대로 고른다
+  prefetch(feed, theme){
+    if (!this.prep) this.prep = this.realScreens(feed, theme).catch(e => { console.warn('가짜 유튜브 화면 준비 실패', e); return null; });
+    return this.prep;
+  },
+  async realScreens(feed, theme){
+    const list = feed && feed.length ? feed : SAMPLE.feed, cnt = {};
+    list.forEach(v => { cnt[v.cat] = (cnt[v.cat] || 0) + 1; });
+    const cats = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a]);
+    const all = (await loadPool()).filter(v => !DEAD.has(v.id) && !v.global && v.secs > 180 && v.views > 20000);
+    const byCat = Object.fromEntries(cats.map(c => [c, shuffle(all.filter(v => v.cat === c)).slice(0, 30)]));
+    const bag = shuffle(cats.flatMap(c => Array(Math.max(1, Math.round(cnt[c] / list.length * 12))).fill(c)));
+    const pick = [];
+    for (let k = 0; pick.length < 52 && k < 400; k++){ const v = byCat[bag[k % bag.length]]?.shift(); if (v) pick.push(v); }
+    const ok = await Promise.all(pick.map(v => thumbOk(v.id)));
+    const alive = pick.filter((v, i) => ok[i]);
+    const per = 12, n = Math.min(4, Math.floor(alive.length / per));
+    if (n < 2) return null;
+    const chips = ['전체', ...cats.slice(0, 5).map(c => CATS[c]), '실시간', '최근에 업로드된 동영상'];
+    const logo = `<span class="fl"><svg viewBox="0 0 29 20"><rect width="29" height="20" rx="5.5" fill="#ff0033"/><path d="M11 5.5v9l7.5-4.5z" fill="#fff"/></svg>YouTube<sup>KR</sup></span>`;
+    const out = [];
+    for (let f = 0; f < n; f++){
+      const cards = alive.slice(f * per, f * per + per).map(v => `<div class="fc"><div class="ft"><img alt="" src="${esc(v.thumb)}"><em>${esc(v.dur)}</em></div>
+        <div class="fd"><i class="fv" style="background:${avaColor(v.channel)}">${esc(String(v.channel || '?').trim().charAt(0))}</i>
+        <div><b>${esc(v.title)}</b><span>${esc(v.channel)}</span><span>조회수 ${views(v.views)} · ${ago(v.at)}</span></div></div></div>`).join('');
+      out.push(`<div class="fyt ${theme === 'dark' ? 'dark' : 'light'}"><div class="fb">${logo}<span class="fs">검색</span><i class="fa"></i></div>
+        <div class="fch">${chips.map((c, i) => `<span${i ? '' : ' class="on"'}>${esc(c)}</span>`).join('')}</div><div class="fg">${cards}</div></div>`);
+    }
+    return out;
+  },
   // 올린 캡처를 처음엔 천천히, 점점 빠르게 넘기다 마지막 장에서 멈춘다
   async flipThrough(shots, feed, theme){
-    this.stopBeat(); await this.drain();
+    this.stopBeat();
+    const real = shots.length ? null : Promise.race([this.prefetch(feed, theme), sleep(this.skip ? 0 : 1400).then(() => null)]);
+    await this.drain();
     this.step('내가 올린 화면'); $('stPhase').textContent = '';
+    const fakes = shots.length ? null : ((await real) || this.fakeScreens(feed, theme));
     $('log').classList.add('hidden'); $('stage').classList.add('sliding');
-    const sl = $('slides'); sl.classList.remove('hidden', 'inv');
-    const frames = shots.length ? shots.map(s => s.url) : this.fakeScreens(feed, theme);
+    const sl = $('slides'); sl.classList.remove('hidden', 'inv', 'mirror');
+    const frames = shots.length ? shots.map(s => s.url) : fakes;
     const n = frames.length, show = i => {
       sl.innerHTML = (shots.length ? `<img alt="올린 캡처 ${i+1}" src="${frames[i]}">` : frames[i]) + `<span class="count">${i+1} / ${n}</span>`;
     };
@@ -574,20 +639,29 @@ const Stage = {
     }
     await this.wait(900);
   },
-  // 색반전: 광과민성 예방을 위해 초당 2회 이하의 부드러운 펄스로 전환 (모션 감소 설정 시 즉시 반전)
+  // 반전 = 거울 뒤집기: 가운데 세로축이 빛나고 → 화면이 거울처럼 돌아 좌우·색이 뒤집힌 세계가 나오고 → 초록 ebuTuoY 로고
+  // (깜빡임 없음. 모션 감소 설정이면 돌지 않고 바로 뒤집힌 화면)
   async flicker(){
-    const sl = $('slides'), fl = $('flash');
+    const sl = $('slides'), fl = $('flash'), seam = $('stSeam'), mark = $('stMark');
     this.step('반전'); $('stPhase').textContent = '알고리즘 반전';
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduced){
-      for (const ms of [520, 460, 420]){ sl.classList.toggle('inv'); await this.wait(ms); }
+    sl.style.transition = 'none';
+    if (reduced || this.skip || !sl.animate){
+      sl.classList.add('inv', 'mirror');
+      if (!this.skip){ mark.classList.add('on'); await this.wait(800); }
+      return;
     }
-    sl.classList.add('inv');
-    if (!reduced && !this.skip){
-      fl.style.transition = 'none'; fl.style.opacity = .4; void fl.offsetWidth;
-      fl.style.transition = 'opacity .4s'; fl.style.opacity = 0;
-    }
-    await this.wait(320);
+    seam.classList.add('on');
+    await this.wait(340);
+    const P = 'perspective(1800px) ';
+    await sl.animate([{transform: P + 'rotateY(0deg)'}, {transform: P + 'rotateY(90deg)'}], {duration: 430, easing: 'cubic-bezier(.55,0,.8,.35)', fill: 'forwards'}).finished.catch(() => {});
+    sl.classList.add('inv', 'mirror');
+    await sl.animate([{transform: P + 'rotateY(-90deg)'}, {transform: P + 'rotateY(0deg)'}], {duration: 560, easing: 'cubic-bezier(.15,.75,.3,1)', fill: 'forwards'}).finished.catch(() => {});
+    seam.classList.remove('on');
+    fl.style.transition = 'none'; fl.style.opacity = .22; void fl.offsetWidth;
+    fl.style.transition = 'opacity .5s'; fl.style.opacity = 0;
+    mark.classList.add('on');
+    await this.wait(1000);
   },
   async reveal(theme){
     setTheme(theme);
@@ -596,6 +670,7 @@ const Stage = {
     st.style.transition = 'opacity .45s'; st.style.opacity = 0;
     await sleep(this.skip ? 0 : 450);
     st.classList.add('hidden'); document.body.style.overflow = '';
+    $('stMark')?.classList.remove('on'); $('stSeam')?.classList.remove('on');
     animateCards();
   }
 };
@@ -608,6 +683,8 @@ function themesFor(imgs){
   const ls = imgs.map(i => i.lum ?? 0.5).sort((a,b)=>a-b), med = ls[Math.floor(ls.length/2)];
   return med >= 0.5 ? {shot:'light', site:'dark'} : {shot:'dark', site:'light'};
 }
+// '게임' → '게임이에요', '음악' → '음악이에요', '뉴스/정치' → '뉴스/정치예요' (마지막 글자 받침으로)
+function ieyo(w){ const ch = String(w).replace(/[^가-힣]/g, '').slice(-1); return w + (ch && (ch.charCodeAt(0) - 0xAC00) % 28 ? '이에요' : '예요'); }
 // 분석 결과를 텍스트로 쏟아내기
 function logAnalysis(A, raw){
   LOG(`영상 ${A.n}개 판독 완료`, 'h');
@@ -617,7 +694,7 @@ function logAnalysis(A, raw){
     LOG(`${CATS[id].padEnd(8,'　')} ${'█'.repeat(Math.round(p*40)) || '·'} ${pct(p)}%`, p ? '' : 'dim'));
   LOG('관심사 키워드: ' + (A.keywords||[]).slice(0,24).map(k=>k.w).join(' · '), 'k');
   const top = CAT_IDS.map(id => [id, A.catCount[id]||0]).sort((a,b)=>b[1]-a[1])[0];
-  LOG(`내 피드의 ${pct(top[1]/A.n)}%는 ${CATS[top[0]]}예요`, 'big');
+  LOG(`내 피드의 ${pct(top[1]/A.n)}%는 ${ieyo(CATS[top[0]])}`, 'big');
   if (A.summary) LOG(A.summary, 'k');
 }
 function logPlan(A){
@@ -843,7 +920,7 @@ async function run(){
 async function runSample(){
   const A = JSON.parse(JSON.stringify(SAMPLE)); A.allChannels = []; A.shotTheme = 'light'; A.siteTheme = 'dark';
   const p = profileFromInputs(); if (p.mbti||p.age||p.gender) A.profile = p;
-  Stage.open();
+  Stage.open(); Stage.prefetch(A.feed, 'light');
   LOG('$ ebutuoy analyze --sample', 'h');
   LOG('샘플 피드: 가상의 사용자 한 명의 유튜브 홈 화면', 'dim');
   logAnalysis(A, null);
@@ -862,6 +939,7 @@ async function replay(){
   if (!STATE) return;
   const A = STATE.A;
   Stage.open(); window.scrollTo(0,0);
+  if (!images.length) Stage.prefetch(A.feed, A.shotTheme || 'light');
   LOG('$ ebutuoy replay', 'h');
   logAnalysis(A, null);
   await Stage.wait(1200);
