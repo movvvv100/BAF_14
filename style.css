@@ -568,7 +568,7 @@ body.in-article #gauge{opacity:0;pointer-events:none}
 .atlas-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .atlas-labels span{position:absolute;left:0;top:0;white-space:nowrap;font:600 11.5px/1 var(--font);letter-spacing:.3px;color:rgba(238,242,255,.85);
   padding:3px 7px;border-radius:10px;background:rgba(5,10,24,.55);border:1px solid rgba(217,180,106,.25);transition:opacity .3s}
-.atlas-hud{position:absolute;left:18px;top:16px;max-width:360px;pointer-events:none;color:#e6ecff}
+.atlas-hud{position:absolute;left:12px;top:12px;max-width:380px;padding:12px 16px;border-radius:14px;background:rgba(5,10,24,.82);pointer-events:none;color:#e6ecff}
 .atlas-hud .ah-eye{font:600 11px var(--font);letter-spacing:0;color:#7fb8ff}
 .atlas-hud .ah-big{margin-top:8px}
 .atlas-hud .ah-big b{display:block;font-family:var(--font);font-size:34px;font-weight:800;color:#3fd068;line-height:1.1}
@@ -583,7 +583,7 @@ body.in-article #gauge{opacity:0;pointer-events:none}
 .atlas-tip{position:absolute;left:0;top:0;width:260px;padding:9px 12px;border-radius:10px;background:rgba(6,12,28,.92);border:1px solid rgba(127,184,255,.35);
   color:#eef2ff;font-size:12.5px;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .15s}
 .atlas-tip small{display:block;font:600 10.5px var(--font);margin-bottom:3px}
-.atlas-tip b{display:block;font-weight:600}
+.atlas-tip b{display:block;font-weight:600;overflow-wrap:anywhere;word-break:normal}
 .atlas-tip span{color:rgba(238,242,255,.55);font-size:11.5px}
 .atlas.empty canvas{display:none}
 @media(max-width:700px){.atlas-hud{max-width:none;right:16px}.atlas-hud .ah-big b{font-size:26px}}
@@ -1394,6 +1394,8 @@ html.touch .vg-go{padding-left:16px}
 .rc-card.fit2 .rc-diff .rows .r{min-height:19px}
 .rc-card.fit2 .rc-diff .dir{min-height:28px}
 .rc-back{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 14px;border-radius:22px;border:1px solid var(--line);background:var(--text);color:var(--bg);font:700 14px var(--font);box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
+/* 넓은 화면에서는 장 판(1040px) 오른쪽 빈 곳에 세워 두어 범례·글을 가리지 않는다 */
+@media(min-width:1400px){.rc-back{left:auto;right:10px;bottom:28px;transform:none;flex-direction:column;justify-content:center;gap:3px;width:60px;height:auto;padding:10px 4px;border-radius:16px;font-size:12px;line-height:1.3;text-align:center;word-break:keep-all}}
 .rc-back[hidden]{display:none}
 .rc-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:640px){.rc-back{bottom:calc(64px + env(safe-area-inset-bottom))}}
