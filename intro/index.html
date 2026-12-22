@@ -785,8 +785,9 @@ function renderLauncher(){
   $('#openyt').onclick=async()=>{tip('');app.innerHTML=`<div class="view splash"><i class="ytmark big"></i></div>`;await wait(800);renderHome()};dispatchEvent(new Event('ix:launcher'))}
 function chips(){const top=Object.entries(weights).sort((a,b)=>b[1]-a[1]).map(([k])=>k);const ks=[...top,...Object.keys(TOPIC).filter(k=>!top.includes(k))];
   return `<span data-tp="" class="${feedTopic?'':'on'}">전체</span>`+ks.map(k=>`<span data-tp="${k}" class="${feedTopic===k?'on':''}">${TOPIC[k][0]}</span>`).join('')}
-// 발표 시연용: 주소에 ?flower 를 붙이면 꽃꽂이 영상이 첫 화면에 섞여 나오고, 하나를 고르면 다음 추천이 꽃꽂이로 쏠린다
-const FLOWER=new URLSearchParams(location.search).has('flower'),FSB='꽃꽂이·플라워',isFl=v=>v.sb===FSB;
+// 꽃꽂이 영상이 첫 화면에 섞여 나오고, 하나를 고르면 다음 추천이 꽃꽂이로 쏠린다(발표 시연용).
+// 사이트의 '도입부 체험' 입구(intro/)로 들어오면 늘 켜짐. 14기 피드 실험 참가자(?s=코드)는 공정하게 꺼 둠. 끄려면 ?noflower
+const FQ=new URLSearchParams(location.search),FLOWER=FQ.has('flower')||(!FQ.get('s')&&!FQ.has('noflower')),FSB='꽃꽂이·플라워',isFl=v=>v.sb===FSB;
 function mix(L){const g={};shuffle([...L]).forEach(v=>(g[v.tp]=g[v.tp]||[]).push(v));const ks=shuffle(Object.keys(g)),o=[];for(let i=0;i<200&&o.length<L.length;i++)for(const k of ks)if(g[k][i])o.push(g[k][i]);return o}
 function feedPool(){
   const L=longs().filter(v=>!feedTopic||v.tp===feedTopic);if(feedTopic)return shuffle(L);
