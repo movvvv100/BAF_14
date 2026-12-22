@@ -31,6 +31,7 @@ svg{width:22px;height:22px;flex:none}
 .logo::after{content:"";border:5px solid transparent;border-right:7px solid #fff;margin-left:-5px}
 .hud .brand{font-size:14px;text-shadow:0 1px 3px #0009}
 .steps{display:flex;gap:5px;margin-inline:auto;flex-wrap:wrap;justify-content:center}
+@media(min-width:760px){.steps{position:absolute;left:50%;transform:translateX(-50%)}.hud .brand{margin-right:auto}}   /* 단계 칩을 화면 가운데(폰·안내 문구와 같은 축)에 */
 .steps span{padding:3px 10px;border-radius:99px;background:#0005;color:#fffa;font-size:12px;font-weight:500;letter-spacing:-.1px;white-space:nowrap;backdrop-filter:blur(6px)}
 .steps span.on{background:#fff;color:#1a1410;font-weight:600}
 .steps span.done{color:#fff6}
@@ -650,7 +651,7 @@ const faint=()=>{if($('#intro')&&state!=='skip'&&sndOn())ALARM.start(true)};
 if(navigator.userActivation?.hasBeenActive)setTimeout(faint,300);['pointerdown','keydown'].forEach(n=>addEventListener(n,faint,{capture:true}));
 /* 소리 끄기/켜기 (건너뛰기 아래): 알람·단톡 알림음 모두. 설정은 이 브라우저에 기억 */
 const sndOn=()=>{try{return localStorage.getItem('ix:snd')!=='0'}catch(e){return true}};
-const sndBtn=$('#sndbtn');{const al=()=>{const r=$('#skip')?.getBoundingClientRect();if(!r||!r.width)return;sndBtn.style.top=(r.bottom+8)+'px';sndBtn.style.right=(innerWidth-r.right+(r.width-34)/2)+'px'};al();addEventListener('resize',al);document.fonts?.ready.then(al)}   // 소리 버튼을 건너뛰기 버튼 바로 아래 가운데에
+const sndBtn=$('#sndbtn');{const al=()=>{const r=$('#skip')?.getBoundingClientRect();if(!r||!r.width)return;sndBtn.style.top=(r.bottom+8)+'px';sndBtn.style.right=(innerWidth-r.right)+'px'};al();addEventListener('resize',al);document.fonts?.ready.then(al)}   // 소리 버튼을 건너뛰기 버튼 바로 아래, 오른쪽 끝을 맞춰서
 const sndLabel=()=>{const on=sndOn(),t=on?'소리 끄기':'소리 켜기';sndBtn.setAttribute('aria-label',t);sndBtn.title=t;sndBtn.setAttribute('aria-pressed',String(!on))};sndLabel();
 sndBtn.onclick=()=>{const on=!sndOn();try{localStorage.setItem('ix:snd',on?'1':'0')}catch(e){}if(window.CHAT?.snd)CHAT.snd.on=on;
   if(!on)ALARM.stop();else if($('#intro'))ALARM.start(true);else if(ringing&&(state==='lie'||state==='sit'))ALARM.start();sndLabel()};
