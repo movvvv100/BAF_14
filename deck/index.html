@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ebuTuoY 최종 발표</title>
 <meta name="claude:search" content="데이터 시각화 팀 프로젝트의 최종 발표 슬라이드. 화살표 키나 단추로 한 장씩 넘겨 보는 어두운 남색 바탕의 HTML 발표 자료로, 문제 정의, 데이터, 작동 방식, 시연, 시각화 설계, 결과와 한계 순서이며 부록이 붙어 있다.">
-<link rel="stylesheet" href="deck.css?v=1222zk">
+<link rel="stylesheet" href="deck.css?v=1222v3">
 </head>
 <body>
 <div id="stage">
@@ -29,7 +29,7 @@
 설명보다 먼저, 여러분이 직접 한 번 해 보시면 좋겠습니다. 휴대폰을 꺼내 주세요.</aside>
 </section>
 
-<section class="slide" id="join" data-title="14기 피드 실험" data-sec="120" data-stage="체험">
+<section class="slide" id="join" data-title="14기 피드 실험" data-sec="100" data-stage="체험">
   <header><p class="eyebrow">직접 해 보기</p><h1>14기 피드 실험</h1><p class="lede">토요일 아침, <b class="accent">영상 5개 고르기</b>. 약 2분</p></header>
   <div class="body g75">
     <div>
@@ -54,7 +54,7 @@
 [준비] 발표 전에 '발표 화면 열기'로 계단 화면을 새 탭에 띄워 두고, 그 탭으로 전환해서 보여 준다. QR과 입장 코드는 그 화면 왼쪽 위에 있다.
 "QR을 찍으면 토요일 아침 침대에서 눈을 뜹니다. 폰을 집고 영상을 다섯 개만 골라 주세요."
 (올라오는 동안) "한 분씩 계단에 올라오고 있습니다. 같은 주제를 연속으로 고를수록 위 칸으로 갑니다."
-1분 30초쯤 '마감 · 모두 결과 보기'를 누르고 다음 장으로.
+1분 15초쯤 '마감 · 모두 결과 보기'를 누르고 다음 장으로.
 [와이파이가 안 되면] 코드 없이 다음 장으로 넘어가면 가짜 참가자 시연이 나온다.</aside>
 </section>
 
@@ -231,14 +231,14 @@
           <div><span><b>남들은 뭘 볼까</b>지금 한국 인기 영상, 분석할 때마다 새로</span><em>50<small>개</small></em></div>
           <div><span><b>세계는 뭘 볼까</b>10개 나라 인기 영상으로 만든 지도</span><em>3,716<small>개</small></em></div>
           <div><span><b>내 또래는 뭘 볼까</b>연령대별 시청 설문 (CJ메조미디어)</span><em>1,000<small>명</small></em></div>
-          <div><span><b>비상용 영상</b>매일 모으는 영상에서 15개 카테고리로 골라 둠</span><em>5,574<small>개</small></em></div>
+          <div><span><b>매일 아침 모으는 영상</b>한국 채널 3,805개의 최근 영상, 한국 90% · 해외 10%</span><em>22,131<small>개</small></em></div>
         </div></div>
     </div>
   </div>
   <aside class="notes">발표자: ____  (평가: 데이터 처리와 분석 — 출처)
 "왼쪽 큰 카드가 주인공입니다. 이용자가 올린 캡처를 구글의 AI인 Gemini가 읽어서 제목, 채널, 카테고리, 관심사 키워드로 바꿉니다. 제 피드는 영상 21개였고, 칸 색이 카테고리입니다."
-"이것만으로는 많은지 적은지 모르니까 네 가지와 나란히 놓습니다. 남들은 뭘 보는지(지금 한국 인기 영상 50개), 세계는 뭘 보는지(10개 나라 인기 영상 3,716개), 비상용 영상 약 5,500개, 그리고 내 또래는 뭘 보는지(시청 설문 1,000명)입니다."
-[세부] 한국 인기 영상 50개 = YouTube Data API 인기 차트(분석 때마다). 지도 = 2026-12-22 수집. 비상용 영상 = 5,574개(tools/make_pool.py, 2026-12-18), 원본은 팀원(석유빈)의 개인 프로젝트 outside-the-feed가 YouTube RSS + Data API로 매일 모은 116,006개. 설문 = CJ메조미디어 2026 타겟 분석 리포트, 15~59세 온라인 설문.
+"이것만으로는 많은지 적은지 모르니까 네 가지와 나란히 놓습니다. 남들은 뭘 보는지(지금 한국 인기 영상 50개), 세계는 뭘 보는지(10개 나라 인기 영상 3,716개), 그리고 내 또래는 뭘 보는지(시청 설문 1,000명), 마지막으로 저희가 매일 아침 모으는 영상 2만 2천 개입니다."
+[세부] 한국 인기 영상 50개 = YouTube Data API 인기 차트(분석 때마다). 지도 = 2026-12-22 수집. 매일 아침 모으는 영상 = data/pool/ (tools/collect_daily.py, GitHub Actions 매일 06:07, 12/18부터 12/22까지 4번 실행해 22,131개. 한국 채널 3,805개의 RSS·업로드 목록 + 인기 차트, 쇼츠·도박 제외, 하루 약 1만 개 중 한국 9,000 · 해외 900). 비상용 영상 = 5,574개(tools/make_pool.py, 2026-12-18, 한도가 끝났을 때만), 원본은 팀원(석유빈)의 개인 프로젝트 outside-the-feed가 YouTube RSS + Data API로 매일 모은 116,006개. 설문 = CJ메조미디어 2026 타겟 분석 리포트, 15~59세 온라인 설문.
 [부록] 설문 연령대별 표본: 10대 68, 20대 215, 30대 217, 40대 242(2025년판), 50대 258. MBTI 점수는 근거 데이터 없이 팀이 만든 값(사이트에도 밝힘).
 [부록] outside-the-feed: 팀원(석유빈)이 따로 만든 수집기. YouTube RSS + Data API, GitHub Actions로 매일 수집. 원본 한국어 72,065 / 해외 43,941.</aside>
 </section>
@@ -272,7 +272,7 @@
 "그다음 YouTube API로 자주 나온 채널 정보와 지금 한국 인기 영상 50개를 받아 비교 기준을 만듭니다. 제 피드는 엔터테인먼트가 43%인데, 한국 인기 영상에서는 8%입니다."
 "Gemini가 한 번 더 채널 성향을 읽고 반대 검색어를 만듭니다. 야구를 보는 사람에게는 배구 하이라이트, 같은 관심사 안의 다른 것입니다."
 "마지막으로 미리 모아 둔 영상과 유튜브 검색에서 후보를 찾고, AI가 하나씩 보면서 내 피드와 너무 비슷한 영상은 뺍니다. 그렇게 12칸짜리 화면 5개를 채웁니다. 쇼츠와, 이미 내 피드에 나온 채널은 뺍니다."
-[세부] 분석 한 번 = Gemini 3번(캡처 읽기, 반대 검색어, 비슷한 영상 거르기. 후보마다 내 피드와 얼마나 다른지 0~1점을 매겨 낮으면 뺌). 유튜브 검색은 모아 둔 영상으로 모자랄 때와 반대 입장 칸에만(모두 검색으로 채우던 예전 방식은 13~15번). 캡처 밝기로 사이트 색(밝게·어둡게)도 정함.
+[세부] 분석 한 번 = Gemini 3번(캡처 읽기, 반대 검색어, 비슷한 영상 거르기. 후보마다 내 피드와 얼마나 다른지 0~1점을 매겨 낮으면 뺌). 유튜브 검색은 모아 둔 영상으로 모자랄 때와 반대 입장 칸에만(12/22 시뮬레이션에서 분석 한 번에 5~11번. 모두 검색으로 채우던 예전 방식은 9~14번). 캡처 밝기로 사이트 색(밝게·어둡게)도 정함.
 [근거 코드] js/app.js run(): readScreens(Gemini) → deepChannels·trendDist(YouTube) → makePlan(Gemini) → js/anti.js buildFeed(모아 둔 영상 + YouTube) → judge(Gemini). gemini()는 JSON 응답 모드, 모델 4개 차례로, 500·503이면 재시도.</aside>
 </section>
 
@@ -282,21 +282,55 @@
     <div class="slots" data-slots data-in></div>
     <div class="kinds" data-in>
       <div style="--kc:#6f8cff"><i></i><span><b>같은 관심사, 다른 것</b>야구 → 배구</span><em>4</em></div>
-      <div style="--kc:#ffd166"><i></i><span><b>사각지대 인기</b>내 피드에 거의 안 나온 카테고리의 인기 영상</span><em>4</em></div>
-      <div style="--kc:#d28bff"><i></i><span><b>반대 입장</b>같은 주제, 반대 의견 (기술 낙관 → 비판)</span><em>2</em></div>
+      <div style="--kc:#ffd166"><i></i><span><b>사각지대 인기</b>내 피드에 0~1개인 카테고리만. 0개면 그 분야 인기 영상</span><em>4</em></div>
+      <div style="--kc:#d28bff"><i></i><span><b>반대 입장</b>같은 주제, 반대 의견. 성향이 뚜렷할 때만 (기술 낙관 → 비판)</span><em>2</em></div>
       <div style="--kc:#56d0e8"><i></i><span><b>해외 인기</b>다른 나라 지금 인기 영상</span><em>1</em></div>
       <div style="--kc:#f1f3fa"><i></i><span><b>마이너 · 방금 올라옴</b>내가 보던 카테고리에서 조회수 2,000회 이하이거나 막 올라온 영상</span><em>1</em></div>
     </div>
   </div>
-  <p class="foot">같은 구성으로 다섯 화면, 모두 60개. 칸마다 왜 반대인지 이유가 붙어요</p>
+  <p class="foot">내 관심 키워드가 제목에 있거나, 내 피드 제목과 낱말이 2개 이상 겹치면 빼요. 같은 구성으로 다섯 화면, 모두 60개</p>
   <aside class="notes">발표자: ____
 "반대 피드 한 화면은 12칸입니다. 같은 관심사 안의 다른 것 넷, 내 피드에 거의 안 나온 카테고리의 인기 영상 넷, 같은 주제의 반대 입장 둘, 해외 인기 하나, 그리고 내 분야의 마이너 영상이나 막 올라온 영상 하나."
 "카테고리, 나라, 조회수는 계산으로 정하고, 반대 입장과 '얼마나 다른지'는 Gemini가 점수를 매깁니다."
-[세부] 12칸 배치는 js/data.js의 CONFIG.LAYOUT, 칸별 기준은 js/anti.js(반대 피드 v2, PR #32). 사각지대는 PR #35 기준: 내 피드에 0~1개 나온 카테고리만, 0개를 먼저. 내 피드와 너무 비슷한 영상(의미 거리 0.5 미만)은 뺌. 영상은 아침마다 모은 저장본을 먼저 쓰고 모자랄 때만 검색.
+"반대 입장은 성향이 뚜렷할 때만 씁니다. 기술 영상이 몇 개 있다고 기술 낙관론자로 보지 않고, 같은 쪽 영상이 많이 쌓였을 때만 반대 의견을 넣습니다. 그리고 제목에 제 관심 키워드가 들어가 있거나 제 피드 영상과 제목이 비슷하면 뺍니다."
+[세부] 12칸 배치는 js/data.js의 CONFIG.LAYOUT, 칸별 기준은 js/anti.js(반대 피드 v2 PR #32, 엄격하게 고친 v3 PR #35). 의미 거리 기준: 같은 관심사·사각지대 0.5 이상, 마이너·방금 0.4 이상, 반대 입장은 입장 점수 0.4 이상. 제목 겹침: 피드 제목과 낱말 2개 이상(반대 입장은 3개), 관심 키워드 상위 10개. 영상은 아침마다 모은 저장본을 먼저 쓰고 모자랄 때만 검색.
+[성향 판단 기준] 기술: 기술 영상 6개 이상 · 피드의 15% 이상 · 찬반 평균 ±0.5 이상 · 80% 이상이 한쪽. 정치: 5개 이상 · 10% 이상 · ±0.4 · 75%. 아이돌: 같은 이름이 제목 5개 이상 · 피드의 8% 이상. 셋 다 아니면 생활 습관의 반대(예: 밤샘 → 아침 루틴). js/app.js judgeAxes.
 [부록] 비율(4·4·2·1·1)은 팀이 정한 값. 근거 기록 없음 → 동훈님 확인. 칸 종류마다 참고한 연구는 js/anti.js 머리 주석(Steck 2018 보정 추천, Bail 2018 반대 관점 노출의 역효과 등).</aside>
 </section>
+<section class="slide" id="reflect" data-theme="dark" data-title="평균 반사" data-sec="30" data-stage="데이터 처리와 분석">
+  <header><p class="eyebrow">사각지대 고르기</p><h1>평범한 시청자를 거울로 써요</h1><p class="lede">내 피드와 반대 피드를 반씩 섞으면 <b class="accent">평범한 시청자의 피드</b>가 되도록 골라요</p></header>
+  <div class="body g66">
+    <div class="card" data-in>
+      <p class="k accent">평균 반사</p>
+      <p class="formula">반대 = 2 × 평균 − 나</p>
+      <p class="s">평균 = 나이·성별 10개 그룹의 유튜브 시청 설문(CJ메조미디어). 0보다 작으면 0</p>
+      <h3 style="margin-top:30px">이 비중이 큰 카테고리부터 사각지대로</h3>
+      <p class="s">내 피드에 <b style="color:var(--ink)">0개</b>면 그 분야 가장 인기 있는 영상<br>내 피드에 <b style="color:var(--ink)">1개</b>면 조회수 중간(상위 10~50%)<br><b style="color:var(--ink)">2개 이상</b>이면 사각지대로 치지 않아요</p>
+    </div>
+    <div class="card" data-in>
+      <p class="k">제 피드 21개로 계산하면</p>
+      <div class="db refl">
+        <div class="r"><span class="nm" data-cat="24"></span><div class="tr"><i class="ln" style="left:0%;width:86%"></i><i class="c" style="left:0%"></i><i class="b" style="left:6%"></i><i class="a" style="left:86%"></i></div><span class="v"><b>43%</b> · 3% · <u>0%</u></span></div>
+        <div class="r"><span class="nm" data-cat="1"></span><div class="tr"><i class="ln" style="left:0%;width:29%"></i><i class="a" style="left:0%"></i><i class="b" style="left:20%"></i><i class="c" style="left:29%"></i></div><span class="v"><b>0%</b> · 10% · <u>15%</u></span></div>
+        <div class="r"><span class="nm" data-cat="27"></span><div class="tr"><i class="ln" style="left:0%;width:28%"></i><i class="a" style="left:0%"></i><i class="b" style="left:19%"></i><i class="c" style="left:28%"></i></div><span class="v"><b>0%</b> · 10% · <u>14%</u></span></div>
+        <div class="r"><span class="nm" data-cat="25"></span><div class="tr"><i class="ln" style="left:0%;width:24%"></i><i class="a" style="left:0%"></i><i class="b" style="left:17%"></i><i class="c" style="left:24%"></i></div><span class="v"><b>0%</b> · 8% · <u>12%</u></span></div>
+        <div class="r"><span class="nm" data-cat="20"></span><div class="tr"><i class="ln" style="left:10%;width:10%"></i><i class="a" style="left:10%"></i><i class="b" style="left:18%"></i><i class="c" style="left:20%"></i></div><span class="v"><b>5%</b> · 9% · <u>10%</u></span></div>
+        <div class="r ax"><span></span><div class="tr"><em style="left:0">0%</em><em style="left:50%">25%</em><em style="left:100%">50%</em></div><span></span></div>
+      </div>
+      <div class="lg2"><span><i class="me"></i>내 피드</span><span><i class="ref"></i>평범한 시청자</span><span><i class="anti"></i>반대 피드</span></div>
+    </div>
+  </div>
+  <p class="foot">Steck, Calibrated Recommendations, RecSys 2018의 ‘목표 비율 맞추기’에서 목표를 평균의 반대편으로 뒤집었어요. 설문에 없는 카테고리는 바닥값 3%</p>
+  <aside class="notes">발표자: ____  (평가: 데이터 처리와 분석 — 분석 기법)
+"사각지대는 그냥 '안 본 카테고리'가 아니라, 평범한 시청자를 거울로 써서 고릅니다."
+"반대 비중은 평균의 두 배에서 내 비중을 뺀 값입니다. 제 피드는 엔터테인먼트가 43%인데 평범한 시청자는 3%라, 반대 피드에서는 0입니다. 대신 한 번도 안 나온 영화/애니와 교육이 평균보다 많은 15%, 14%를 받습니다."
+"그리고 엄격하게, 내 피드에 한 번도 없으면 그 분야 인기 영상을, 한 번 나왔으면 중간 인기 영상을 꺼내고, 두 번 이상 나온 카테고리는 사각지대로 치지 않습니다."
+[세부] js/anti.js reflect(). 평균 = js/data.js STEREO.ageGender 10개 그룹(각 그룹 합을 1로 맞춘 뒤 평균). 반대 비중이 0보다 큰 카테고리 중 내 피드 0개 → 1개 순, 비중 큰 순으로 최대 6개. 3개가 안 되면 2개짜리로 채움. 0개 카테고리 영상도 AI 거리 0.6 미만이면 뺌.
+[숫자] 제 피드(24:9,26:3,10:2,17:2,22:2,20:1,23:1,28:1) 기준 나 · 평균 · 반대: 엔터 42.9 · 3.1 · 0.0, 영화/애니 0 · 9.9 · 14.5, 교육 0 · 9.5 · 14.0, 뉴스/정치 0 · 8.3 · 12.1, 게임 4.8 · 9.1 · 9.9 (%). 이 피드의 사각지대 = 영화/애니, 교육, 뉴스/정치, 여행, 자동차, 동물.
+[질문 대비] 설문에 자동차·과학기술·코미디·사회 값이 없어 바닥값 3%. 사용자 본인 나이대가 아니라 10개 그룹 전체 평균.</aside>
+</section>
 
-<section class="slide" id="longtail" data-theme="dark" data-title="모은 영상의 조회수" data-sec="30" data-stage="데이터 처리와 분석">
+<section class="slide" id="longtail" data-theme="dark" data-title="모은 영상의 조회수" data-sec="25" data-stage="데이터 처리와 분석">
   <header><p class="eyebrow">직접 모은 데이터</p><h1>일주일이 지나도 10개 중 3개는 2,000회도 안 돼요</h1><p class="lede">저희가 모은 영상 11만 6천 개 중, 올라온 지 일주일 넘었을 때 조회수를 잰 19,087개</p></header>
   <div class="body fill">
     <div class="card longtail" data-in>
@@ -315,32 +349,35 @@
 [부록] 반대 피드 중 이 왼쪽 구간에서 꺼내는 건 12칸 중 1칸(마이너: 내 분야, 2,000회 이하. 같은 칸에 '방금 올라옴'도 번갈아 들어감). 쇼츠 포함(19,087개 중 7,238개).</aside>
 </section>
 
-<section class="slide pool" id="pool" data-theme="dark" data-title="할당량과 예비 풀" data-sec="40" data-stage="데이터 처리와 분석">
-  <header><p class="eyebrow">데이터 처리</p><h1>유튜브 사용 한도가 끝나도 사이트는 멈추지 않아요</h1><p class="lede">검색만으로는 하루 6명밖에 못 써요. 그래서 <b class="accent">미리 모아 둔 영상</b>을 먼저 써요</p></header>
+<section class="slide pool" id="pool" data-theme="dark" data-title="할당량과 매일 모으는 영상" data-sec="25" data-stage="데이터 처리와 분석">
+  <header><p class="eyebrow">데이터 처리</p><h1>검색 대신, 매일 아침 영상을 모아 둬요</h1><p class="lede">유튜브 검색은 하루 100번뿐이라, <b class="accent">모아 둔 영상</b>에서 먼저 찾아요</p></header>
   <div class="body g66">
     <div class="card" data-in>
-      <p class="k">하루에 할 수 있는 유튜브 검색</p>
-      <p class="qbig"><b>100</b>번</p><p class="qcap">한 명이 분석할 때마다 반대 영상을 여러 번 찾아요<br>그래서 하루 <b style="color:var(--ink)">6명</b>이면 다 써요</p>
-      <div class="quota"><i style="--f:15">1명</i><i style="--f:15">2명</i><i style="--f:15">3명</i><i style="--f:15">4명</i><i style="--f:15">5명</i><i style="--f:15">6명</i><i class="rest" style="--f:10">남음</i></div>
+      <p class="k">하루 검색 100번으로 몇 명이 쓸 수 있나</p>
+      <p class="s" style="margin-top:26px">예전: 검색으로만 채우면 한 명에 13~15번</p>
+      <div class="quota"><i style="--f:15">1</i><i style="--f:15">2</i><i style="--f:15">3</i><i style="--f:15">4</i><i style="--f:15">5</i><i style="--f:15">6</i><i class="rest" style="--f:10"></i></div>
+      <p class="s" style="margin-top:22px">지금: 모아 둔 영상 먼저, 한 명에 5~11번</p>
+      <div class="quota now"><i style="--f:7">1</i><i style="--f:7">2</i><i style="--f:7">3</i><i style="--f:7">4</i><i style="--f:7">5</i><i style="--f:7">6</i><i style="--f:7">7</i><i style="--f:7">8</i><i style="--f:7">9</i><i style="--f:7">10</i><i style="--f:7">11</i><i style="--f:7">12</i><i style="--f:7">13</i><i style="--f:7">14</i><i class="rest" style="--f:2"></i></div>
       <div class="qscale"><span>0번</span><span>50번</span><span>100번</span></div>
-      <h3 style="margin-top:40px">한도가 끝나면 <span class="accent">비상용 영상</span>으로 알아서 바꿔요</h3>
-      <p class="s">반대 피드, 다리 놓기, 7일 루틴이 그대로 돼요</p>
+      <h3 style="margin-top:30px">하루 <span class="accent">6명 → 14명쯤</span></h3>
+      <p class="s">한 명 평균 7번 (시뮬레이션 3명, 12월 22일)</p>
     </div>
     <div class="card sievecard" data-in>
-      <p class="k">비상용 영상 만들기</p>
+      <p class="k">매일 아침 6시, 자동으로</p>
       <div class="sieve">
-        <div><span>매일 자동으로<br>모아 온 영상</span><b>116,006개</b></div>
-        <div><span>쇼츠, 너무 짧은 영상,<br>도박, 지워진 영상 빼기</span><b>26,918개</b></div>
-        <div class="fin"><span>15개 카테고리,<br>한국·해외 반반</span><b>5,574개</b></div>
+        <div><span>한국 채널 3,805개의<br>최근 영상 + 인기 차트</span><b>매일</b></div>
+        <div><span>쇼츠·도박·지워진 영상 빼고<br>한국 90% · 해외 10%</span><b>1만 개</b></div>
+        <div class="fin"><span>12월 18일부터<br>쌓은 영상 (겹치면 하나로)</span><b>22,131개</b></div>
       </div>
+      <p class="s" style="margin-top:22px">한도가 아예 끝나면 비상용 영상 5,574개로 알아서 바꿔요</p>
     </div>
   </div>
   <aside class="notes">발표자: ____  (평가: 데이터 처리 방법, 재현 가능성, 웹 완성도)
-"YouTube 검색은 하루에 100번까지 할 수 있습니다. 한 명이 분석할 때마다 반대 영상을 여러 번 찾아야 해서, 하루 6명 정도면 다 씁니다. 발표나 시연 중에 한도가 끝나면 사이트가 멈춰 버리는 문제가 있었습니다."
-"그래서 아침마다 모아 둔 영상을 먼저 쓰고, 모자랄 때만 검색합니다. 한도가 아예 끝났을 때를 위한 비상용 영상도 만들었습니다. 매일 자동으로 모아 온 영상 11만 개 정도에서, 쇼츠와 3분 이하, 도박 영상, 카테고리 없는 영상을 빼고, 카테고리마다 한국과 해외 최근 영상을 골랐습니다. 지워진 영상은 썸네일이 404인지 확인해서 뺐습니다. 그래서 약 5,500개, 15개 카테고리가 모두 들어 있습니다."
-"한도가 끝나면 사이트가 알아서 이 풀로 바꿔, 반대 피드와 다리 놓기, 7일 루틴이 YouTube 호출 없이 그대로 동작합니다. Gemini는 분석 한 번에 3번 부릅니다."
-[세부 숫자] 수집 원본 116,006개(석유빈 개인 프로젝트 outside-the-feed, YouTube RSS + Data API, GitHub Actions로 매일) → 조건 통과 26,918개 → 최종 5,574개(한국 2,786 · 해외 2,788). tools/make_pool.py, 2026-12-18 생성. 할당량: 검색 1번 100단위, 하루 10,000단위, 분석 1번에 검색 13~15번(약 1,500단위).
-[근거 코드] js/app.js yt(): 403 quota면 ytOut=true → poolApi/poolFeed. 사이트 주소에 ?pool을 붙이면 한도를 쓰지 않고 이 모드로 시험 가능. 풀에서 고를 때도 썸네일을 한 번 더 확인(thumbOk).</aside>
+"YouTube 검색은 하루 100번까지입니다. 반대 영상을 모두 검색으로 찾으면 한 명에 13~15번이라 하루 여섯 명이면 끝났습니다."
+"그래서 매일 아침 6시에 한국 채널 3,800여 개의 최근 영상과 인기 차트에서 영상 1만 개를 골라 쌓아 둡니다. 지금 2만 2천 개입니다. 이걸 먼저 쓰니 검색은 한 명에 5~11번, 하루 열네 명 정도가 쓸 수 있습니다."
+[세부] tools/collect_daily.py + .github/workflows/daily.yml (매일 06:07). 채널마다 RSS, 막히면 업로드 목록(playlistItems). 하루 약 3,600단위(검색 0번). data/pool/kr_<카테고리>.json · global.json, 실행 기록 data/pool/meta.json (12/18 · 12/21 · 12/21 · 12/22). 검색 횟수: 12/22 시뮬레이션 실제 피드 5번, 60대 가상 인물 11번(정치 성향이 뚜렷해 반대 입장 검색), 체험용 예시 5번.
+[비상용] 수집 원본 116,006개(석유빈 개인 프로젝트 outside-the-feed) → 조건 통과 26,918개 → 5,574개(tools/make_pool.py, 12/18). js/app.js yt(): 403·429 quota면 ytOut=true → poolApi/poolFeed. 주소에 ?pool을 붙이면 이 모드로 시험.
+[질문 대비] 돈을 내도 검색 한도는 늘지 않음(구글 심사 필요). 구글 계정·프로젝트를 여러 개 써서 한도를 늘리는 건 YouTube 정책 위반이라 하지 않음.</aside>
 </section>
 
 <section class="slide" id="metric" data-theme="dark" data-title="편향 지수" data-sec="35" data-stage="데이터 처리와 분석">
@@ -365,7 +402,7 @@
 [부록] 15개 카테고리 기준(ln 15로 나눔). 12칸이 다 달라도 15개 중 12개라 0이 아니라 8. 카테고리 안의 관점 차이는 이 지수로 못 잰다. 자세한 건 부록.</aside>
 </section>
 
-<section class="slide" id="atlas" data-theme="dark" data-title="콘텐츠 지도" data-sec="45" data-stage="데이터 처리와 분석">
+<section class="slide" id="atlas" data-theme="dark" data-title="콘텐츠 지도" data-sec="40" data-stage="데이터 처리와 분석">
   <header><p class="eyebrow">분석 기법</p><h1>세계 인기 영상 중 제 피드와 닮은 건 9.4%뿐이에요</h1><p class="lede">점 하나가 영상 하나, <b class="accent">내용이 비슷한 영상끼리</b> 가까이 모였어요</p></header>
   <div class="body g75 fill">
     <div class="mapcard">
@@ -395,7 +432,7 @@
 </section>
 
 <!-- ───────── 시연: 영상 자리는 일부러 비워 둠 ───────── -->
-<section class="slide" id="demo1" data-theme="dark" data-title="시연 1 뒤집기" data-sec="75" data-stage="시연">
+<section class="slide" id="demo1" data-theme="dark" data-title="시연 1 뒤집기" data-sec="70" data-stage="시연">
   <header class="has-live"><a class="live" href="https://baf14.vercel.app/#feed" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 1 · 피드 탭</p><h1>캡처 몇 장이 반대 영상 60개로</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo1.mp4 로 저장하면 deck.js가 자동으로 넣어 재생 버튼을 단다.
@@ -420,7 +457,7 @@
 [주의] 한도가 끝나 예비 영상으로 채워지면 반대 피드 위에 그 안내 문장이 뜬다. 녹화는 한도가 남아 있는 오전에.</aside>
 </section>
 
-<section class="slide" id="demo2" data-theme="dark" data-title="시연 2 체험" data-sec="90" data-stage="시연">
+<section class="slide" id="demo2" data-theme="dark" data-title="시연 2 체험" data-sec="80" data-stage="시연">
   <header class="has-live"><a class="live" href="https://baf14.vercel.app/#explore" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 2 · 체험 탭</p><h1>내 알고리즘을 우주와 빙산으로</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo2.mp4 -->
@@ -465,7 +502,7 @@
 [리허설] 46초. 남는 시간에 ‘관심사 키워드’나 ‘나이·성별로 맞힌 내 피드’ 카드를 한 장 더 보여 줘도 됨.</aside>
 </section>
 
-<section class="slide" id="demo4" data-theme="dark" data-title="시연 4 바꾸기" data-sec="65" data-stage="시연">
+<section class="slide" id="demo4" data-theme="dark" data-title="시연 4 바꾸기" data-sec="60" data-stage="시연">
   <header class="has-live"><a class="live" href="https://baf14.vercel.app/#s-spectrum" target="_blank" rel="noopener">사이트에서 보기</a><p class="eyebrow">시연 4 · 리캡 탭 아래쪽</p><h1>남들과 비교하고, 내 피드 바꿔 보기</h1></header>
   <div class="body g84">
     <!-- 시연 영상 자리: assets/demo4.mp4 -->
@@ -488,7 +525,7 @@
 </section>
 
 <!-- ───────── 설계 ───────── -->
-<section class="slide" id="design" data-theme="dark" data-title="시각화 설계" data-sec="50" data-stage="설계와 구현">
+<section class="slide" id="design" data-theme="dark" data-title="시각화 설계" data-sec="45" data-stage="설계와 구현">
   <header><p class="eyebrow">색과 축의 규칙</p><h1>한 카테고리는 끝까지 한 색이에요</h1><p class="lede">우주, 지도, 리포트, 리캡까지 같은 15색. 색을 한 곳에서 정해 모든 그림이 같이 써요</p></header>
   <div class="body">
     <div class="swatches" data-swatches></div>
@@ -520,7 +557,7 @@
 [참고] 어두운 바탕(유니버스·빙산·지도)은 CAT_NEON, 밝은 카드(리캡·리포트)는 CAT_COLOR. 같은 색상, 밝기만 다름. 위 15색 견본은 CAT_COLOR.</aside>
 </section>
 
-<section class="slide" id="web" data-theme="dark" data-title="웹 구조" data-sec="40" data-stage="설계와 구현">
+<section class="slide" id="web" data-theme="dark" data-title="웹 구조" data-sec="35" data-stage="설계와 구현">
   <header><p class="eyebrow">웹 구조</p><h1>그림은 내 브라우저가 그리고, API 키는 서버가 지켜요</h1><p class="lede">서버는 AI와 유튜브에 <b class="accent">대신 요청해 주는 일만</b> 해요</p></header>
   <div class="body">
     <div class="arch">
@@ -550,12 +587,12 @@
 [세부] 12월 22일 기준 PR 40개 중 38개 합침, 2개는 닫음. 질문이 나오면 부록 F.</aside>
 </section>
 
-<section class="slide" id="choices" data-theme="dark" data-title="구현 과정의 선택" data-sec="45" data-stage="설계와 구현">
+<section class="slide" id="choices" data-theme="dark" data-title="구현 과정의 선택" data-sec="40" data-stage="설계와 구현">
   <header><p class="eyebrow">구현 과정의 선택</p><h1>막혔던 네 곳, 이렇게 풀었어요</h1><p class="lede">AI가 짠 코드를 <b class="accent">실행, 정확성, 보안</b> 순서로 다시 확인했어요</p></header>
   <div class="body fill">
     <div class="fixes" data-in>
       <div class="card"><p class="p">API 키가 공개 코드에 그대로 노출</p><h3>키는 서버에 두고, 서버가 대신 요청해요</h3><p class="e">코드를 공개해도 키는 안전해요</p></div>
-      <div class="card"><p class="p">유튜브 검색 한도로 하루 분석 6번</p><h3>매일 아침 영상을 미리 모아 둬요</h3><p class="e">검색을 아끼고, 한도가 끝나도 결과가 나와요</p></div>
+      <div class="card"><p class="p">유튜브 검색 한도로 하루 분석 6번</p><h3>매일 아침 영상 1만 개를 모아 둬요</h3><p class="e">한 명당 검색이 절반 아래로, 한도가 끝나도 결과가 나와요</p></div>
       <div class="card"><p class="p">삭제된 영상이 빈 칸으로 표시</p><h3>삭제된 영상은 자동으로 걸러요</h3><p class="e">모아 둘 때와 보여 줄 때 두 번 확인</p></div>
       <div class="card"><p class="p">영상 3,716개 지도는 실시간 계산이 무거움</p><h3>미리 계산해 두고 불러와요</h3><p class="e">빨리 뜨고, 다시 만들어도 같은 결과</p></div>
     </div>
@@ -563,7 +600,7 @@
   <aside class="notes">발표자: ____  (평가: 결과 해석과 결론 — 구현 이해도. 코드를 짠 사람이 맡는 게 좋음)
 "만들면서 부딪힌 문제 네 가지입니다."
 "첫째, 처음엔 브라우저 코드에 API 키가 그대로 있었습니다. FastAPI로 작은 서버를 만들어 키를 숨겼습니다."
-"둘째, YouTube 검색 한도 때문에 하루 6번밖에 분석이 안 됐습니다. 한도가 끝나면 미리 모아 둔 영상 5,574개로 자동으로 바꿉니다."
+"둘째, YouTube 검색 한도 때문에 하루 6번밖에 분석이 안 됐습니다. 매일 아침 영상을 모아 두고 먼저 써서 한 명당 검색을 절반 아래로 줄였고, 한도가 끝나면 비상용 영상 5,574개로 바꿉니다."
 "셋째, 예비 풀에 이미 지워진 영상이 섞이면 회색 빈 칸이 생겼습니다. 썸네일 주소가 살아 있는지 확인해서, 풀을 만들 때 한 번, 화면에 올릴 때 한 번 더 걸러 냅니다."
 "넷째, 콘텐츠 지도는 브라우저에서 계산하기 무거워서 미리 계산해 파일로 넣었고, 난수를 고정해서 다시 돌려도 같은 지도가 나옵니다."
 [그 밖에] AI가 쓴 리포트 요약이 실제 숫자와 어긋났다(예전 요약은 ‘스포츠와 예능 비중이 높다’고 했지만 실제로는 엔터테인먼트 43%, 노하우/스타일 14% 순). 그래서 카테고리 비율을 많은 순으로 AI에게 주고 그 숫자를 근거로 다시 쓰게 했고, 이미 저장된 결과는 숫자로 문장을 직접 만든다.
@@ -600,8 +637,31 @@
 [부록] 비교 기준 = 지금 한국 인기 영상 50개(+1 스무딩). 인기 차트가 보통 사람의 시청과 같지는 않음. 마이너 기준 2,000회 이하, 빙산 수심·카드 등급·물 위 10%는 연출.
 [검증 못 한 것] Gemini 카테고리 분류 정확도, 반대 영상이 정말 '반대'인지, 영상 수가 적으면 편향 지수가 높게 나오는 점.</aside>
 </section>
+<section class="slide" id="versus" data-theme="dark" data-title="예전 방식과 비교" data-sec="30" data-stage="결과와 한계">
+  <header><p class="eyebrow">새 방식 검증</p><h1>같은 피드로 돌려 보니, 검색은 줄고 더 넓어졌어요</h1><p class="lede">피드 3개를 예전 방식과 지금 방식으로, 실제 사이트 코드로 돌린 결과 (12월 22일)</p></header>
+  <div class="body">
+    <table class="cmp" data-in>
+      <thead><tr><th></th><th>실제 피드 (74개)</th><th>60대 가상 인물</th><th>체험용 예시</th></tr></thead>
+      <tbody>
+        <tr><td>유튜브 검색 횟수</td><td>14 → <b>5</b></td><td>14 → <b>11</b></td><td>9 → <b>5</b></td></tr>
+        <tr><td>반대 피드에 나온 카테고리 수</td><td>9 → <b>12</b></td><td>8 → <b>11</b></td><td>11 → <b>13</b></td></tr>
+        <tr><td>반대 방식 6가지 중 실제로 들어간 수</td><td>4 → <b>6</b></td><td>5 → <b>6</b></td><td>5 → <b>6</b></td></tr>
+        <tr><td>모르는 분야 영상의 조회수 중간값</td><td>5.6만 → <b>13만</b></td><td>2.4만 → <b>99만</b></td><td>9.6만 → <b>36만</b></td></tr>
+        <tr><td>평균 반사 목표와의 차이 (낮을수록 좋음)</td><td>0.90 → 0.90</td><td>1.25 → <b>1.02</b></td><td>0.93 → <b>0.71</b></td></tr>
+        <tr class="worse"><td>피드와의 내용 거리 (높을수록 멂)</td><td>0.45 → 0.43</td><td>0.43 → 0.41</td><td>0.49 → 0.53</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="foot">채점은 만든 모델과 다른 모델로: 다국어 문장 임베딩(내용 거리). 같은 관심사 안에서 넓히는 칸이 있어, 내용 거리는 두 피드에서 조금 가까워졌어요</p>
+  <aside class="notes">발표자: ____  (평가: 결과 해석과 결론 — 결론의 근거)
+"새 방식이 정말 나은지, 같은 피드 세 개를 예전 방식과 지금 방식으로 돌려 비교했습니다. 실제 피드, 60대 가상 인물, 사이트 체험용 예시입니다."
+"세 피드 모두 유튜브 검색이 줄었고, 더 많은 카테고리가 나왔고, 저희가 정한 반대 방식 여섯 가지가 모두 들어갔습니다. 모르는 분야에서는 더 인기 있는 영상이 나옵니다."
+"다만 내용 거리는 두 피드에서 조금 가까워졌습니다. 같은 관심사 안에서 천천히 넓히는 칸이 있기 때문이고, 한계로 밝혀 둡니다."
+[방법] 캡처 읽기 결과를 같은 입력으로 고정하고 실제 사이트 코드를 브라우저(Playwright)에서 실행. 예전 = 12/18 main(반대 피드 v1), 지금 = 12/22 main(v3, PR #35). 내용 거리 = paraphrase-multilingual-mpnet 임베딩으로 피드에서 가장 가까운 영상 3개와의 거리 평균. 반대 방식 6가지 = 같은 카테고리 안 다른 것, 반대 입장, 내 분야 마이너, 방금 올라옴, 사각지대 인기, 해외.
+[질문 대비] 실행마다 AI 답이 달라 숫자가 조금씩 흔들림(실제 피드의 내용 거리 0.41~0.48). 별도 평가자(Gemini) 재미 점수도 세 피드 모두 올랐지만 이날 Gemini 503 오류로 일부만 채점돼 표에서 뺌. 100만 회 이상 영상은 실제 피드 3 → 8개(모르는 분야 인기 영상이 의도).</aside>
+</section>
 
-<section class="slide" id="when" data-theme="dark" data-title="언제 내려가나" data-sec="20" data-stage="결과와 한계">
+<section class="slide" id="when" data-theme="dark" data-title="언제 내려가나" data-sec="15" data-stage="결과와 한계">
   <header><p class="eyebrow">결과 더 보기</p><h1>새로운 카테고리를 볼 때만 내려가요</h1><p class="lede">제 피드에서 영상 1개를 더 봤을 때, <b class="accent">어떤 영상이냐에 따라</b> 달라져요</p></header>
   <div class="body fill">
     <div class="card offer" data-in>
@@ -617,7 +677,7 @@
 [숫자] 피드 24:9,26:3,10:2,17:2,22:2,20:1,23:1,28:1 (21개), 가중치 3. 처음 35.46. +교육(27) 29.61, +스포츠(17) 34.79, +노하우/스타일(26, 3개) 36.01, +엔터(24) 39.99. 영상 1개, 피드 1개 기준(n=1).</aside>
 </section>
 
-<section class="slide" id="sum" data-theme="dark" data-title="정리" data-sec="20" data-stage="결과와 한계">
+<section class="slide" id="sum" data-theme="dark" data-title="정리" data-sec="15" data-stage="결과와 한계">
   <header><p class="eyebrow">정리</p><h1>네 가지 질문에 이렇게 답했어요</h1></header>
   <div class="body fill">
     <div class="sum4" data-in>
@@ -704,14 +764,14 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
   <header><p class="eyebrow">부록 A</p><h1>한도가 끝나면 무엇이 달라지나요?</h1></header>
   <div class="body">
     <div class="qa">
-      <div class="card"><p class="k">유튜브 한도</p><h3>하루 10,000단위, 검색 한 번 100</h3><p class="s">검색으로만 채우면 분석 한 번에 13~15번. 인기 목록과 영상 정보는 1단위라 거의 안 써요</p></div>
+      <div class="card"><p class="k">유튜브 한도</p><h3>하루 10,000단위, 검색 한 번 100</h3><p class="s">검색으로만 채우면 분석 한 번에 13~15번, 지금은 아침에 모은 영상을 먼저 써서 5~11번. 인기 목록과 영상 정보는 1단위</p></div>
       <div class="card me"><p class="k accent">한도 이후</p><h3>비상용 영상에서 대신 찾아 줘요</h3><p class="s">검색어 단어가 맞는 영상을 찾아 유튜브 대답과 같은 모양으로 돌려줘요. 유튜브 API를 쓰는 분석이 모두 그대로 돼요</p></div>
-      <div class="card"><p class="k">달라지는 점</p><h3>‘지금 인기’가 아니라 최근 수집분</h3><p class="s">12월 18일에 모아 둔 영상이에요. 검색어와 맞는 영상이 없으면 같은 카테고리 영상으로 채워요</p></div>
+      <div class="card"><p class="k">달라지는 점</p><h3>‘지금 인기’가 아니라 최근 수집분</h3><p class="s">비상용 영상은 12월 18일에 모아 둔 영상이에요. 검색어와 맞는 영상이 없으면 같은 카테고리 영상으로 채워요</p></div>
       <div class="card"><p class="k">Gemini</p><h3>분석 한 번에 3번</h3><p class="s">캡처 읽기, 반대 검색어 만들기, 비슷한 영상 거르기. 실패하면 모델 4개를 차례로 다시 시도해요</p></div>
     </div>
   </div>
   <aside class="notes">질문: "API 한도는 어떻게 했나요?" / "시연 중에 한도가 끝나면?"
-근거: js/app.js yt() 403 quota → ytOut, poolApi(검색·영상 정보 흉내), poolFeed. tools/make_pool.py. 사이트 주소 ?pool 로 한도 없이 시험.</aside>
+근거: js/app.js yt() 403·429 quota → ytOut, poolApi(검색·영상 정보 흉내), poolFeed. tools/make_pool.py. 사이트 주소 ?pool 로 한도 없이 시험.</aside>
 </section>
 
 <section class="slide" id="qa-bias" data-theme="dark" data-title="부록 B 편향 지수 공식" data-sec="0" data-stage="부록">
@@ -796,6 +856,6 @@ Spotify(Anderson 외, WWW 2020), 그림 9. 2018.7→2019.7 다양성이 늘어�
 </div>
 <div id="rail"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="deck.js?v=1222zk"></script>
+<script src="deck.js?v=1222v3"></script>
 </body>
 </html>
