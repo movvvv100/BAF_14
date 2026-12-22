@@ -327,7 +327,7 @@
     <div class="sec anchor" id="s-universe">
       <span class="eyebrow">01장 · 알고리즘 유니버스</span>
       <h2>당신의 알고리즘은 작은 태양계예요</h2>
-      <p class="lead"><span id="uniBridge"></span>행성 넓이 = 내 피드 속 비중, <b>나에게 가까울수록</b> 한국 인기 영상보다 많이 나오는 카테고리예요. 별을 누르면 반대 영상이 열려요.</p>
+      <p class="lead"><span id="uniBridge"></span>행성 넓이 = 내 피드 속 비중, <b>나에게 가까울수록</b> 평균 시청자보다 많이 나오는 카테고리예요. 별을 누르면 반대 영상이 열려요.</p>
       <div class="uni-scroll" id="uniScroll" data-hint="스크롤하면 행성이 각자의 궤도로 흩어져요"><div class="universe" id="uniBox"><svg id="uniSvg" role="img" aria-label="알고리즘 유니버스"></svg><div class="uni-hud" id="uniHud"></div></div></div>
     </div>
 
@@ -335,7 +335,7 @@
     <div class="sec anchor" id="s-voyage">
       <span class="eyebrow">02장 · 나의 시점</span>
       <h2>이번엔 '나' 행성 위에 서서 올려다봐요</h2>
-      <p class="lead">가까이 떠 있을수록 한국 인기 영상보다 많이 나오는 카테고리예요. 원근 때문에 크기는 정확히 비교할 수 없으니, 정확한 비중은 이름표 숫자로 보세요. 끌어서 둘러볼 수 있어요.</p>
+      <p class="lead">가까이 떠 있을수록 평균 시청자보다 많이 나오는 카테고리예요. 원근 때문에 크기는 정확히 비교할 수 없으니, 정확한 비중은 이름표 숫자로 보세요. 끌어서 둘러볼 수 있어요.</p>
       <div class="voyage" id="voyage"><div class="vg-stage" id="vgStage"><div class="vg-fallback">이 브라우저에서는 3D 체험을 지원하지 않아요. 아래 빙산으로 이어서 보세요.</div></div></div>
     </div>
 
@@ -385,9 +385,9 @@
           <div class="blind" id="rBlind"></div>
         </div>
         <div class="panel wide" id="pCompare">
-          <h3>내 피드 vs 한국 인기 영상</h3>
+          <h3>내 피드 vs 평균 시청자</h3>
           <p class="desc" id="rCompareDesc"></p>
-          <div class="legend dbl"><span><i class="a" style="background:var(--accent)"></i>내 피드</span><span><i class="b" style="border-color:var(--text-3)"></i>한국 인기 영상</span><span class="lg-note">선 = 두 값의 차이</span></div>
+          <div class="legend dbl"><span><i class="a" style="background:var(--accent)"></i>내 피드</span><span><i class="b" style="border-color:var(--text-3)"></i>평균 시청자</span><span class="lg-note">선 = 두 값의 차이</span></div>
           <div class="bars" id="rBars"></div>
           <details><summary>표로 보기</summary><div id="rTable"></div></details>
         </div>
@@ -448,7 +448,7 @@
         </div>
         <div class="panel wide">
           <h3>피드 지도</h3>
-          <p class="desc">비슷한 피드일수록 가까이 놓여요. <span class="mk" style="--c:var(--accent)">내 피드</span><span class="mk" style="--c:var(--series-2)">한국 인기 영상</span><span class="mk" style="--c:var(--series-1)">실제 사람들·친구</span><span class="mk" style="--c:var(--text-3)">MBTI별로 예상한 피드</span></p>
+          <p class="desc">비슷한 피드일수록 가까이 놓여요. <span class="mk" style="--c:var(--accent)">내 피드</span><span class="mk" style="--c:var(--series-2)">평균 시청자</span><span class="mk" style="--c:var(--series-1)">실제 사람들·친구</span><span class="mk" style="--c:var(--text-3)">MBTI별로 예상한 피드</span></p>
           <p class="desc">15개 카테고리 비중(제곱근)을 주성분 분석으로 두 축에 줄였어요. 가로·세로 눈금은 같은 크기이고, 축 끝 이름은 그쪽으로 갈수록 많아지는 카테고리예요. 점 크기는 종류 구분용이에요.</p>
           <div class="map" id="mapBox"><svg id="mapSvg" role="img" aria-label="피드 지도"></svg></div>
           <p class="desc map-hint" id="mapHint" hidden></p>
@@ -645,16 +645,16 @@
 </div>
 
 <script src="js/vendor/d3.min.js"></script>
-<script src="js/data.js?v=1222f"></script>
-<script src="js/app.js?v=1223d"></script>
-<script src="js/anti.js?v=1223a"></script>
+<script src="js/data.js?v=1223avg"></script>
+<script src="js/app.js?v=1223avg"></script>
+<script src="js/anti.js?v=1223avg"></script>
 <script src="js/people.js"></script>
-<script src="js/viz.js?v=1223b"></script>
-<script src="js/explore.js?v=1223f"></script>
+<script src="js/viz.js?v=1223avg"></script>
+<script src="js/explore.js?v=1223avg"></script>
 <script src="js/taste.js?v=1222i"></script>
-<script src="js/yt-ui.js?v=1222ab"></script>
+<script src="js/yt-ui.js?v=1223avg"></script>
 <script src="js/tabs.js?v=1222u"></script>
-<script src="js/recap.js?v=1222r"></script>
+<script src="js/recap.js?v=1223avg"></script>
 <script src="js/viewer.js?v=1222f"></script>
 <script src="js/intro-entry.js?v=1222a"></script>
 <script src="js/hint.js"></script>
@@ -664,7 +664,7 @@
 <script type="module">
   let expMod, atlMod;
   const loadTab = tab => {
-    if (tab === 'explore' && !expMod) expMod = import('./js/immersive.js?v=1222n').catch(e => { expMod = null; console.warn(e); });
+    if (tab === 'explore' && !expMod) expMod = import('./js/immersive.js?v=1223avg').catch(e => { expMod = null; console.warn(e); });
     if (tab === 'recap' && !atlMod) atlMod = import('./js/atlas.js?v=1222o').catch(e => { atlMod = null; console.warn(e); });
   };
   const sync = () => loadTab(document.body.dataset.tab);

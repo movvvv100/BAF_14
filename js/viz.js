@@ -8,7 +8,6 @@ const Viz = (() => {
 
   /* ───────── 공통 계산 ───────── */
   const shares = A => CAT_IDS.map(id => (A.catCount[id]||0) / (A.n||1));
-  const trendShares = A => { if (!A.trend) return null; const t = Object.values(A.trend).reduce((a,b)=>a+b,0)||1; return CAT_IDS.map(id => (A.trend[id]||0)/t); };
   function stereo(mbti, age, gender){
     const v = STEREO.base.slice();
     const add = row => row && row.forEach((x,i) => v[i] += x);
@@ -59,12 +58,10 @@ const Viz = (() => {
       return `<div class="cell" data-step="${step}" style="background:var(--seq-${step});color:var(--seq-ink-${step},var(--text))" data-tip="${esc(CATS[id])}: ${A.catCount[id]}개 (${pct(s)}%)"><span class="n">${esc(CATS[id]).replace('/','/<wbr>')}</span><span class="p">${pct(s)}%</span></div>`;
     }).join('');
 
-    if (A.trend && Object.values(A.trend).some(v => +v > 0)){
-      const tn = Object.values(A.trend).reduce((a,b)=>a+b,0)||1, ts = id => (A.trend[id]||0)/tn;
-      $('rCompareDesc').textContent = `${COUNTRY[A.mainCountry]||A.mainCountry} 인기 영상 ${tn}개와 비교 · 가로축 = 카테고리 비중(%) · 위쪽은 내 피드에 더 많은 카테고리, 아래쪽은 인기 영상에 더 많은 카테고리`;
-      pairBars('rBars', 'rTable', ids.map(share), ids.map(ts), ['내 피드','한국 인기 영상'], [C.mine, C.pred]);
-      $('pCompare').classList.remove('hidden');
-    } else $('pCompare').classList.add('hidden');
+    // 평균 시청자(CJ메조미디어 설문)와 비교. 설문에 없는 카테고리는 null → '설문 없음'
+    $('rCompareDesc').textContent = '평균 시청자 = CJ메조미디어 시청 설문 1,000명 · 가로축 = 카테고리 비중(%) · 위쪽은 내 피드에 더 많은 카테고리, 아래쪽은 평균 시청자가 더 많이 보는 카테고리';
+    pairBars('rBars', 'rTable', ids.map(share), ids.map(id => AVG_HAS.has(id) ? avgOf(id) : null), ['내 피드', AVG_NAME], [C.mine, C.pred]);
+    $('pCompare').classList.remove('hidden');
 
     // 채널·모르는 세계가 비어 있으면 제목만 남지 않게 칸을 숨긴다
     $('rChannels').closest('.panel').classList.toggle('hidden', !(A.topChannels||[]).length);
@@ -90,13 +87,13 @@ const Viz = (() => {
     const axis = `<div class="db-row db-axis"><span></span><div class="db-track">${ticks.map(t => `<i style="left:${X(t)}">${Math.round(t*100)}%</i>`).join('')}</div><span></span></div>`;
     const grid = `background-image:${ticks.slice(1).map(t => `linear-gradient(90deg,transparent calc(${X(t)} - .5px),var(--line) calc(${X(t)} - .5px),var(--line) calc(${X(t)} + .5px),transparent calc(${X(t)} + .5px))`).join(',') || 'none'}`;
     const row = i => {
-      const lo = Math.min(a[i], b[i]), hi = Math.max(a[i], b[i]), more = a[i] >= b[i], name = esc(CATS[CAT_IDS[i]]);
-      const val = `<b style="color:${colors[0]}">${pct(a[i])}%</b><small>${pct(b[i])}%</small>`;
-      return `<div class="db-row" data-tip="${name} · ${names[0]} ${pct(a[i])}% · ${names[1]} ${pct(b[i])}%">
+      const no = b[i] == null, bi = no ? 0 : b[i], bt = no ? '설문 없음' : pct(b[i]) + '%', lo = no ? a[i] : Math.min(a[i], b[i]), hi = Math.max(a[i], b[i]), more = a[i] >= b[i], name = esc(CATS[CAT_IDS[i]]);
+      const val = `<b style="color:${colors[0]}">${pct(a[i])}%</b><small>${bt}</small>`;
+      return `<div class="db-row" data-tip="${name} · ${names[0]} ${pct(a[i])}% · ${names[1]} ${bt}">
         <span class="name"><i class="db-cat" style="--c:${CAT_COLOR[CAT_IDS[i]]};--cn:${CAT_NEON[CAT_IDS[i]]}"></i>${name}</span>
         <div class="db-track" style="${grid}">
           <b class="db-line" style="left:${X(lo)};width:calc(${X(hi)} - ${X(lo)});background:${more ? colors[0] : 'var(--text-3)'}"></b>
-          <i class="db-b" style="left:${X(b[i])};border-color:${colors[1]}"></i>
+          ${no ? '' : `<i class="db-b" style="left:${X(bi)};border-color:${colors[1]}"></i>`}
           <i class="db-a" style="left:${X(a[i])};background:${colors[0]}"></i>
           <span class="db-val db-tag" style="left:calc(${X(hi)} + 14px)">${val}</span>
         </div>
@@ -106,7 +103,7 @@ const Viz = (() => {
     $(boxId).classList.add('db');
     $(boxId).innerHTML = axis + live.map(row).join('') +
       (gone.length ? `<p class="db-zero"><b>${esc(names[0])}에 안 나온 카테고리 ${gone.length}개</b><span>${gone.map(i => `${esc(CATS[CAT_IDS[i]])}${b[i] > 0 ? ` <small>${pct(b[i])}%</small>` : ''}`).join(' · ')}</span>${gone.some(i => b[i] > 0) ? `<em>옆 숫자는 ${esc(names[1])} 비중</em>` : ''}</p>` : '');
-    if (tableId) $(tableId).innerHTML = `<table><tr><th>카테고리</th><th>${names[0]}</th><th>${names[1]}</th></tr>${[...live, ...gone].map(i=>`<tr><td>${esc(CATS[CAT_IDS[i]])}</td><td>${pct(a[i])}%</td><td>${pct(b[i])}%</td></tr>`).join('')}</table>`;
+    if (tableId) $(tableId).innerHTML = `<table><tr><th>카테고리</th><th>${names[0]}</th><th>${names[1]}</th></tr>${[...live, ...gone].map(i=>`<tr><td>${esc(CATS[CAT_IDS[i]])}</td><td>${pct(a[i])}%</td><td>${b[i] == null ? '설문 없음' : pct(b[i]) + '%'}</td></tr>`).join('')}</table>`;
   }
   function drawCloud(){
     const box = $('rCloud'), W = box.clientWidth, H = box.clientHeight; if(!W || !S) return;
@@ -235,14 +232,14 @@ const Viz = (() => {
       const pts = MBTI_TYPES.map(t => ({kind:'persona', name:t, v:stereo(t, a, g), hi: t===me}));
       this.friends.forEach(f => pts.push({kind:'friend', name:f.name + (f.m?` (${f.m})`:''), v:f.d}));
       (this.people || []).forEach(r => pts.push({kind:'people', name:[r.age, r.gender, r.mbti].filter(Boolean).join(' · ') + (r.src==='karrot' ? ' (모집 참여자)' : ''), v:r.d}));
-      const tr = trendShares(A); if (tr) pts.push({kind:'trend', name:'한국 인기 영상', v:tr});
+      pts.push({kind:'trend', name:AVG_NAME, v:AVG_SHARE});   // 평균 시청자 (js/data.js)
       pts.push({kind:'me', name: S.viewing ? S.viewing.label : '내 피드', v:shares(A)});
       const X = pts.map(p => p.v.map(Math.sqrt));      // 제곱근: 작은 비중 차이도 보이게
-      // 축은 고정관념 페르소나와 친구들로만 정하고, 나와 인기 영상은 그 위에 놓는다
+      // 축은 고정관념 페르소나와 친구들로만 정하고, 나와 평균 시청자는 그 위에 놓는다
       const fit = pts.map((p,i)=>i).filter(i => pts[i].kind==='persona' || pts[i].kind==='friend' || pts[i].kind==='people');
       const {proj, axes} = pca2(fit.map(i=>X[i]), X);
       const W = box.clientWidth, H = box.clientHeight, pad = 46;
-      // 화면 범위: 페르소나·사람들 + '나'까지는 지도 안에 들어오게 (인기 영상만 너무 멀면 가장자리에 표시)
+      // 화면 범위: 페르소나·사람들 + '나'까지는 지도 안에 들어오게 (평균만 너무 멀면 가장자리에 표시)
       const inView = [...fit, pts.length-1];
       const ext = k => { const e = d3.extent(inView, i=>proj[i][k]), m = (e[1]-e[0])*0.12 || 1; return [e[0]-m, e[1]+m]; };
       const dx = ext(0), dy = ext(1);
@@ -290,7 +287,7 @@ const Viz = (() => {
   };
   // 피드 지도의 '나' 색: 설명 문구('초록 점이 나')와 사이트의 '나' 색(유니버스 가운데 행성)에 맞춘 초록. 테마와 상관없이 고정
   const ME_COLOR = 'var(--accent)';   // 색 규칙: 나 = 보라(강조색), 비교 대상 = 회색
-  // 점 라벨 겹침 피하기: 중요한 것(나 → 인기 영상 → 내 MBTI → 나머지)부터 8방향 빈 자리에 여백을 두고 놓는다
+  // 점 라벨 겹침 피하기: 중요한 것(나 → 평균 시청자 → 내 MBTI → 나머지)부터 8방향 빈 자리에 여백을 두고 놓는다
   function placeLabels(svg, G, W, H = 460){
     const boxes = svg.selectAll('text.axis').nodes().map(n => { const b = n.getBBox(); return {x:b.x-3, y:b.y-2, width:b.width+6, height:b.height+4}; });
     G.each(d => boxes.push({x:d.x-7, y:d.y-7, width:14, height:14}));   // 점 자리
@@ -317,7 +314,7 @@ const Viz = (() => {
       ].map(c => ({...c, box:{x:c.bx-3, y:d.y+c.dy-2, width:w+6, height:h+4}}));
       const fits = c => c.box.x >= 4 && c.box.x + c.box.width <= W - 4 && c.box.y >= 12 && c.box.y + c.box.height <= H - 10;
       const free = cands.find(c => fits(c) && !boxes.some(b => hit(c.box, b)));
-      // 빈 자리가 없으면: 덜 중요한 MBTI 이름표는 숨긴다(점에 마우스를 올리면 이름이 나옴). 나·인기 영상·내 MBTI는 겹쳐도 표시
+      // 빈 자리가 없으면: 덜 중요한 MBTI 이름표는 숨긴다(점에 마우스를 올리면 이름이 나옴). 나·평균 시청자·내 MBTI는 겹쳐도 표시
       if (!free && rank(d) === 3){ d3.select(t).attr('display', 'none'); continue; }
       const area = b => boxes.reduce((s, o) => s + Math.max(0, Math.min(b.x+b.width, o.x+o.width) - Math.max(b.x, o.x)) * Math.max(0, Math.min(b.y+b.height, o.y+o.height) - Math.max(b.y, o.y)), 0);
       const pick = free || cands.filter(fits).sort((p, q) => area(p.box) - area(q.box))[0] || cands[0];   // 빈 자리가 없으면 가장 덜 겹치는 자리
