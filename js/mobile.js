@@ -3,6 +3,7 @@
    1 업로드: 유튜브 앱 빈 홈처럼 · 2 분석 전 질문: 칩 고르기 · 아래 떠 있는 메뉴 · 탐사 기록 챕터 진행 막대 · 편향 지수를 머리말로 */
 (() => {
   const mq = matchMedia('(max-width: 640px)');
+  const mqG = matchMedia('(max-width: 1100px)');   // 편향 지수를 머리말에 넣는 폭
   const $ = id => document.getElementById(id);
   const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${extra}>${d}</svg>`;
 
@@ -159,8 +160,10 @@
   /* ── 편향 지수를 머리말로 ── */
   function placeGauge() {
     const g = $('gauge'), hr = document.querySelector('header .hr'); if (!g || !hr) return;
-    if (mq.matches && g.parentElement !== hr) { hr.insertBefore(g, hr.firstChild); g.classList.add('in-head'); }
-    else if (!mq.matches && g.parentElement === hr) { document.body.append(g); g.classList.remove('in-head'); }
+    // 폭 1100px 이하(사이드 패널의 편향 지수가 안 보이는 폭)에서는 머리말에 넣는다.
+    // 오른쪽 아래에 떠 있으면 유니버스 설명 문장 끝 같은 본문을 가려서 (12/21)
+    if (mqG.matches && g.parentElement !== hr) { hr.insertBefore(g, hr.firstChild); g.classList.add('in-head'); }
+    else if (!mqG.matches && g.parentElement === hr) { document.body.append(g); g.classList.remove('in-head'); }
   }
 
   /* ── 상태 맞추기 ── */
@@ -184,6 +187,7 @@
     addEventListener('ebutuoy:render', () => setTimeout(() => { buildStory(); syncNav(); }, 300));
     $('viewResult') && new MutationObserver(() => setTimeout(buildStory, 300)).observe($('viewResult'), { attributes: true, attributeFilter: ['class'] });
     mq.addEventListener('change', () => { placeGauge(); onScroll(); });
+    mqG.addEventListener('change', placeGauge);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

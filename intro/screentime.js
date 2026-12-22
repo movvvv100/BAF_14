@@ -71,4 +71,4 @@ window.ST=(()=>{
   function close(){if(!ov||!ov.classList.contains('on'))return false;ov.classList.remove('on');page=null;
     if(!document.querySelector('.ov.on'))document.querySelector('.screen')?.classList.remove('lt');return true}
   addEventListener('ix:launch',e=>{if(e.detail==='set')showRoot()});
-  return {seg,notify,pickup,skip,total,byApp,hm,clk,close,isOpen:()=>!!ov&&ov.classList.contains('on'),get pickups(){return pickups},get notifs(){return notifs}}})();
+  return {seg,notify,pickup,skip,total,segs:()=>segs.map(s=>({...s})),byApp,hm,clk,close,isOpen:()=>!!ov&&ov.classList.contains('on'),get pickups(){return pickups},get notifs(){return notifs}}})();

@@ -133,6 +133,7 @@ const Viz = (() => {
   }
 
   /* ───────── 5. 다른 사람들: 고정관념 비교 + 피드 지도 ───────── */
+  const SMALL_N = 30;   // 실제 사람 평균을 '참고용'으로 표시하는 인원 기준
   const Others = {
     friends: [], people: [], pplOn: false,
     async load(){
@@ -171,12 +172,15 @@ const Viz = (() => {
     // 실제 사람들(익명 공유)의 나이대·성별 평균 vs 고정관념
     ppl(){
       if (!S || !$('pplPanel')) return;
-      const a = $('sAge').value, g = $('sGender').value;
+      const a = $('sAge').value, g = $('sGender').value, m = $('sMbti').value;
       const label = [a, g !== '선택 안 함' ? g : ''].filter(Boolean).join(' ');
       if (this.pplStatus === 'err'){ $('pplNum').innerHTML = '–'; $('pplText').textContent = this.pplErr || '모두의 피드에 연결하지 못했어요.'; $('pBars').innerHTML = ''; $('pTable').innerHTML = ''; }
       else {
-        const grp = People.group(a, g), pred = stereo('', a, g), pn = '나이·성별로 예상한 피드';
-        $('pplName').textContent = `실제 ${label} 평균 (${grp.n}명)`;
+        const grp = People.group(a, g), pred = stereo(m, a, g);
+        // 인원이 적으면(30명 미만) 평균과 겹침 %가 한 사람만 더해져도 크게 바뀐다 → 숫자는 그대로 두고 '참고용'이라고 밝힌다
+        const few = grp.n > 0 && grp.n < SMALL_N;
+        $('pplName').textContent = `실제 ${label} 평균 (${grp.n}명${few ? ' · 참고용' : ''})`;
+        $('pplPanel').classList.toggle('few', few);
         if (!grp.n){
           $('pplNum').innerHTML = '–';
           $('pplText').textContent = this.pplStatus === 'ok' ? `아직 공유된 ${label} 피드가 없어요. 첫 번째로 올려 주세요.` : '모두의 피드를 불러오는 중…';
@@ -184,8 +188,8 @@ const Viz = (() => {
         } else {
           const hit = Math.round(overlap(grp.avg, pred)*100), mine = Math.round(overlap(shares(S.A), grp.avg)*100);
           $('pplNum').innerHTML = `${hit}<small>%</small>`;
-          $('pplText').textContent = `${pn}가 실제 ${label} ${grp.n}명의 평균 피드와 ${hit}% 겹쳐요. 내 피드는 이 사람들의 평균과 ${mine}% 겹쳐요.${grp.n < 3 ? ' (아직 인원이 적어요)' : ''}`;
-          pairBars('pBars', 'pTable', grp.avg, pred, [`실제 ${label} 평균`, pn], [C.other, C.pred]);
+          $('pplText').innerHTML = `${few ? `<b class="few-note">${grp.n}명 기준이라 참고용이에요.</b>` : ''}<span>${esc(this.predName())}가 실제 ${esc(label)} ${grp.n}명의 평균 피드와 ${hit}% 겹쳐요. 내 피드는 이 사람들의 평균과 ${mine}% 겹쳐요.${few ? ` 사람이 ${SMALL_N}명보다 적어서 한 명만 더 올려도 숫자가 크게 바뀔 수 있어요.` : ''}</span>`;
+          pairBars('pBars', 'pTable', grp.avg, pred, [`실제 ${label} 평균${few ? ` (${grp.n}명, 참고용)` : ''}`, this.predName()], [C.other, C.pred]);
         }
       }
       // 나이대 × 성별 인원표

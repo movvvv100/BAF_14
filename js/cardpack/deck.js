@@ -94,7 +94,7 @@ function catIdByName(name) {
   return k ? +k : 0;
 }
 function toCard(v, key, order) {
-  const r = KIND_R[v.kind];
+  const r = Number.isInteger(v.r) && v.r >= 0 && v.r <= 4 ? v.r : KIND_R[v.kind];   // v2: 점수로 매긴 등급 (js/anti.js grade)
   const ph = !!v.ph;
   const cat = +v.cat || (v.kind === 'cat' ? catIdByName(v.tag) : 0);
   const code = v.kind === 'foreign' ? countryCode(v.tag) : '';

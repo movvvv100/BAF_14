@@ -63,7 +63,7 @@ const Recap = (() => {
     const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
     out.push({name: '제일 많이 나온 카테고리', pad: tTop != null, onfill: share(top) >= .36, inkdark: lum(tc) > .27, sec: 's-report', html: `
       <div class="art"><i style="position:absolute;inset:auto 0 0 0;height:${pc(share(top))}%;background:${tc}"></i>
-        ${tTop != null ? `<i class="rc-band" style="background:${shade(tc, .55)}">한국 인기 영상에선 ${pc(tTop)}%</i>` : ''}</div>
+        ${tTop != null ? `<i class="rc-band" style="background:${shade(tc, .55)}">한국 인기 영상 ${tn}개 중 ${esc(nameOf(top))} ${pc(tTop)}%</i>` : ''}</div>
       <span class="k">제일 많이 나온 카테고리</span>
       <h2 class="t">내 피드의 주인공은<br>${catTag(top)}</h2>
       <div class="huge">${pc(share(top))}<small>%</small></div>
@@ -74,7 +74,15 @@ const Recap = (() => {
       // 차이 막대: 가운데 0에서 오른쪽 = 내 피드에 더 많음, 왼쪽 = 인기 영상에 더 많음.
       // 막대 길이 = 화면에 적힌 두 비율(반올림한 %)의 차이(%p). 양쪽 눈금은 같은 크기(±mx)라 좌우가 왜곡되지 않는다
       const all = ids.map(id => ({id, a: pc(share(id)), b: pc(ts(id) || 0)})).map(r => ({...r, d: r.a - r.b})).filter(r => r.d);
-      const rows = [...all].sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 8).sort((x, y) => y.d - x.d);
+      // 차이가 큰 순서로 8개. 8번째와 차이가 같은 카테고리는 함께 넣는다(같은 −4%p인데 하나만 빠지지 않게).
+      // 그래서 10개를 넘으면 그 같은 값 묶음을 통째로 뺀다 — 어느 쪽이든 같은 값이 갈라지지 않는다
+      const byAbs = [...all].sort((x, y) => Math.abs(y.d) - Math.abs(x.d) || x.id - y.id);
+      let nShow = Math.min(8, byAbs.length);
+      if (nShow < byAbs.length && Math.abs(byAbs[nShow].d) === Math.abs(byAbs[nShow - 1].d)){
+        const tie = Math.abs(byAbs[nShow - 1].d), upTo = byAbs.filter(r => Math.abs(r.d) >= tie).length, above = byAbs.filter(r => Math.abs(r.d) > tie).length;
+        nShow = upTo <= 10 || !above ? Math.min(upTo, 12) : above;
+      }
+      const rows = byAbs.slice(0, nShow).sort((x, y) => y.d - x.d);
       const mine = rows.filter(r => r.d > 0), them = rows.filter(r => r.d < 0).reverse();
       const mx = Math.max(10, Math.ceil(Math.max(0, ...rows.map(r => Math.abs(r.d))) / 10) * 10);
       const pick = g => g.slice(0, 2).map(r => nameOf(r.id)).join('·').length <= 8 ? g.slice(0, 2) : g.slice(0, 1);   // 제목이 두 줄을 넘지 않게

@@ -1,6 +1,18 @@
 /* ═════════ 모바일 (폭 640px 이하) — js/mobile.js가 붙이는 요소와 함께 씀 ═════════ */
 .m-up, #mNav, #mStory { display: none; }
 
+/* 편향 지수: 폭 1100px 이하에서는 떠 있는 상자 대신 머리말 안의 작은 알약 (js/mobile.js placeGauge가 .in-head를 붙임) */
+#gauge.in-head { position: static; box-shadow: none; border: 0; padding: 0 12px; height: 36px; border-radius: 18px; background: var(--surface-2); gap: 8px; opacity: 1 !important; pointer-events: auto !important; }
+#gauge.in-head .g-tube { width: 40px; height: 6px; }
+#gauge.in-head .g-mark { display: none; }
+#gauge.in-head .g-txt { min-width: 0; display: flex; align-items: baseline; gap: 4px; }
+#gauge.in-head .g-txt b { font-size: 15px; margin: 0; }
+#gauge.in-head .g-txt small { font-size: 11px; }
+#gauge.in-head .g-txt span { display: none; }
+#gauge.in-head { margin-right: 8px; flex: none; }
+#gauge.in-head.hidden { display: none; }
+@media (max-width: 1100px) { header .hr { width: auto; } }   /* 알약이 들어갈 자리: 고정 폭이면 검색창 위로 넘친다 */
+
 @media (max-width: 640px) {
   :root { --m-link: #3ea6ff; }
   :root[data-theme="light"] { --m-link: #065fd4; }
@@ -10,15 +22,7 @@
   .logo { font-size: 21px; padding-right: 2px; }
   .logo sup, .icon-btn.bell, #avatar { display: none; }
   .create { width: 40px; height: 40px; padding: 0; justify-content: center; }
-
-  /* 편향 지수: 떠 있는 상자 대신 머리말 안의 작은 알약 */
-  #gauge.in-head { position: static; box-shadow: none; border: 0; padding: 0 12px; height: 36px; border-radius: 18px; background: var(--surface-2); gap: 8px; opacity: 1 !important; pointer-events: auto !important; }
-  #gauge.in-head .g-tube { width: 40px; height: 6px; }
-  #gauge.in-head .g-mark { display: none; }
-  #gauge.in-head .g-txt { min-width: 0; display: flex; align-items: baseline; gap: 4px; }
-  #gauge.in-head .g-txt b { font-size: 15px; margin: 0; }
-  #gauge.in-head .g-txt small { font-size: 11px; }
-  #gauge.in-head .g-txt span { display: none; }
+  #gauge.in-head { margin-right: 0; }
 
   /* 1. 업로드: 유튜브 앱의 빈 홈 화면처럼 */
   .upload { margin: 0 auto 24px; }
