@@ -1,7 +1,7 @@
 // ebuTuoY 발표 슬라이드: 넘기기, 화면 맞춤, 발표자 창, 점검.
 // 주소 옵션: #3 (3번째 장) · ?notes (발표자 창) · ?clean (노란 표시 숨김) · ?code=ABCD (14기 실험 세션 코드)
 const SITE = 'https://baf14.vercel.app/';   // 배포 주소(Vercel). 분석·14기 실험·QR 모두 여기로
-const STAGES = ['체험', '문제 정의', '데이터 처리와 분석', '시연', '설계와 구현', '결과와 한계', '부록'];   // 부록은 시간 합계에서 뺌
+const STAGES = ['체험', '문제 정의', '시연', '데이터 처리와 분석', '설계와 구현', '결과와 한계', '부록'];   // 12/22: 시뮬 → 실험 → 문제 → 라이브 시연 → 방법 설명   // 부록은 시간 합계에서 뺌
 const Q = new URLSearchParams(location.search);
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 // 세션 코드: 주소의 ?code= 가 먼저, 없으면 2장에서 입력해 저장해 둔 코드
