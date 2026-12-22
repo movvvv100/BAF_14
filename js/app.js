@@ -1198,7 +1198,7 @@ $('btnMic').onclick = () => {
   $('q').value = qs[Math.floor(Math.random()*qs.length)]; $('q').focus();
 };
 $('btnCreate').onclick = () => { if (STATE) $('btnNew').click(); else { window.scrollTo({top:0, behavior:'smooth'}); $('drop').focus(); } };
-$('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
+if ($('navMirror')) $('navMirror').onclick = () => { document.body.classList.remove('open'); replay(); };
 $('chips').onclick = e => {
   if (e.target.closest?.('button.chip[data-fresh]')){ refreshFeed(false); if (typeof Taste !== 'undefined') Taste.onFreshSkip(); return; }
   const b = e.target.closest?.('button.chip[data-kind]');

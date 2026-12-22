@@ -442,7 +442,8 @@ details td:first-child,details th:first-child{text-align:left}
 /* ───────── 1·2. 레트로 CRT + 크롬 DevTools(F12) 분석 진입 연출 → 캡처 넘기기 → 거울 반전 ───────── */
 .stage{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(ellipse 82% 76% at 50% 48%,#0d1610 0%,#060907 70%,#020303 100%);color:#d7f5dc;overflow:hidden}
 .st-crt{position:fixed;inset:0;z-index:7;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),radial-gradient(ellipse 74% 74% at 50% 50%,transparent 56%,rgba(0,0,0,.55) 100%)}
-.st-win{position:relative;z-index:2;width:min(1160px,calc(100vw - 36px));height:min(680px,calc(100dvh - 72px));display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:rgba(9,14,11,.94);border:1px solid rgba(110,231,135,.24);box-shadow:0 28px 90px rgba(0,0,0,.78),0 0 36px rgba(47,179,68,.09),inset 0 1px 0 rgba(255,255,255,.07);transition:opacity .22s ease,transform .24s ease}
+.st-win{position:relative;z-index:2;width:min(1160px,calc(100vw - 36px));height:min(680px,calc(100dvh - 72px));display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:rgba(9,14,11,.94);border:1px solid rgba(110,231,135,.24);box-shadow:0 28px 90px rgba(0,0,0,.78),0 0 36px rgba(47,179,68,.09),inset 0 1px 0 rgba(255,255,255,.07);transition:opacity .22s ease,transform .24s ease;animation:crtBoot .2s cubic-bezier(.2,.9,.3,1) both}
+@keyframes crtBoot{from{opacity:0;transform:scale(1.03,.08)}to{opacity:1;transform:none}}
 .st-chrome{height:42px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px;background:linear-gradient(180deg,#141d17 0%,#0d1410 100%);border-bottom:1px solid rgba(110,231,135,.16)}
 .st-dots{display:flex;align-items:center;gap:7px;flex:none}
 .st-dots i{width:11px;height:11px;border-radius:50%;display:block;box-shadow:inset 0 1px 1px rgba(255,255,255,.35)}
@@ -557,7 +558,7 @@ details td:first-child,details th:first-child{text-align:left}
   .st-prompt{padding:0 12px 5px}
 }
 @media(prefers-reduced-motion:reduce){
-  .st-beam,.st-cur,.st-led,.st-steps li.run i{animation:none}
+  .st-beam,.st-cur,.st-led,.st-steps li.run i,.st-win{animation:none}
   .st-win,.st-btr i{transition:none}
 }
 /* 캡처가 없을 때(샘플·다시 보기) 쓰는 가상 유튜브 화면 */
@@ -2274,4 +2275,90 @@ body[data-tab="explore"] .dcard .dk{color:var(--c,#7ee8ff)}
   .mt-modal{padding:0;align-items:flex-end}
   .mt-box{border-radius:18px 18px 0 0;max-height:88dvh;border-bottom:0}
   .mt-grid{grid-template-columns:1fr}
+}
+
+/* 통합 「내 컬렉션」 허브 (#colHub — 카드팩·CRT 리플레이·사각지대 배지·탐험 보관함) */
+.col-modal{position:fixed;inset:0;z-index:122;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .18s ease}
+.col-modal.on{opacity:1}
+.col-box{width:min(760px,100%);max-height:min(86dvh,760px);display:flex;flex-direction:column;overflow:hidden;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:var(--text);box-shadow:0 24px 64px rgba(0,0,0,.52);transform:translateY(8px) scale(.985);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.col-modal.on .col-box{transform:none}
+.col-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 13px;border-bottom:1px solid var(--line);flex:none}
+.col-head h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em}
+.col-head p{margin:2px 0 0;font-size:12.5px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.col-x{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:21px;color:var(--text-2);flex:none}
+.col-x:hover{background:var(--surface-2);color:var(--text)}
+.col-body{padding:16px 20px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
+.col-sec{display:grid;gap:9px}
+.col-sh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.col-sh b{font-size:13.5px;font-weight:700;color:var(--text)}
+.col-sh span{font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}
+
+/* 4단계 알고리즘 탈출 스탬프 */
+.col-stamps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.col-st{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;background:var(--bg);border:1px dashed var(--line);color:var(--text-2);font-size:12.5px;font-weight:600}
+.col-st i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;background:var(--surface-2);color:var(--text-3);flex:none}
+.col-st span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col-st.ok{border-style:solid;border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 10%,var(--bg));color:var(--text)}
+.col-st.ok i{background:var(--accent);color:#06200f}
+:root[data-theme="light"] .col-st.ok i{color:#fff}
+
+/* 2열 핵심 컬렉션 카드 (카드팩 + CRT 분석 리플레이) */
+.col-feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.col-fcard{display:flex;flex-direction:column;gap:11px;padding:15px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.col-fk{display:block;font:700 10.5px/1 "SF Mono","JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.05em;color:var(--accent);margin-bottom:4px}
+.col-ftxt h3{margin:0 0 3px;font-size:15.5px;font-weight:800;letter-spacing:-.02em}
+.col-ftxt p{margin:0;font-size:12.5px;line-height:1.45;color:var(--text-2);word-break:keep-all}
+.col-fan{position:relative;height:78px;border-radius:10px;background:radial-gradient(ellipse 80% 90% at 50% 60%,#182644 0%,#080d1a 100%);border:1px solid rgba(127,184,255,.2);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.col-fan i{position:absolute;width:44px;height:60px;border-radius:7px;border:1px solid rgba(255,255,255,.28);box-shadow:0 8px 18px rgba(0,0,0,.45)}
+.col-fan .f1{background:linear-gradient(145deg,#3b5bdb,#1b2852);transform:translate(-26px,4px) rotate(-13deg)}
+.col-fan .f2{background:linear-gradient(145deg,#2fb344,#103d1d);transform:translate(0,-2px) rotate(0deg);z-index:2;border-color:rgba(126,245,148,.65)}
+.col-fan .f3{background:linear-gradient(145deg,#a55eea,#31184d);transform:translate(26px,4px) rotate(13deg)}
+.col-pbar{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700;color:var(--text-2);font-variant-numeric:tabular-nums}
+.col-pbar>div{flex:1;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.col-pbar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+
+/* 미니 CRT 리플레이 프리뷰 */
+.col-crt{height:78px;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse 85% 90% at 50% 50%,#102015 0%,#060a07 100%);border:1px solid rgba(110,231,135,.28);display:flex;flex-direction:column}
+.col-crt-top{height:20px;display:flex;align-items:center;gap:5px;padding:0 9px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(110,231,135,.14);font:700 9.5px/1 "SF Mono","JetBrains Mono",ui-monospace,Menlo,monospace;color:#7ee08f}
+.col-crt-top i{width:6px;height:6px;border-radius:50%;display:block;background:#ff5f56}
+.col-crt-top i:nth-child(2){background:#ffbd2e}
+.col-crt-top i:nth-child(3){background:#27c93f}
+.col-crt-top span{margin-left:auto;opacity:.85}
+.col-crt-scr{flex:1;padding:6px 11px;display:flex;flex-direction:column;justify-content:center;gap:2px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px)}
+.col-crt-scr b{font:800 16px/1.1 "SF Mono","JetBrains Mono",ui-monospace,Menlo,monospace;color:#5ce674;text-shadow:0 0 10px rgba(47,179,68,.5)}
+.col-crt-scr span{font:600 11px/1.2 var(--font);color:#a7d9b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.col-facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.col-facts button{height:32px;padding:0 13px;border-radius:16px;font-size:12.5px;font-weight:600;background:var(--surface-2);color:var(--text);transition:background .14s,filter .14s}
+.col-facts button:hover{background:var(--hover)}
+.col-facts button.pri{background:var(--accent);color:#06200f;font-weight:700}
+:root[data-theme="light"] .col-facts button.pri{color:#fff}
+.col-facts button.pri:hover{background:var(--accent);filter:brightness(1.06)}
+
+/* 사각지대 개척 배지 */
+.col-badges{display:flex;flex-wrap:wrap;gap:7px}
+.col-bdg{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:99px;background:var(--bg);border:1px dashed var(--line);color:var(--text-2);font-size:12.5px;font-weight:600;transition:border-color .15s,background .15s,transform .12s}
+.col-bdg i{font-style:normal;font-size:11.5px;opacity:.75}
+.col-bdg:hover{border-color:var(--text-2);color:var(--text);transform:translateY(-1px)}
+.col-bdg.ok{border-style:solid;border-color:color-mix(in srgb,var(--c) 65%,var(--line));background:color-mix(in srgb,var(--c) 15%,var(--bg));color:var(--text)}
+.col-bdg.ok i{color:var(--c);opacity:1}
+.col-empty-inline{font-size:12.5px;color:var(--text-2)}
+
+/* 탐험 영상 보관함 */
+.col-hist{display:grid;gap:6px;max-height:200px;overflow-y:auto}
+.col-hrow{width:100%;display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-align:left;transition:background .12s,border-color .12s}
+.col-hrow:hover{background:var(--surface-2);border-color:color-mix(in srgb,var(--text) 20%,var(--line))}
+.col-hdot{width:8px;height:8px;border-radius:50%;flex:none}
+.col-htit{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col-htag{font-style:normal;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--text-2);flex:none}
+.col-htag.pl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.col-empty{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px dashed var(--line);font-size:12.5px;color:var(--text-2)}
+.col-empty button{height:30px;padding:0 12px;border-radius:15px;background:var(--surface-2);color:var(--text);font-size:12px;font-weight:600;flex:none}
+.col-empty button:hover{background:var(--hover)}
+
+@media(max-width:640px){
+  .col-modal{padding:0;align-items:flex-end}
+  .col-box{border-radius:18px 18px 0 0;max-height:90dvh;border-bottom:0}
+  .col-stamps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .col-feats{grid-template-columns:1fr}
 }

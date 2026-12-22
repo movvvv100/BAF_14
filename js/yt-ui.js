@@ -1014,7 +1014,7 @@
       close();
       document.body.classList.remove('open');
       if (act === 'browse' && typeof Viewer !== 'undefined') Viewer.open();
-      else if (act === 'cards') window.ebutuoyCardpack?.open();
+      else if (act === 'cards') (window.openCollectionHub ? window.openCollectionHub(av) : window.ebutuoyCardpack?.open());
       else if (act === 'recap' && typeof Tabs !== 'undefined') Tabs.show('recap');
       else if (act === 'replay' && typeof replay === 'function') replay();
       else if (act === 'sample' && typeof runSample === 'function') runSample();
@@ -1169,13 +1169,204 @@
     syncSideTheme();
   }
 
+  /* ═══════════════════════════════════════════════════════════
+     9. 통합 「내 컬렉션」 허브 (#colHub — 카드팩·사각지대 배지·CRT 리플레이·탐험 보관함)
+     ═══════════════════════════════════════════════════════════ */
+  function initCollectionHub(){
+    const modal = $('colHub'); if (!modal) return;
+    let opener = null;
+
+    const close = () => {
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.remove('on');
+      document.documentElement.classList.remove('ts-lock');
+      setTimeout(() => { if (!modal.classList.contains('on')) modal.classList.add('hidden'); }, 180);
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+      opener = null;
+    };
+    closers.add(close);
+
+    function render(){
+      const S = getState(); if (!S || typeof Explore === 'undefined') return false;
+      const A = S.A, n = A.n || 1, viewing = !!S.viewing;
+      const b = Explore.bias();
+      const cp = window.ebutuoyCardpack?.counts?.() || { got: 0, total: 60 };
+      const cpPct = cp.total ? Math.round(cp.got / cp.total * 100) : 0;
+      const ranked = CAT_IDS.map(id => ({ id, cnt: A.catCount[id] || 0, p: (A.catCount[id] || 0) / n })).sort((x, y) => y.cnt - x.cnt);
+      const topCat = ranked[0];
+      const missing = ranked.filter(x => !x.cnt);
+      const exp = S.explored || [];
+      const expCats = new Set(exp.map(x => +x.cat));
+      const tasted = exp.filter(x => x.via === 'taste').length;
+      const planted = exp.filter(x => x.via !== 'taste').length;
+      const openedBlind = missing.filter(x => expCats.has(x.id)).length;
+
+      const stamps = [
+        { ok: exp.length > 0,     label: '안전 시식' },
+        { ok: openedBlind > 0,    label: '사각지대 개척' },
+        { ok: cp.got > 0,         label: '카드팩 수집' },
+        { ok: planted > 0,        label: '유튜브 심기' }
+      ];
+      const doneStamps = stamps.filter(s => s.ok).length;
+
+      const histRows = exp.slice().reverse().slice(0, 12).map(x => {
+        const isPlanted = x.via !== 'taste';
+        const cCol = CAT_NEON[x.cat] || 'var(--accent)';
+        return `<button type="button" class="col-hrow" data-col-vid="${esc(x.id)}">
+          <i class="col-hdot" style="background:${cCol}"></i>
+          <span class="col-htit">${esc(x.title || x.id)}</span>
+          <em class="col-htag${isPlanted ? ' pl' : ''}">${isPlanted ? '✓ 심음' : '시식함'}</em>
+        </button>`;
+      }).join('');
+
+      modal.innerHTML = `
+        <div class="col-box">
+          <div class="col-head">
+            <div>
+              <h2 id="colTitle">${viewing ? `${esc(S.viewing.label)}의 컬렉션` : '내 컬렉션'}</h2>
+              <p>카드 ${cp.got}/${cp.total} · 사각지대 배지 ${openedBlind}/${missing.length} · 탐험 영상 ${exp.length}개</p>
+            </div>
+            <button type="button" class="col-x" aria-label="닫기">×</button>
+          </div>
+
+          <div class="col-body">
+            <section class="col-sec">
+              <div class="col-sh"><b>알고리즘 탈출 스탬프</b><span>${doneStamps} / ${stamps.length} 달성</span></div>
+              <div class="col-stamps">
+                ${stamps.map((s, i) => `<div class="col-st${s.ok ? ' ok' : ''}"><i>${s.ok ? '✓' : (i + 1)}</i><span>${s.label}</span></div>`).join('')}
+              </div>
+            </section>
+
+            <section class="col-feats">
+              <div class="col-fcard col-fcard--pack">
+                <div class="col-fan" aria-hidden="true"><i class="f1"></i><i class="f2"></i><i class="f3"></i></div>
+                <div class="col-ftxt">
+                  <span class="col-fk">CARD COLLECTION</span>
+                  <h3>알고리즘 밖 카드팩</h3>
+                  <p>반대 영상 ${cp.total}장을 희귀 카드로 수집하고 도감에 모아요.</p>
+                </div>
+                <div class="col-pbar"><div><i style="width:${Math.max(cp.got ? 4 : 0, cpPct)}%"></i></div><span>${cp.got}/${cp.total}장</span></div>
+                <div class="col-facts">
+                  ${viewing ? '' : '<button type="button" class="pri" data-col="pack">카드팩 열기</button>'}
+                  <button type="button" data-col="dex">도감 보기</button>
+                </div>
+              </div>
+
+              <div class="col-fcard col-fcard--crt">
+                <div class="col-crt" aria-hidden="true">
+                  <div class="col-crt-top"><i></i><i></i><i></i><span>CRT // REPLAY</span></div>
+                  <div class="col-crt-scr">
+                    <b>BIAS ${b}</b>
+                    <span>TOP · ${esc(CATS[topCat?.id] || '분석 완료')} ${Math.round((topCat?.p || 0) * 100)}% · ${n}편</span>
+                  </div>
+                </div>
+                <div class="col-ftxt">
+                  <span class="col-fk">ANALYSIS ARCHIVE</span>
+                  <h3>분석과 반전 다시 보기</h3>
+                  <p>CRT 스캐너 분석 로그와 3D 거울 뒤집기 연출을 다시 재생해요.</p>
+                </div>
+                <div class="col-facts">
+                  <button type="button" class="pri" data-col="replay">다시 재생 ▶</button>
+                  <button type="button" data-col="recap">리캡 카드</button>
+                  ${viewing ? '' : '<button type="button" data-col="copy">코드 복사</button>'}
+                </div>
+              </div>
+            </section>
+
+            <section class="col-sec">
+              <div class="col-sh"><b>사각지대 개척 배지</b><span>${missing.length ? `${openedBlind} / ${missing.length}개 개척` : '모든 카테고리 보유'}</span></div>
+              <div class="col-badges">
+                ${missing.length ? missing.map(x => {
+                  const ok = expCats.has(x.id);
+                  return `<button type="button" class="col-bdg${ok ? ' ok' : ''}" data-col-cat="${x.id}" style="--c:${CAT_NEON[x.id] || 'var(--accent)'}">
+                    <i>${ok ? '✦' : '🔒'}</i><span>${esc(CATS[x.id])}</span>
+                  </button>`;
+                }).join('') : '<span class="col-empty-inline">15개 카테고리가 이미 모두 피드에 나왔어요.</span>'}
+              </div>
+            </section>
+
+            <section class="col-sec">
+              <div class="col-sh"><b>탐험 영상 보관함</b><span>시식 ${tasted} · 심기 ${planted}</span></div>
+              ${histRows
+                ? `<div class="col-hist">${histRows}</div>`
+                : `<div class="col-empty">
+                    <span>반대 피드 영상을 8초 이상 안전 시식하거나 유튜브에 심으면 여기에 쌓여요.</span>
+                    <button type="button" data-col="feed">반대 피드 보기</button>
+                  </div>`}
+            </section>
+          </div>
+        </div>`;
+
+      modal.querySelector('.col-box')?.addEventListener('click', e => e.stopPropagation());
+      modal.querySelector('.col-x')?.addEventListener('click', e => { e.stopPropagation(); close(); });
+
+      modal.querySelectorAll('[data-col]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const act = btn.dataset.col;
+          close();
+          if (act === 'pack') window.ebutuoyCardpack?.open();
+          else if (act === 'dex') window.ebutuoyCardpack?.open('dex');
+          else if (act === 'replay' && typeof replay === 'function') replay();
+          else if (act === 'recap' && typeof Tabs !== 'undefined') Tabs.show('recap');
+          else if (act === 'feed' && typeof Tabs !== 'undefined') Tabs.show('feed');
+          else if (act === 'copy'){
+            const copyBtn = $('btnCopyCode');
+            if (copyBtn){ copyBtn.click(); showSnack('내 결과 코드를 클립보드에 복사했어요'); }
+          }
+        };
+      });
+
+      modal.querySelectorAll('[data-col-cat]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const cid = +btn.dataset.colCat;
+          const ok = btn.classList.contains('ok');
+          close();
+          if (typeof Tabs !== 'undefined') Tabs.show('feed');
+          setTimeout(() => {
+            const catChip = document.querySelector('#chips button[data-kind="cat"]');
+            if (catChip && catChip.getAttribute('aria-pressed') !== 'true') catChip.click();
+            if (!ok) showSnack(`'사각지대 인기' 피드에서 ${CATS[cid] || '새 카테고리'} 배지를 열어 보세요`);
+          }, 40);
+        };
+      });
+
+      modal.querySelectorAll('[data-col-vid]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const id = btn.dataset.colVid;
+          const v = window.Taste?.findVideo?.(id) || (S.explored || []).find(x => x.id === id);
+          close();
+          if (v && window.Taste?.open) window.Taste.open(v);
+        };
+      });
+      return true;
+    }
+
+    const open = fromEl => {
+      if (!render()) return;
+      opener = fromEl || document.activeElement;
+      closeAllExcept(close);
+      modal.classList.remove('hidden');
+      document.documentElement.classList.add('ts-lock');
+      requestAnimationFrame(() => modal.classList.add('on'));
+      modal.querySelector('.col-x')?.focus({ preventScroll: true });
+    };
+
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    addEventListener('ebutuoy:explore', () => { if (!modal.classList.contains('hidden')) render(); });
+    addEventListener('ebutuoy:reset', close);
+    window.openCollectionHub = open;
+  }
+
   /* ───────── 전역 바깥 클릭 / ESC 닫기 ───────── */
   document.addEventListener('click', e => {
     if (e.target.closest?.('#vwPickBtn')) closeAllExcept(null);
     if (e.target.closest?.('#avatar') && document.body.classList.contains('viewing')) closeAllExcept(null);
   }, true);
   document.addEventListener('click', e => {
-    if (!e.target.closest?.('#searchForm,#ytNotif,.icon-btn.bell,#ytCardMenu,#grid .more,#meMenu,#avatar,#navMyPage,#biasPop,#sideGauge,#gauge,#navExplored,#methodModal,#btnMethodSide,#btnMethodFoot')) closeAllExcept(null);
+    if (!e.target.closest?.('#searchForm,#ytNotif,.icon-btn.bell,#ytCardMenu,#grid .more,#meMenu,#avatar,#navMyPage,#biasPop,#sideGauge,#gauge,#navExplored,#methodModal,#btnMethodSide,#btnMethodSideNav,#btnMethodFoot,#colHub,#navCardpack')) closeAllExcept(null);
   });
   addEventListener('keydown', e => {
     if (e.key === 'Escape') closeAllExcept(null);
@@ -1190,6 +1381,7 @@
     initBiasPop();
     initProfileMenu();
     initMethodModal();
+    initCollectionHub();
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot);
   else boot();
