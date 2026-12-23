@@ -12,6 +12,10 @@ const stage = document.getElementById('stage');
 const slides = [...document.querySelectorAll('.slide')];
 const chan = 'BroadcastChannel' in window ? new BroadcastChannel('ebt-deck') : null;
 let cur = 0;
+// 장 번호: 영상처럼 끼워 넣은 장([data-extra])은 번호를 세지 않고 '3-1'로 적는다 → 대본·부록 번호가 밀리지 않음
+const PAGE = []; { let p = 0, x = 0; slides.forEach(s => { if ('extra' in s.dataset) PAGE.push(`${p}-${++x}`); else { PAGE.push(String(++p)); x = 0; } }); }
+const LAST = PAGE.filter(p => !p.includes('-')).length;
+const pageIdx = p => PAGE.indexOf(String(p));
 
 if (Q.has('clean')) document.body.classList.add('clean');
 if (CODE) document.body.classList.add('has-code');
@@ -45,9 +49,9 @@ function show(n, { animate = false, silent = false } = {}) {
     slides.forEach((s, i) => s.classList.toggle('on', i === n));
     cur = n;
     rail.querySelectorAll('.seg').forEach(g => g.classList.toggle('on', g.dataset.stage === to.dataset.stage));
-    pg.textContent = `${n + 1} / ${slides.length}`;
-    history.replaceState(null, '', '#' + (n + 1));
-    enter(to);
+    pg.textContent = `${PAGE[n]} / ${LAST}`;
+    history.replaceState(null, '', '#' + PAGE[n]);
+    enter(to); film(to);
     if (!silent && chan) chan.postMessage({ go: n });
     renderPresenter();
   };
@@ -71,7 +75,7 @@ let num = '', numT;   // 숫자 + Enter = 그 장으로 (질의응답 때 부록
 addEventListener('keydown', e => {
   if (e.target.closest('input,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (/^\d$/.test(e.key)) { num += e.key; clearTimeout(numT); numT = setTimeout(() => { num = ''; }, 3000); return; }
-  if (e.key === 'Enter' && num) { e.preventDefault(); show(+num - 1); num = ''; return; }
+  if (e.key === 'Enter' && num) { e.preventDefault(); const i = pageIdx(+num); if (i >= 0) show(i); num = ''; return; }
   num = '';
   if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
   else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
@@ -85,6 +89,14 @@ stage.addEventListener('click', e => {
   (e.clientX < innerWidth * 0.2 ? prev : next)();
 });
 if (chan) chan.onmessage = e => { if (typeof e.data.go === 'number' && e.data.go !== cur) show(e.data.go, { silent: true }); };
+
+/* ── 영상 장: 들어오면 처음부터 자동 재생, 나가면 멈춤 (발표자 창에서는 재생하지 않음) ── */
+function film(to) {
+  document.querySelectorAll('video[data-autoplay]').forEach(v => {
+    if (to.contains(v) && !document.body.classList.contains('presenter')) { try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {}); }   // 브라우저가 막으면 재생 버튼으로
+    else v.pause();
+  });
+}
 
 /* ── 장에 들어갈 때 한 번만 하는 일 ── */
 function enter(s) {
@@ -260,7 +272,7 @@ function renderPresenter() {
     <div class="t"><span class="clock ${el > goal ? 'late' : ''}">${mm(el)}</span>
       <span>이 장을 끝낼 목표 ${mm(goal)} (이 장 ${s.dataset.sec}초)</span></div>
     <p><button id="pStart">${t0 ? '시계 다시 시작' : '시계 시작'}</button><button id="pPrev">이전</button><button id="pNext">다음</button></p>
-    <h1>${cur + 1}. ${s.dataset.title}</h1>
+    <h1>${PAGE[cur]}. ${s.dataset.title}</h1>
     <div class="n">${s.querySelector('.notes')?.textContent.trim() || '(노트 없음)'}</div>
     <p class="nx">다음: ${nx ? nx.dataset.title : '끝'}</p>`;
   document.getElementById('pStart').onclick = () => { t0 = Date.now(); renderPresenter(); };
@@ -296,8 +308,8 @@ function check() {
   console.log('합계(초):', out.reduce((a, x) => a + x.sec, 0));
   return out;
 }
-window.deck = { go: n => show(n - 1), next, prev, check, biasIndex };
+window.deck = { go: n => show(pageIdx(n)), next, prev, check, biasIndex };
 
 fit();
 if (!Q.has('notes')) live();
-show(Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1), { silent: true });
+show(Math.max(0, pageIdx(location.hash.slice(1) || 1)), { silent: true });
