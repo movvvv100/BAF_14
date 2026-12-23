@@ -348,7 +348,7 @@ body.focus.fside #tip{top:50%;left:16px;transform:translateY(-50%);white-space:n
     <li>방: Three.js 상자만으로 만든 블록 스타일. 모델 파일 없음</li>
     <li>폰 화면: 실제 YouTube 영상 1,176개(12개 분야, 12/9 수집)를 썸네일로 보여 주고, 누르면 YouTube 임베드 플레이어로 재생</li>
     <li>수업 팀 프로젝트 시안이며 YouTube와 관련 없음. 화면은 실제 앱을 흉내 낸 가상 UI</li>
-    <li>추천 규칙: 본 주제는 가중치가 올라가고(인기순 위쪽), 다른 주제 칸은 3→2→1→0개로 줄며 목록 맨 아래에 조회수 낮은 영상으로 표시. 홈 피드도 본 주제 쪽으로 바뀜</li>
+    <li>추천 규칙: 본 주제는 가중치가 올라가고(인기순 위쪽), 다른 주제 칸은 3→2→1→0개로 줄며 목록 맨 아래에 조회수 낮은 영상으로 표시. 홈 피드 첫 화면도 같은 규칙(8칸 중 2→1→1→0칸), 숏폼 칸도 본 주제로. 실제 유튜브보다 빠르게 좁아지도록 팀이 정한 규칙</li>
     <li>시간: 토요일 오전 10:12, 알람과 단톡방 알림에 깸. 영상 사이마다 자동재생으로 몇 시간씩 흘러 밤까지. 창밖 하늘·방 조명·벽시계가 바뀜</li>
     <li>단톡방 친구 4명은 각자 피드 주제가 다름(점 색). 한 명은 다른 주제 영상 링크를 보냄</li>
   </ul>
@@ -794,9 +794,21 @@ function feedPool(){
   if(!picks.length){const s=L.filter(v=>v.s);let o=[...mix(s.filter(v=>v.v>=5e5)),...mix(s.filter(v=>v.v<5e5)),...mix(L.filter(v=>!v.s))];
     if(FLOWER){const fl=L.filter(isFl).sort((a,b)=>b.v-a.v);o=o.filter(v=>!isFl(v));[0,3,6].forEach((at,k)=>{if(fl[k])o.splice(at,0,fl[k])})}
     return o}   // 첫 화면: 2030 큐레이션(s:1, 조회수 높은 것부터) 먼저
-  const pri=shuffle(L.filter(v=>weights[v.tp]>.3)),rest=mix(L.filter(v=>!(weights[v.tp]>.3))),o=[];
-  while(pri.length||rest.length){for(let k=0;k<3&&pri.length;k++)o.push(pri.shift());if(rest.length)o.push(rest.shift())}return o}
-function shortsShelf(){let s=shuffle(POOL.filter(v=>v.f==='shorts')).slice(0,2);if(FLOWER){const f=shuffle(POOL.filter(v=>v.f==='shorts'&&isFl(v)))[0];if(f)s=[f,...s.filter(v=>v!==f)].slice(0,2)}return `<div class="shorts"><h4>${ic('shorts')}숏폼</h4><div class="srow">${s.map(v=>`<div class="sc"><img src="${yt(v.id)}" alt=""><b>${E(v.t)}<small>조회수 ${fmtV(v.v)}</small></b></div>`).join('')}</div></div>`}
+  // 두 번째부터: 홈도 다음 동영상 목록처럼 고를수록 좁아진다. 첫 화면 8칸의 다른 주제 = 1개 봄 2칸 → 1 → 1 → 0칸, 자리는 늘 아래쪽.
+  // 내 주제 칸은 방금 본 세부 주제의 조회수 높은 영상부터(눈에 띄게), 다른 주제 칸은 조회수 낮은 영상. 더 내리면 8칸에 1칸은 다른 주제라 빠져나갈 길은 남는다
+  const by={};L.forEach(v=>{if(weights[v.tp]>.05)(by[v.tp]=by[v.tp]||[]).push(v)});
+  for(const k in by)by[k].sort((a,b)=>hot(b)-hot(a));
+  const rest=mix(L.filter(v=>!(weights[v.tp]>.05)).sort((a,b)=>a.v-b.v).slice(0,Math.ceil(L.length*.4))),o=[],n0=[0,2,1,1,0][Math.min(picks.length,4)];
+  for(let b=0;Object.values(by).some(a=>a.length)||rest.length;b++){
+    const nr=Math.min(rest.length,b?Math.max(1,n0):n0);let m=0;
+    for(;m<8-nr;m++){const ks=Object.keys(by).filter(k=>by[k].length);if(!ks.length)break;o.push(by[drawTp(ks)].shift())}
+    for(let k=0;k<(m?nr:8)&&rest.length;k++)o.push(rest.shift())}
+  return o}
+// 주제 뽑기: 가중치를 제곱해서 지금 보는 주제가 더 크게 이긴다
+function drawTp(ks){const w=ks.map(k=>(weights[k]||0)**2);let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<ks.length;i++)if((x-=w[i])<=0)return ks[i];return ks[ks.length-1]}
+// 눈에 띄는 정도 = 조회수(로그) + 방금 본 세부 주제면 가산 + 조금 섞기
+const hot=v=>v._h&&v._hn===picks.length?v._h:(v._hn=picks.length,v._h=Math.log10(v.v+1)+(cur&&v.sb===cur.sb?2:0)+Math.random()*1.2);
+function shortsShelf(){let s=shuffle(POOL.filter(v=>v.f==='shorts'&&(!picks.length||v.tp===picks[picks.length-1].tp))).slice(0,2);if(FLOWER){const f=shuffle(POOL.filter(v=>v.f==='shorts'&&isFl(v)))[0];if(f)s=[f,...s.filter(v=>v!==f)].slice(0,2)}return `<div class="shorts"><h4>${ic('shorts')}숏폼</h4><div class="srow">${s.map(v=>`<div class="sc"><img src="${yt(v.id)}" alt=""><b>${E(v.t)}<small>조회수 ${fmtV(v.v)}</small></b></div>`).join('')}</div></div>`}
 function renderHome(){
   const keep=!!pmode;
   if(poolErr||!POOL.length){app.innerHTML=`<div class="view splash" style="padding:24px;text-align:center;font-size:14px">영상 목록(pool.json)을 불러오지 못했어요.<br>이 폴더에서 <code>python3 -m http.server</code>로 열어 주세요.</div>`;return}
@@ -817,11 +829,11 @@ function renderSearch(){
   tip('검색해서 고른 영상도 선택으로 쳐요')}
 function genNext(){
   const n=picks.length,nNew=[0,3,2,1,0][n]??0,o=[],N=12;
-  const ws=Object.entries(weights).filter(([,w])=>w>.05),tot=ws.reduce((a,[,w])=>a+w,0);
+  const ws=Object.entries(weights).filter(([,w])=>w>.05);
   const ok=v=>v.f!=='shorts'&&!seen.has(v.id)&&!o.includes(v);
   for(let g=0;o.length<N-nNew&&g<200;g++){
-    let x=Math.random()*tot,tp=ws[0][0];for(const[k,w]of ws){if((x-=w)<=0){tp=k;break}}
-    let c=POOL.filter(v=>ok(v)&&v.tp===tp&&((FLOWER&&isFl(cur))||Math.random()<.5?v.sb===cur.sb:true));if(!c.length)c=POOL.filter(v=>ok(v)&&v.tp===tp);
+    const tp=drawTp(ws.map(([k])=>k));
+    let c=POOL.filter(v=>ok(v)&&v.tp===tp&&((FLOWER&&isFl(cur))||Math.random()<.7?v.sb===cur.sb:true));if(!c.length)c=POOL.filter(v=>ok(v)&&v.tp===tp);
     c.sort((a,b)=>b.v-a.v);const v=c[Math.floor(Math.random()*Math.min(c.length,15))];if(v)o.push(v)}
   o.sort((a,b)=>b.v-a.v);
   for(const k of shuffle(Object.keys(TOPIC).filter(k=>!weights[k]))){if(o.length>=N)break;const c=POOL.filter(v=>ok(v)&&v.tp===k).sort((a,b)=>a.v-b.v);const v=c[Math.floor(Math.random()*Math.max(1,c.length*.35))];if(v)o.push(v)}
