@@ -104,7 +104,6 @@ main{margin:0 0 0 240px;padding:0 24px 80px;transition:margin-left .24s cubic-be
 .side-cta:hover{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent)}
 .side-cta svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .side-mob-only{display:none}
-.side:has(#sideStart:not(.hidden)) .foot-src{display:none}
 @media(max-width:640px){.side-mob-only{display:block}}
 body.collapsed .side{transform:translateX(-240px);pointer-events:none}
 body.collapsed main{margin-left:0}
