@@ -23,10 +23,36 @@ function secs(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||'');
 function dur(iso){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso||''); if(!m) return ''; const h=+m[1]||0, mi=+m[2]||0, s=+m[3]||0; return (h? h+':'+String(mi).padStart(2,'0') : mi)+':'+String(s).padStart(2,'0'); }
 
 /* ───────── API ───────── */
+// Gemini가 가끔 JSON을 살짝 틀리게 준다(따옴표 없는 키 `_blind:`, 끝 쉼표, 앞뒤 설명 글). 바로 버리지 말고 고쳐서 한 번 더 읽는다
+function lenientJSON(text){
+  const t0 = String(text||'').replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
+  try { return JSON.parse(t0); } catch {}
+  const a = Math.min(...['{','['].map(c => { const i = t0.indexOf(c); return i < 0 ? Infinity : i; }));
+  const z = Math.max(t0.lastIndexOf('}'), t0.lastIndexOf(']'));
+  if (!isFinite(a) || z <= a) return undefined;
+  let t = t0.slice(a, z + 1);
+  // 문자열 밖에서만 고친다: 따옴표 없는 키에 따옴표, 닫는 괄호 앞 쉼표 지우기
+  let out = '', inStr = false, esc = false;
+  for (let i = 0; i < t.length; i++){
+    const ch = t[i];
+    if (inStr){ out += ch; if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"'){ inStr = true; out += ch; continue; }
+    if (ch === ','){ const m = /^\s*[}\]]/.exec(t.slice(i + 1)); if (m) continue; }
+    if (/[A-Za-z_$]/.test(ch) && /[{,]\s*$/.test(out)){
+      const m = /^[A-Za-z_$][\w$]*(?=\s*:)/.exec(t.slice(i));
+      if (m){ out += '"' + m[0] + '"'; i += m[0].length - 1; continue; }
+    }
+    out += ch;
+  }
+  try { return JSON.parse(out); } catch { return undefined; }
+}
 async function gemini(parts){
   const models = [...new Set([CONFIG.MODEL,'gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-lite-latest'])];
   const body = JSON.stringify({contents:[{role:'user',parts}], generationConfig:{responseMimeType:'application/json',temperature:0.3}});
   let last;
+  // Gemini가 붐빌 때(503) 모델을 한 바퀴 다 돌아도 안 되면, 잠깐 쉬고 한 바퀴 더 (발표 중 라이브 분석이 한 번에 끊기지 않게)
+  for (let round=0; round<2; round++){
+  if (round){ LOG?.('Gemini가 붐벼요. 잠깐 기다렸다가 다시 시도해요.', 'dim'); await sleep(6000); }
   for (const m of models){
     for (let attempt=0; attempt<3; attempt++){
       let r, j = {};
@@ -36,8 +62,11 @@ async function gemini(parts){
       } catch(e){ last = new Error('Gemini에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); await sleep(1500); continue; }
       if (r.ok){
         const text = (j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
-        try { return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g,'')); }
-        catch { last = new Error('Gemini 응답을 해석하지 못했어요. 다시 시도해 주세요.'); continue; }
+        let lenient = lenientJSON(text);
+        // Gemini가 가끔 답을 [ {...} ]처럼 배열로 한 번 감싸 준다. 그대로 쓰면 keywords·traits를 못 찾아 빈칸으로 저장되므로 벗겨 낸다
+        if (Array.isArray(lenient) && lenient.length === 1 && lenient[0] && typeof lenient[0] === 'object' && !Array.isArray(lenient[0])) lenient = lenient[0];
+        if (lenient !== undefined) return lenient;
+        last = new Error('Gemini 응답을 해석하지 못했어요. 다시 시도해 주세요.'); continue;
       }
       last = r.status===413
         ? new Error('캡처 용량이 너무 커요. 장수를 줄이거나 다시 시도해 주세요.')
@@ -49,12 +78,13 @@ async function gemini(parts){
       break;
     }
   }
+  }
   throw last;
 }
 let ytUnits = {search:0, other:0};
 // 주소에 ?pool 이 있으면 YouTube를 부르지 않고 한도가 끝난 것처럼 동작 (예비 풀 시험용, 한도를 쓰지 않음)
 const POOL_TEST = new URLSearchParams(location.search).has('pool');
-// 주소에 ?save 가 있으면 비싼 검색(1번에 100단위)만 모아 둔 영상으로 대신하고, 싼 조회(인기 차트·채널, 1단위)는 그대로 쓴다. 친구들에게 나눠 줄 때 한도를 아끼는 용도
+// 주소에 ?save 가 있으면 하루 100번뿐인 검색만 모아 둔 영상으로 대신하고, 싼 조회(인기 차트·채널, 1단위)는 그대로 쓴다. 친구들에게 나눠 줄 때 한도를 아끼는 용도
 const SAVE = new URLSearchParams(location.search).has('save');
 const V1 = new URLSearchParams(location.search).has('v1');   // ?v1 이면 예전 반대 피드 (12/21 이전) — 비교용
 let ytOut = POOL_TEST;   // YouTube 한도가 끝났는지
@@ -159,7 +189,12 @@ JSON만 출력:
  "mainCountry":"가장 많은 제작 국가 코드",
  "politics":{"detected":시사·정치 영상이 3개 이상이면 true,"note":"detected일 때만: 어떤 관점의 채널이 많은지 중립적으로 한 문장, '~로 추정'으로 끝낼 것"}}
 keywords는 30~40개.`;
-  const meta = await gemini([{text: sumPrompt}]);
+  let meta = await gemini([{text: sumPrompt}]);
+  // 관심사 키워드가 비어 오면 한 번 더 받는다 (빈 워드클라우드로 저장되지 않게)
+  if (!Array.isArray(meta?.keywords) || !meta.keywords.length){
+    LOG('관심사 키워드를 다시 받는 중…', 'dim');
+    try { const again = await gemini([{text: sumPrompt}]); if (Array.isArray(again?.keywords) && again.keywords.length) meta = {...meta, ...again}; } catch(e){ console.warn(e); }
+  }
   return {...meta, videos, subscriptions: subs};
 }
 function summarize(raw){
@@ -215,12 +250,6 @@ async function deepChannels(A){
     if (up){ const p = await ytTry('playlistItems', {part:'snippet', playlistId:up, maxResults:8}); f.ch.recent = (p.items||[]).map(i=>i.snippet.title); }
     LOG(`  ${f.ch.name} · 구독자 ${views(f.ch.subs).replace('회','명')} · 최근 영상 ${(f.ch.recent||[]).length}개${f.ch.recent?.[0] ? ` · "${f.ch.recent[0]}"` : ''}`);
   }));
-}
-async function trendDist(region){
-  const t = await ytTry('videos', {part:'snippet', chart:'mostPopular', regionCode:region, maxResults:50});
-  if (!t.items?.length) return null;
-  const d = {}; for (const i of t.items){ const c=+i.snippet.categoryId; if(CATS[c]) d[c]=(d[c]||0)+1; }
-  return d;
 }
 
 /* ───────── 3단계: 채널 성향 + 반대 기준 ───────── */
@@ -804,11 +833,14 @@ const Stage = {
     await this.drain();
     this.step('내가 올린 화면'); $('stPhase').textContent = '';
     const fakes = shots.length ? null : ((await real) || this.fakeScreens(feed, theme));
+    const frames = shots.length ? shots.map(s => s.url) : fakes;
+    // 캡처는 미리 디코딩해 둔 같은 <img>를 끼운다 (넘길 때마다 새로 만들면 잠깐 까맣게 비어 보임)
+    const els = shots.length ? await Promise.all(frames.map(async (u, i) => { const im = new Image(); im.alt = `올린 캡처 ${i+1}`; im.src = u; await Promise.race([im.decode().catch(() => {}), sleep(1500)]); return im; })) : null;
     $('log').classList.add('hidden'); $('stage').classList.add('sliding');
     const sl = $('slides'); sl.classList.remove('hidden', 'inv', 'mirror');
-    const frames = shots.length ? shots.map(s => s.url) : fakes;
     const n = frames.length, show = i => {
-      sl.innerHTML = (shots.length ? `<img alt="올린 캡처 ${i+1}" src="${frames[i]}">` : frames[i]) + `<span class="count">${i+1} / ${n}</span>`;
+      if (els){ sl.innerHTML = `<span class="count">${i+1} / ${n}</span>`; sl.prepend(els[i]); return; }
+      sl.innerHTML = frames[i] + `<span class="count">${i+1} / ${n}</span>`;
     };
     for (let i=0;i<n;i++){
       show(i);
@@ -1078,6 +1110,7 @@ function answer(share){
   ASK = {profile: {age: age || '', gender, mbti}, share};
   closeAsk(); run();
 }
+const avgLine = () => '평균 시청자가 많이 보는 카테고리: ' + CAT_IDS.slice().sort((a, b) => avgOf(b) - avgOf(a)).slice(0, 5).map(id => `${CATS[id]} ${pct(avgOf(id))}%`).join(' · ');
 async function run(){
   $('error').classList.add('hidden');
   $('btnRun').disabled = true; $('btnSample').disabled = true;
@@ -1096,10 +1129,7 @@ async function run(){
 
     Stage.step('2/4 채널 깊이 보기'); LOG('자주 나온 채널 깊이 보기', 'h');
     await deepChannels(A);
-    const region = COUNTRY[A.mainCountry] ? A.mainCountry : 'KR';
-    LOG(`${COUNTRY[region]} 실시간 인기 영상 50개의 카테고리 분포 수집`);
-    A.trend = await trendDist(region);
-    if (A.trend){ const t = Object.entries(A.trend).sort((a,b)=>b[1]-a[1]).slice(0,4); LOG('한국 인기 영상에 많은 카테고리: ' + t.map(([id,c]) => `${CATS[id]} ${c}개`).join(' · '), 'k'); }
+    LOG('평균 시청자와 비교 (CJ메조미디어 시청 설문 1,000명)', 'h'); LOG(avgLine(), 'k');
 
     Stage.step('3/4 반대 기준 만들기'); LOG('Gemini에 채널 정보 전송, 반대 기준 생성', 'h');
     Stage.heartbeat(['채널 소개글 읽는 중','최근 영상 제목으로 성향 추정 중','같은 관심사 안의 반대 찾는 중','반대 입장 검색어 고르는 중','당신이 모르는 세계 정리 중']);
@@ -1156,11 +1186,12 @@ async function replay(){
   if (!STATE) return;
   const A = STATE.A;
   Stage.open(); window.scrollTo(0,0);
-  if (!images.length) Stage.prefetch(A.feed, A.shotTheme || 'light');
+  const shots = images.length ? images.slice() : await demoShots(A);
+  if (shots.length) Stage.setShots(shots); else Stage.prefetch(A.feed, A.shotTheme || 'light');
   LOG('$ ebutuoy replay', 'h');
   logAnalysis(A, null);
   await Stage.wait(1200);
-  await Stage.flipThrough(images.slice(), A.feed, A.shotTheme || 'light');
+  await Stage.flipThrough(shots, A.feed, A.shotTheme || 'light');
   await Stage.flicker();
   await Stage.reveal(A.siteTheme || 'dark');
 }
@@ -1388,6 +1419,15 @@ document.addEventListener('mousemove', e => {
     });
   }
 }, {passive: true});
+// 휴대폰: 피드 지도의 점은 눌러서 이름을 본다 (마우스가 없어서 위 mousemove가 안 생김). 다른 곳을 누르거나 스크롤하면 닫힘
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  const t = e.target.closest?.('#mapSvg [data-tip]');
+  if (!t){ hideTip(); return; }
+  tip.textContent = t.dataset.tip; tip.classList.remove('hidden'); tipW = tip.offsetWidth; tipTarget = t;
+  tip.style.left = Math.max(8, Math.min(e.clientX, innerWidth - tipW - 24)) + 'px'; tip.style.top = e.clientY + 'px';
+}, {passive: true});
+addEventListener('scroll', () => { if (tipTarget?.closest?.('#mapSvg')) hideTip(); }, {passive: true});
 // 스크롤하면 말풍선을 닫는다 (마우스를 안 움직이고 스크롤하면 다른 장까지 따라오던 문제)
 addEventListener('scroll', hideTip, {passive:true, capture:true});
 document.addEventListener('mouseleave', hideTip);
@@ -1397,7 +1437,49 @@ function showSaved(rotate = false){
   try { const saved = JSON.parse(store.get('result')||'null'); if (saved?.A && saved?.sets?.length){ show(saved, rotate ? {rotate: true} : undefined); return true; } } catch(e){ console.warn(e); }
   return false;
 }
-addEventListener('DOMContentLoaded', () => showSaved(true));
+// 발표 예시: 주소에 ?demo 를 붙이면 미리 분석해 둔 결과(data/demo/result.json)를 API 없이 바로 연다.
+// 내 결과로 저장되므로 이후 그 브라우저에서는 그냥 들어와도 이 결과가 보인다. (새로 분석하면 덮어씀)
+// 실제 분석과 같은 화면(판독 기록 → 4단계 → 화면 넘기기 → 반전)을 저장된 값으로 재생한다. 약 15초, '건너뛰기'로 바로 결과.
+async function showDemo(){
+  Stage.open();
+  const closeStage = () => { Stage.on = false; Stage.stopBeat(); Stage.stopHud(); $('stage').classList.add('hidden'); document.body.style.overflow = ''; };
+  let st;
+  try {
+    const r = await fetch('data/demo/result.json?v=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(r.status);
+    st = await r.json(); if (!st?.A || !st?.sets?.length) throw new Error('bad demo');
+    st.at = st.at || Date.now(); STATE = st; save(); show(st);
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+  } catch(e){ console.warn('demo', e); closeStage(); return false; }
+  try { await demoStage(st); } catch(e){ console.warn('demo 연출', e); closeStage(); }   // 연출이 막혀도 결과는 보인다
+  return true;
+}
+// 예시 결과에 같이 넣어 둔 실제 캡처(A.shots). 못 불러온 장은 뺀다. 하나도 없으면 [] → 재현 화면으로
+async function demoShots(A){
+  const ok = await Promise.all((A.shots || []).map(url => new Promise(res => { const im = new Image(); im.onload = () => res({url}); im.onerror = () => res(null); im.src = url; setTimeout(() => res(null), 5000); })));
+  return ok.filter(Boolean);
+}
+async function demoStage({A, sets}){
+  const shot = A.shotTheme || 'light', site = A.siteTheme || 'dark';
+  Stage.step('1/4 캡처 읽기');
+  const shots = await demoShots(A);
+  if (shots.length) Stage.setShots(shots); else Stage.prefetch(A.feed, shot);
+  LOG(shots.length ? `$ ebutuoy analyze --captures ${shots.length}` : '$ ebutuoy analyze --demo', 'h');
+  LOG('미리 분석해 둔 결과를 다시 재생해요' + (shots.length ? '' : '. 화면은 피드의 카테고리 비중대로 재현한 것이에요'), 'dim');
+  Stage.heartbeat(['영상 카드 경계 찾는 중','썸네일 아래 제목 줄 판독 중','채널명과 조회수 줄 분리 중','유튜브 카테고리 15종과 대조 중']);
+  await Stage.wait(2200); Stage.stopBeat();
+  logAnalysis(A, null); await Stage.drain(); await Stage.wait(500);
+  Stage.step('2/4 채널 깊이 보기'); LOG('평균 시청자와 비교 (CJ메조미디어 시청 설문 1,000명)', 'h'); LOG(avgLine(), 'k');
+  await Stage.drain(); await Stage.wait(1200);
+  Stage.step('3/4 반대 기준 만들기'); logPlan(A);
+  await Stage.drain(); await Stage.wait(1200);
+  Stage.step('4/4 반대 영상 모으기'); LOG('반대 영상 수집', 'h');
+  await Stage.wait(1000);
+  LOG(`반대 피드 ${sets.length}묶음 × 12칸 완성`, 'h'); LOG('알고리즘을 뒤집어요.', 'big');
+  await Stage.flipThrough(shots, A.feed, shot);
+  await Stage.flicker();
+  await Stage.reveal(site);
+}
+addEventListener('DOMContentLoaded', () => { if (new URLSearchParams(location.search).has('demo')) showDemo().then(ok => ok || showSaved(true)); else showSaved(true); });
 
 addEventListener('load', e => {
   const img = e.target;

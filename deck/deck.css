@@ -981,3 +981,32 @@ table.cmp td:first-child{color:var(--ink);font-weight:600}
 table.cmp td b{color:#5fd8ff;font-weight:800}
 table.cmp tr.worse td:not(:first-child){color:var(--ink3)}
 #pool .quota.now i{background:var(--accent);color:var(--on-accent)}#pool .quota.now i.rest{background:var(--card2)}
+
+/* 12/22 밤: 예시 피드가 56개라 칸을 14열로 (7열이면 8줄로 넘침) */
+.res .tiles21.n56,.src2 .card.me .tiles21.n56{grid-template-columns:repeat(14,1fr);gap:5px}
+.res .tiles21.n56 i,.src2 .card.me .tiles21.n56 i{border-radius:5px}
+.route .tl{grid-template-columns:repeat(8,1fr);gap:4px}
+.route .tl i{border-radius:3px}
+.cage .card.in ul{row-gap:18px}
+.cage .card.in li,.cage .card.in li b{font-size:30px}
+
+/* 시연 1~4: 빈 틀 대신 사이트 화면 사진. 누르면 사이트가 열리고, 오른쪽 아래에 작은 안내 */
+.frame.shot{display:block;text-decoration:none;border:1px solid var(--line)}
+.frame.shot img{object-fit:cover;object-position:center;background:var(--card)}
+.frame.shot .go{position:absolute;right:20px;bottom:20px;z-index:2;font:700 20px/1 var(--display);padding:12px 20px;border-radius:999px;background:var(--accent);color:var(--on-accent);box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.slide:has(.frame.shot) header .live{display:none}
+/* 6장 와플 범례: 칸 모양 그대로 + 설명 */
+.wlg{grid-column:1/-1;display:flex;gap:36px;margin:0;font-size:24px;color:var(--ink2)}
+.wlg span{display:flex;align-items:center;gap:6px}
+.wlg i{width:26px;height:26px;border-radius:6px;background:var(--card2);display:inline-block}
+.wlg i.on{background:var(--ink)}
+#reflect .body>.card{align-self:stretch}   /* 17장 두 카드 아랫선 맞춤 */
+.p3 .planets{justify-content:flex-start}   /* 8장 체험 동그라미: 카드 글자 왼쪽 선에 맞춤 */
+
+/* 12/23: 데이터 다섯 가지 표 (출처·기준·쓰임) */
+table.src5{font-size:27px;margin-top:10px}
+table.src5 th,table.src5 td{text-align:left;padding-left:0;padding-right:28px}
+table.src5 td{padding-top:29px;padding-bottom:29px}
+table.src5 th:last-child,table.src5 td:last-child{text-align:right;padding-right:0}
+table.src5 td b{color:var(--ink);font-family:var(--display);font-size:38px;font-variant-numeric:tabular-nums;margin-right:3px}
+table.src5 tr.me td:first-child,table.src5 tr.me td b{color:var(--accent)}

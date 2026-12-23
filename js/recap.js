@@ -28,8 +28,8 @@ const Recap = (() => {
     const share = id => (A.catCount[id] || 0) / n;
     const order = ids.filter(id => A.catCount[id]).sort((a, b) => share(b) - share(a));
     const top = order[0] ?? 24;
-    const tn = A.trend ? Object.values(A.trend).reduce((a, b) => a + (+b || 0), 0) : 0;   // 인기 영상이 0개면 비교 카드를 빼고 '없음'으로 다룬다
-    const ts = id => tn ? (+A.trend[id] || 0) / tn : null;
+    // 비교 기준 = 평균 시청자(CJ메조미디어 설문, js/data.js). 설문에 없는 카테고리는 null
+    const ts = id => AVG_HAS.has(+id) ? avgOf(id) : null;
     const out = [];
 
     // 1. 표지: 피드 영상 한 칸씩, 색 = 분야
@@ -57,23 +57,23 @@ const Recap = (() => {
       : `<div class="huge hi">?</div><p class="sub">지도를 열면 바로 계산돼요.</p>`}
       <button class="rc-chip" data-go="s-atlas">지도 열어 보기</button>`});
 
-    // 3. 가장 많은 분야 vs 인기 영상
+    // 3. 가장 많은 분야 vs 평균 시청자
     const tTop = ts(top), tc = CAT_COLOR[top];
     // 밝은 카테고리 색(모래색·노랑·연두 등) 위에서는 흰 글자가 안 읽혀서 어두운 글자로
     const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
     out.push({name: '제일 많이 나온 카테고리', pad: tTop != null, onfill: share(top) >= .36, inkdark: lum(tc) > .27, sec: 's-report', html: `
       <div class="art"><i style="position:absolute;inset:auto 0 0 0;height:${pc(share(top))}%;background:${tc}"></i>
-        ${tTop != null ? `<i class="rc-band" style="background:${shade(tc, .55)}">한국 인기 영상 ${tn}개 중 ${esc(nameOf(top))} ${pc(tTop)}%</i>` : ''}</div>
+        ${tTop != null ? `<i class="rc-band" style="background:${shade(tc, .55)}">평균 시청자는 ${esc(nameOf(top))} ${pc(tTop)}%</i>` : ''}</div>
       <span class="k">제일 많이 나온 카테고리</span>
       <h2 class="t">내 피드의 주인공은<br>${catTag(top)}</h2>
       <div class="huge">${pc(share(top))}<small>%</small></div>
-      <p class="sub">${tTop != null ? (tTop > 0 ? `한국 인기 영상보다 ${(share(top) / tTop).toFixed(1)}배 많이 나와요.` : '한국 인기 영상에는 하나도 없는 카테고리예요.') : `피드 ${n}개 중 ${A.catCount[top]}개예요.`}</p>`});
+      <p class="sub">${tTop != null ? (share(top) >= tTop ? `평균 시청자보다 ${(share(top) / tTop).toFixed(1)}배 많이 나와요.` : `평균 시청자(${pc(tTop)}%)보다는 적게 나와요.`) : `피드 ${n}개 중 ${A.catCount[top]}개예요.`}</p>`});
 
-    // 4. 나와 남들 (인기 영상 비교가 있을 때)
-    if (tn){
-      // 차이 막대: 가운데 0에서 오른쪽 = 내 피드에 더 많음, 왼쪽 = 인기 영상에 더 많음.
+    // 4. 나와 남들 (평균 시청자와 비교)
+    {
+      // 차이 막대: 가운데 0에서 오른쪽 = 내 피드에 더 많음, 왼쪽 = 평균 시청자가 더 많이 봄.
       // 막대 길이 = 화면에 적힌 두 비율(반올림한 %)의 차이(%p). 양쪽 눈금은 같은 크기(±mx)라 좌우가 왜곡되지 않는다
-      const all = ids.map(id => ({id, a: pc(share(id)), b: pc(ts(id) || 0)})).map(r => ({...r, d: r.a - r.b})).filter(r => r.d);
+      const all = ids.filter(id => ts(id) != null).map(id => ({id, a: pc(share(id)), b: pc(ts(id) || 0)})).map(r => ({...r, d: r.a - r.b})).filter(r => r.d);
       // 차이가 큰 순서로 8개. 8번째와 차이가 같은 카테고리는 함께 넣는다(같은 −4%p인데 하나만 빠지지 않게).
       // 그래서 10개를 넘으면 그 같은 값 묶음을 통째로 뺀다 — 어느 쪽이든 같은 값이 갈라지지 않는다
       const byAbs = [...all].sort((x, y) => Math.abs(y.d) - Math.abs(x.d) || x.id - y.id);
@@ -87,22 +87,22 @@ const Recap = (() => {
       const mx = Math.max(10, Math.ceil(Math.max(0, ...rows.map(r => Math.abs(r.d))) / 10) * 10);
       const pick = g => g.slice(0, 2).map(r => nameOf(r.id)).join('·').length <= 8 ? g.slice(0, 2) : g.slice(0, 1);   // 제목이 두 줄을 넘지 않게
       const names = g => pick(g).map(r => catTag(r.id)).join('·'), lastName = g => nameOf(pick(g).at(-1).id);
-      const title = them.length && mine.length ? `인기 영상엔 ${names(them)},<br>내 피드엔 ${names(mine)}`
-        : them.length ? `인기 영상엔<br>${names(them)}${josa(lastName(them), '이', '가')} 더 많아요`
+      const title = them.length && mine.length ? `평균은 ${names(them)},<br>내 피드는 ${names(mine)}`
+        : them.length ? `평균 시청자는<br>${names(them)}${josa(lastName(them), '이', '가')} 더 많아요`
         : mine.length ? `내 피드엔<br>${names(mine)}${josa(lastName(mine), '이', '가')} 더 많아요`
-        : '내 피드와 한국 인기 영상은<br>카테고리 비중이 같아요';
+        : '내 피드와 평균 시청자는<br>카테고리 비중이 같아요';
       const row = r => `<div class="r"><span class="nm"><i style="background:${CAT_COLOR[r.id]}"></i>${esc(nameOf(r.id))}</span>
         <div class="tr"><i class="bar" style="${r.d > 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(r.d) / mx * 50}%;background:${CAT_COLOR[r.id]}"></i></div>
         <span class="v"><b>${r.d > 0 ? '+' : '−'}${Math.abs(r.d)}%p</b><small>${r.a}% · ${r.b}%</small></span></div>`;
       out.push({name: '남들과 다른 점', sec: 's-report', html: `
         <span class="k">남들과 다른 점</span>
         <h2 class="t">${title}</h2>
-        <p class="sub">한국 인기 영상 ${tn}개와 카테고리 비중을 비교했어요. 막대 길이가 비중 차이(%p)예요.</p>
+        <p class="sub">평균 시청자(CJ메조미디어 설문)와 카테고리 비중을 비교했어요. 막대 길이가 비중 차이(%p)예요.</p>
         <div class="rc-diff">
-          <div class="r ax"><span class="nm"></span><div class="tr"><em style="left:0">−${mx}</em><em style="left:25%">−${mx / 2}</em><em style="left:50%">0</em><em style="left:75%">+${mx / 2}</em><em style="left:100%">+${mx}</em></div><span class="v"><b>차이(%p)</b><small>내 피드 · 인기</small></span></div>
-          <div class="r dir"><span class="nm"></span><div class="tr"><span>← 인기 영상에<br>더 많음</span><span>내 피드에<br>더 많음 →</span></div><span class="v"></span></div>
+          <div class="r ax"><span class="nm"></span><div class="tr"><em style="left:0">−${mx}</em><em style="left:25%">−${mx / 2}</em><em style="left:50%">0</em><em style="left:75%">+${mx / 2}</em><em style="left:100%">+${mx}</em></div><span class="v"><b>차이(%p)</b><small>내 피드 · 평균</small></span></div>
+          <div class="r dir"><span class="nm"></span><div class="tr"><span>← 평균 시청자에<br>더 많음</span><span>내 피드에<br>더 많음 →</span></div><span class="v"></span></div>
           <div class="rows">${rows.map(row).join('')}</div>
-          ${all.length > rows.length ? `<p class="nt">차이가 큰 ${rows.length}개만 보여요. 나머지 ${all.length - rows.length}개는 차이가 ${Math.max(...all.filter(r => !rows.includes(r)).map(r => Math.abs(r.d)))}%p 이하예요.</p>` : ''}
+          ${all.length > rows.length ? `<p class="nt">차이가 큰 ${rows.length}개만 보여요. 나머지 ${all.length - rows.length}개는 차이가 ${Math.max(...all.filter(r => !rows.includes(r)).map(r => Math.abs(r.d)))}%p 이하예요. 설문에 없는 ${ids.filter(id => ts(id) == null).map(nameOf).join('·')}는 뺐어요.</p>` : ''}
         </div>`});
     }
 
@@ -235,6 +235,7 @@ const Recap = (() => {
       if (c.pad) el.classList.add('pad');
       if (c.onfill) el.classList.add('onfill');
       if (c.onfill && c.inkdark) el.classList.add('inkdark');
+      if (c.inkdark) el.dataset.ink = 'dark';
       el.setAttribute('aria-label', `${i + 1} / ${cards.length} ${c.name}`);
       el.querySelectorAll('.rc-tlg span').forEach((x, j) => x.style.setProperty('--i', j));
       el.querySelectorAll('.rc-tiles i, .rc-rank div, .rc-words span, .rc-db .r, .rc-stripes i, .rc-days div, .rc-how li, .rc-act, .rc-rplan li').forEach((x, j) => x.style.setProperty('--i', j));
@@ -266,7 +267,7 @@ const Recap = (() => {
 
   // 글자가 카드 밖으로 나가지 않게: 큰 숫자·키워드·제목을 넘치는 만큼 줄인다
   function fit(card){
-    card.classList.remove('fit1', 'fit2', 'fit3');
+    card.classList.remove('fit1', 'fit2', 'fit3'); card.style.paddingBottom = '';
     card.querySelectorAll('.huge').forEach(el => el.style.fontSize = '');
     card.querySelectorAll('.rc-words span').forEach(el => el.hidden = false);
     const over = () => card.scrollHeight > card.clientHeight + 1;
@@ -287,6 +288,28 @@ const Recap = (() => {
     if (over()) card.classList.add('fit3');   // 아주 낮은 화면: 제목·여백을 줄이고, 그래도 넘치는 목록·차트 줄은 카드 안에서 스크롤
     let g = 12;
     while (g-- && over()) card.querySelectorAll('.huge').forEach(el => el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * .94 + 'px');
+  }
+  // 바닥에 깔린 그림(색 띠·색칠한 면)은 글자 흐름과 따로 놓여서 넘침 검사에 안 걸린다 → 글자·단추 아래 끝을 재서 그림이 침범하지 않게 맞춘다
+  function clear(card){
+    const st = card.querySelector('.rc-stripes');
+    const below = el => el.offsetTop + el.offsetHeight;
+    if (st){
+      st.style.height = '';
+      const H = card.clientHeight, room = () => H - Math.max(...[...card.children].filter(e => e !== st && e.offsetHeight).map(below)) - 16;
+      if (room() < 96) card.classList.add('fit1');
+      if (room() < 96) card.classList.add('fit2');   // 아주 낮은 화면: 설명 문장을 빼고 띠 자리를 만든다
+      st.style.height = Math.max(56, Math.min(H * .44, room())) + 'px';
+    }
+    const big = card.querySelector('.huge'), tint = card.querySelector('.art > i[style*="height"]'), fill = card.classList.contains('onfill') && tint;
+    const sub = card.querySelector('.sub'); if (sub) sub.style.color = '';
+    if (tint && !fill && sub){   // 칠한 면이 낮을 때(36% 미만): 숫자는 면에 걸친 채 두고, 색 위에 놓인 회색 설명만 읽히는 색으로 바꾼다
+      const top = card.clientHeight * (1 - parseFloat(tint.style.height) / 100);
+      if (sub.offsetTop + sub.offsetHeight / 2 > top) sub.style.color = card.dataset.ink === 'dark' ? '#111118' : '#fff';
+    }
+    if (fill && big){   // 흰 숫자가 색칠한 면 위로 삐져나오면 숫자를 줄인다
+      let g = 14; const top = card.clientHeight * (1 - parseFloat(fill.style.height) / 100) + 10;
+      while (g-- && big.offsetTop < top) big.style.fontSize = parseFloat(getComputedStyle(big).fontSize) * .93 + 'px';
+    }
   }
   // 겹침 원: 원 크기는 남은 높이에 맞추고, 겹친 넓이 = 일치율 (원 하나 넓이 대비)
   // 일치율은 카테고리마다 두 비율 중 작은 쪽을 더한 값이라, 겹친 넓이로 그대로 그릴 수 있다
@@ -312,7 +335,7 @@ const Recap = (() => {
     const h = Math.floor(limit - dk.getBoundingClientRect().top - 12);
     if (h > 200){ dk.style.height = h + 'px'; dk.style.minHeight = Math.min(380, h) + 'px'; }
   }
-  function fitAll(){ fitDeck(); els.forEach(c => { fit(c); venn(c); }); }
+  function fitAll(){ fitDeck(); els.forEach(c => { fit(c); clear(c); venn(c); }); }
   window.visualViewport?.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { if (Tabs.current() === 'recap') fitAll(); }, 150); });
   // 모바일: 카드가 화면을 채우는 동안 아래 편향 지수 칩을 숨긴다 (style.css body.rc-inview)
   if ('IntersectionObserver' in window){
@@ -446,8 +469,8 @@ const Recap = (() => {
   requestAnimationFrame(() => lock(true));
   // 카드의 '자세히' 단추로 아래 장에 내려갔을 때: 보던 리캡 카드로 돌아가는 단추
   const back = document.createElement('button');
-  back.type = 'button'; back.className = 'rc-back'; back.hidden = true;
-  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>리캡 카드로 돌아가기';
+  back.type = 'button'; back.setAttribute('aria-label', '리캡 카드로 돌아가기'); back.className = 'rc-back'; back.hidden = true;
+  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>리캡 카드로 돌아가기</span>';
   document.body.append(back);
   const syncBack = () => { back.hidden = !(Tabs.current() === 'recap' && started && box.getBoundingClientRect().bottom < innerHeight * .35); };
   addEventListener('scroll', syncBack, {passive: true});

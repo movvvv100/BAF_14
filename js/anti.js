@@ -21,6 +21,8 @@
 */
 const ANTI = (() => {
   const W = {sem: .45, cat: .25, st: .15, pop: .15};
+  // 받침 있으면 '을', 없으면 '를' ('음악'을, '뉴스/정치'를)
+  const eulReul = w => { const c = String(w).replace(/[^가-힣]/g, '').slice(-1); return c && (c.charCodeAt(0) - 0xAC00) % 28 ? '을' : '를'; };
   const SUB = {diff: '같은 관심사, 다른 것', stance: '반대 입장', minor: '내 분야 마이너', fresh: '방금 올라옴', far: '사각지대 인기', foreign: '해외 인기'};
   // 세부 유형별 카드 등급 범위 [최저, 최고] (0 일반 · 1 희귀 · 2 영웅 · 3 전설 · 4 신화)
   const BAND = {diff: [0, 1], minor: [1, 2], fresh: [1, 2], stance: [2, 3], foreign: [2, 3], far: [2, 4]};
@@ -57,10 +59,7 @@ const ANTI = (() => {
   /* ── 평균 반사: 평범한 시청자(설문 10개 나이·성별 평균) 기준으로 내가 덜 보는 영역 ── */
   function reflect(A){
     const n = A.n || 1, me = CAT_IDS.map(id => (A.catCount[id] || 0) / n);
-    const groups = Object.values(STEREO.ageGender).flatMap(g => [g.남, g.여]).map(v => { const s = v.reduce((a, b) => a + b, 0) || 1; return v.map(x => x / s); });
-    // 설문에 없는 카테고리(자동차·과학기술·코미디·사회)는 0이 되지 않게 바닥값을 둔다
-    let avg = CAT_IDS.map((_, i) => Math.max(.03, groups.reduce((s, g) => s + g[i], 0) / groups.length));
-    const sa = avg.reduce((a, b) => a + b, 0); avg = avg.map(x => x / sa);
+    const avg = AVG_SHARE;   // 평균 시청자 (js/data.js, 사이트의 모든 비교와 같은 값)
     let anti = avg.map((a, i) => Math.max(0, 2 * a - me[i]));
     const s = anti.reduce((a, b) => a + b, 0) || 1; anti = anti.map(x => x / s);
     const max = Math.max(...me) || 1;
@@ -192,8 +191,8 @@ JSON만 출력: {"r":[[번호,d,s,q,f], ...]} 모든 후보를 빠짐없이, 숫
       if (!items.length) continue;
       const pool = {items, sub: 'far', tier, tag: CATS[x.id],
         reason: x.have === 0
-          ? `평범한 시청자는 '${CATS[x.id]}'를 ${avg}% 보는데, 내 피드에는 하나도 없었어요. 이 분야에서 가장 많이 본 영상부터 보여 드려요.`
-          : `평범한 시청자는 '${CATS[x.id]}'를 ${avg}% 보는데, 내 피드에는 ${A.n}개 중 ${x.have}개뿐이었어요. 이 분야 사람들은 아는데 나는 모를 영상이에요.`};
+          ? `평범한 시청자는 '${CATS[x.id]}'${eulReul(CATS[x.id])} ${avg}% 보는데, 내 피드에는 하나도 없었어요. 이 분야에서 가장 많이 본 영상부터 보여 드려요.`
+          : `평범한 시청자는 '${CATS[x.id]}'${eulReul(CATS[x.id])} ${avg}% 보는데, 내 피드에는 ${A.n}개 중 ${x.have}개뿐이었어요. 이 분야 사람들은 아는데 나는 모를 영상이에요.`};
       const k = Math.max(1, Math.round(catSlots * x.w / wsum / Math.max(1, items.length >= 3 ? 1 : 2)));
       for (let j = 0; j < Math.min(k, 4); j++) pools.cat.push(pool);   // 같은 묶음을 여러 번 넣어 칸 수를 비중에 맞춘다
     }

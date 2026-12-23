@@ -488,7 +488,8 @@ html.cp-lock, html.cp-lock body { overflow: hidden !important; }
   .cp-legend { display: none; }
 }
 @media (max-height: 560px) {   /* 낮은 화면(가로로 든 폰 등): 뜯을 팩을 높이에 맞춘다 */
-  .cp-pack--stage { --pw: clamp(100px, calc((100vh - 206px) / 1.5), 262px); }   /* 위 막대·안내·아래 줄(약 206px)을 빼고 남는 높이에 맞춘다 */
+  .cp-pack--stage { --pw: clamp(100px, calc((100vh - 206px) / 1.5), 262px); }
+  @supports (height: 100dvh) { .cp-pack--stage { --pw: clamp(100px, calc((100dvh - 206px) / 1.5), 262px); } }   /* 위 막대·안내·아래 줄(약 206px)을 빼고 남는 높이에 맞춘다 */
 }
 @media (max-height: 500px) and (orientation: landscape) {   /* 가로 폰: 다섯 장을 한 줄로, 크게 보기는 카드와 설명을 나란히 */
   .cp-row { --cw: min(17vw, 150px); flex-wrap: nowrap; }
@@ -511,3 +512,6 @@ html.cp-lock, html.cp-lock body { overflow: hidden !important; }
 /* 12/18 고화질 썸네일(sddefault 4:3, 위아래 검은 띠)을 16:9보다 세로가 긴 칸에 넣을 때: 높이를 4/3배로 키워 띠를 칸 밖으로 */
 img.yt-sd { position: absolute; top: 50%; left: 50%; width: auto !important; height: 133.34% !important; max-width: none; transform: translate(-50%, -50%); }
 .cp-art img.yt-sd { transform: translate(-50%, -50%) scale(1.04); }
+
+/* 12/22 '① 먼저' 이름표가 위 설명 글을 가리지 않게 자리를 비워 둔다 */
+.cp-packs:has(.cp-step) { padding-top: 34px; }

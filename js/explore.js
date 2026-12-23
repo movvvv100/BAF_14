@@ -54,13 +54,9 @@ const Explore = (() => {
     if (!dirtyExplore){ Universe.onExplore(newId); Iceberg.mark(); Article.mark(); }
     dispatchEvent(new Event('ebutuoy:explore'));
   }
-  // 비교 기준(한국 인기 영상) 대비 내 비중의 배수 — 유니버스 거리와 표지 제목이 같이 씀
-  // zero(id): 인기 영상에 그 분야가 0개 → 배수가 +1 보정값에서 나오므로 숫자로 말하지 않는다
-  function baseOf(A){
-    const tr = A.trend && Object.values(A.trend).some(v => +v > 0) ? A.trend : null, tn = tr ? Object.values(tr).reduce((a,b)=>a+b,0) : 0, K = CAT_IDS.length;   // 인기 영상이 비어 있으면 '고르게 볼 때'와 비교
-    // 인기 영상에 있는 카테고리는 보정 없이 실제 비중으로 나눈다(화면에 적힌 두 %로 나눈 값과 같게). 0개인 카테고리만 +1 보정값으로 자리만 잡고 숫자로는 말하지 않는다
-    return {fn: id => tr ? (tr[id] > 0 ? tr[id] / tn : 1 / (tn + K)) : 1/K, zero: id => !!tr && !tr[id], name: tr ? '한국 인기 영상' : '모든 카테고리가 고르게 나올 때', short: tr ? '인기 영상' : '고른 분포', n: tn};
-  }
+  // 비교 기준 = 평균 시청자(CJ메조미디어 설문, js/data.js AVG_SHARE) 대비 내 비중의 배수 — 유니버스 거리와 표지 제목이 같이 씀
+  // zero(id): 설문에 없는 카테고리 → 바닥값이라 '몇 배'라고 숫자로 말하지 않는다
+  function baseOf(){ return {fn: avgOf, zero: id => !AVG_HAS.has(+id), name: AVG_NAME, short: '평균'}; }
 
   /* ───────── 탐사 기록(기사) 모드: 표지 · 진행 막대 · 마무리 ───────── */
   const Article = {
@@ -84,7 +80,7 @@ const Explore = (() => {
       $('artCover').innerHTML = `
         <div class="kick">탐사 기록 · ${date} · 영상 ${A.n}개 분석${S.viewing ? ` · ${esc(S.viewing.label)}` : ''}</div>
         <h1>${title}</h1>
-        <p class="dek">홈 피드 영상 ${A.n}개를 읽고 ${B.name}${B.n ? ` ${B.n}개` : ''}와 비교했어요.</p>
+        <p class="dek">홈 피드 영상 ${A.n}개를 읽고 ${B.name}(CJ메조미디어 설문 1,000명)와 비교했어요.</p>
         <div class="art-stats">
           <div><small>편향 지수</small><b id="artBias"></b><span id="artBiasSub"></span></div>
           ${big.zero ? `<div><small>가장 많은 카테고리</small><b>${esc(CATS[top.id])} ${pct(top.s)}%</b><span>내 피드 ${A.n}개 중 ${A.catCount[top.id]}개</span></div>`
@@ -250,18 +246,18 @@ const Explore = (() => {
       const mx = Math.max(...CAT_IDS.map(share), .01);
       const me = Math.max(28, Math.min(R*.11, 46));
       const Rin = Math.max(R*0.3, me*1.6 + 40), Rmax = R*0.68, Rout = R*0.76;
-      // 거리 = 인기 영상보다 몇 배 많이 나오나(로그 눈금). 기준은 한국 인기 영상의 카테고리 비중, 없으면 고르게 1/15
+      // 거리 = 평균 시청자보다 몇 배 많이 나오나(로그 눈금)
       const BS = baseOf(A), base = BS.fn;
       const SPAN = 2;   // 2의 2제곱 = 4배 이상이면 가장 안쪽, 1/4 이하면 가장 바깥
       const rOf = L => Rin + (Rmax - Rin) * (SPAN - Math.max(-SPAN, Math.min(SPAN, L))) / (2*SPAN);
-      this.baseName = BS.name; this.baseShort = BS.short; this.baseN = BS.n;
+      this.baseName = BS.name; this.baseShort = BS.short;
       // 각도 = 내 피드 비중 순위: 1위부터 시계 방향으로 같은 간격 (같은 비중이면 카테고리 번호 순)
       const RANK = CAT_IDS.slice().sort((a, b) => share(b) - share(a) || CAT_IDS.indexOf(a) - CAT_IDS.indexOf(b));
       const ang = id => RANK.indexOf(id) / RANK.length * 2*Math.PI - Math.PI/4;   // 1위는 1시 반 자리에서 출발 (12시는 거리 눈금 글자 자리)
       const PR = 12 + Math.min(R*.075, 28);   // 가장 큰 행성의 반지름
       const planets = CAT_IDS.map(id => {
         const s = share(id), mine = s > 0, k = s / base(id);
-        const r = mine ? rOf(BS.zero(id) ? SPAN : Math.log2(k)) : Rout;   // 인기 영상에 0개인 카테고리는 배수를 셀 수 없으니(무한대) 맨 안쪽 고리에 둔다
+        const r = mine ? rOf(BS.zero(id) ? 0 : Math.log2(k)) : Rout;   // 설문에 없는 카테고리는 배수를 알 수 없으니 기준(1배) 고리에 둔다
         // 행성 넓이 = 내 피드 비중 (반지름 ∝ √비중, 0에서 시작). 한 번도 안 나온 카테고리는 크기 없는 작은 점선 표시
         return {id, s, mine, k, zero: BS.zero(id), a: ang(id), r, size: mine ? Math.max(3, PR*Math.sqrt(s/mx)) : 6};
       });
@@ -446,15 +442,36 @@ const Explore = (() => {
       // 1) 행성 이름이 다른 행성에 얹히거나 화면 밖이면 반대쪽·아래·위 중 빈 자리로. 지금 자리가 괜찮으면 그대로 둔다(왔다 갔다 깜빡임 방지)
       const place = this._place, frame = ($('uniBox') || svg).getBoundingClientRect();
       const bodies = [...svg.querySelectorAll('g.planet')].map(g => ({g, r: g.querySelector('.lit circle, image.pimg')?.getBoundingClientRect()}));
-      if (place) this.g.selectAll('g.planet').select('text.plabel').each(function(p){
-        if (!shown(this)) return;
-        const own = this.closest('g.planet');
-        const clear = () => { const r = box(this); return !r || (r.left >= frame.left + 2 && r.right <= frame.right - 2 && !bodies.some(b => b.g !== own && b.r && b.r.width && hit(r, b.r, 2))); };
-        const cur = this._alt || 0;
-        if (clear()) return;
-        for (const alt of [0, 1, 2, 3]){ if (alt === cur) continue; place(this, p, alt); if (clear()){ this._alt = alt; return; } }
-        place(this, p, cur);
-      });
+      // 기준 글자('평균만큼(1배)')와 범례도 피한다. 빈 자리가 없으면 행성만 피하는 원래 규칙으로
+      const lg = $('uniLegend'), avoid = [svg.querySelector('.reflab .zero'), lg].filter(e => e && +getComputedStyle(e).opacity > .05).map(box).filter(Boolean);
+      // 가운데 '나' 행성도 피한다 (고리까지 포함한 상자라 조금 줄여서)
+      const me = this.meG?.node() && box(this.meG.node());
+      if (me){ const cx = (me.left + me.right)/2, cy = (me.top + me.bottom)/2, h = Math.min(me.width, me.height, 44)/2; avoid.push({left:cx-h, right:cx+h, top:cy-h, bottom:cy+h}); }
+      // 여덟 자리(좌·우·아래·위·대각선)를 재서 덜 겹치는 곳으로. 비중 큰 행성부터 자리를 잡고, 지금 자리가 괜찮으면 안 옮긴다
+      if (place){
+        const over = (a, b, pad) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left) + pad) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) + pad);
+        const labs = []; this.g.selectAll('g.planet').select('text.plabel').each(function(p){ if (shown(this)) labs.push({el:this, p, own:this.closest('g.planet')}); });
+        labs.sort((a, b) => b.p.s - a.p.s).forEach(l => { l.r = box(l.el); });
+        labs.forEach((l, n) => {
+          const cost = r => {
+            if (!r) return 0;
+            let c = (Math.max(0, frame.left + 2 - r.left) + Math.max(0, r.right - frame.right + 2)) * 60;   // 화면 밖이 제일 나쁨
+            bodies.forEach(b => { if (b.g !== l.own && b.r && b.r.width) c += over(r, b.r, 1) * 1.5; });
+            avoid.forEach(a => { c += over(r, a, 1) * 2; });
+            labs.forEach((o, m) => { if (m !== n && o.r) c += over(r, o.r, 1) * (m < n ? 2 : .7); });   // 먼저 앉은 이름은 더 세게 피한다
+            return c;
+          };
+          const cur = l.el._alt || 0; let best = cur, br = l.r, min = cost(l.r);
+          if (min < 12) return;
+          const now = min;
+          for (let alt = 0; alt < 8; alt++){
+            if (alt === cur) continue;
+            place(l.el, l.p, alt); const r = box(l.el), c = cost(r);
+            if (c < min && c < now * .6){ min = c; best = alt; br = r; if (c < 1) break; }   // 확실히 나아질 때만 옮긴다(깜빡임 방지)
+          }
+          place(l.el, l.p, best); l.el._alt = best; l.r = br;
+        });
+      }
       const keep = [];
       svg.querySelectorAll('g.planet image.pimg, g.planet text.plabel, g.planet text.llabel').forEach(el => { if (shown(el)) { const r = box(el); if (r) keep.push(r); } });
       const tiers = [svg.querySelectorAll('.slabel text')];   // 거리 눈금 글자(2배·4배 이상)는 숨기지 않는다: 안쪽 행성 거리를 읽을 유일한 단서
@@ -482,6 +499,10 @@ const Explore = (() => {
             s.attr('text-anchor', 'middle').attr('x', dx).attr('y', p.size*1.1 + 14); return;
           }
         }
+        if (alt >= 4){   // 대각선: 4 오른쪽 위, 5 왼쪽 위, 6 오른쪽 아래, 7 왼쪽 아래
+          const l = alt % 2 === 1, up = alt < 6;
+          s.attr('text-anchor', l ? 'end' : 'start').attr('x', (l ? -1 : 1) * p.size * .6).attr('y', up ? -p.size - 3 : p.size + 13); return;
+        }
         if (alt >= 2){ s.attr('text-anchor', 'middle').attr('x', 0).attr('y', alt === 2 ? p.size*1.1 + 14 : -p.size*1.1 - 6); return; }
         const L = alt ? !left : left;
         s.attr('text-anchor', L ? 'end' : 'start').attr('x', (L ? -1 : 1) * gap).attr('y', 4);
@@ -492,6 +513,7 @@ const Explore = (() => {
     // 스크롤 진행도 p: 0 = 비중 순서로 한 줄, 1 = 우주에 배치 끝
     onScroll(force){
       const wrap = $('uniScroll'), box = $('uniBox'); if (!wrap || !box || !this.planets) return;
+      if (this._lgDirty) this.placeLegend();
       let p = 1;
       if (!this.reduced && innerWidth > 0){
         const top = parseFloat(getComputedStyle(box).top) || 0, rr = wrap.getBoundingClientRect();
@@ -557,7 +579,7 @@ const Explore = (() => {
         .attr('stroke', '#5fd8ff').attr('stroke-width', 1.6).attr('stroke-dasharray', '6 5').attr('stroke-opacity', .9);
       // 사각지대 행성은 꺼져 있다가, 그 카테고리 영상을 보면 켜진다
       this.g.selectAll('g.planet').attr('class', p => 'planet ' + (p.mine ? 'mine' : doneCat.has(p.id) ? 'opened' : 'off'))
-        .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}% · ${p.zero ? '인기 영상엔 없는 카테고리' : '인기 영상의 ' + (p.k >= 1 ? p.k.toFixed(1) + '배' : '1/' + (1/p.k).toFixed(1) + '배')}` : doneCat.has(p.id) ? `${CATS[p.id]} · 체험으로 새로 열린 카테고리` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`)
+        .attr('data-tip', p => p.mine ? `${CATS[p.id]} · 내 피드의 ${pct(p.s)}% · ${p.zero ? '평균 설문에 없는 카테고리' : '평균의 ' + (p.k >= 1 ? p.k.toFixed(1) + '배' : '1/' + (1/p.k).toFixed(1) + '배')}` : doneCat.has(p.id) ? `${CATS[p.id]} · 체험으로 새로 열린 카테고리` : `${CATS[p.id]} · 한 번도 안 나온 카테고리`)
         .select('text.plabel').style('fill', p => p.mine || doneCat.has(p.id) ? NEON[p.id] : null)
         .text(p => p.mine ? `${CATS[p.id]} ${pct(p.s)}%` : doneCat.has(p.id) ? `${CATS[p.id]} · 체험으로 열림` : CATS[p.id]);
       const blind = this.planets.filter(p => !p.mine), opened = blind.filter(p => doneCat.has(p.id)).length;
@@ -565,16 +587,43 @@ const Explore = (() => {
       $('uniHud').innerHTML = `<div class="u-eye">알고리즘 천체 투영도</div>
         <div class="u-stat">피드 영상 ${S.A.n}개 · 체험한 반대 영상 ${done.size}/${this.stars.length}개 · ${blind.length ? `안 나온 카테고리 ${blind.length}개 중 ${blind.length - opened}개 남음` : '안 나온 카테고리 없음'}</div>
         <div class="u-bar" title="체험한 반대 영상 ${done.size}/${this.stars.length}개"><i style="width:${(ratio*100).toFixed(1)}%"></i></div>`;
-      if (!$('uniLegend')) $('uniBox').insertAdjacentHTML('beforeend', `<div class="uni-legend" id="uniLegend"><b>읽는 법</b>
+      if (!$('uniLegend')) $('uniBox').insertAdjacentHTML('beforeend', `<div class="uni-legend" id="uniLegend"><b role="button" tabindex="0">읽는 법</b>
         <div class="lg-key"><i class="lg-area"></i>행성 넓이 = 내 피드에서의 비중</div>
-        <div class="lg-key"><i class="lg-ref"></i>'나'에 가까울수록 ${this.baseShort}보다 많이 나옴</div><div class="lg-sub">고리 한 칸 = 2배 · ${this.baseShort}에 없는 카테고리도 맨 안쪽</div>
+        <div class="lg-key"><i class="lg-ref"></i>'나'에 가까울수록 ${this.baseShort}보다 많이 나옴</div><div class="lg-sub">고리 한 칸 = 2배 · 설문에 없는 카테고리는 1배 자리</div>
         <div class="lg-hd">그 밖의 표시</div>
         <div><i class="lg-dash"></i>점선 행성 · 한 번도 안 나온 카테고리 (크기 고정)</div>
         <div><i class="lg-star"></i>옅은 별 · 반대 영상</div><div><i class="lg-dot"></i>밝은 별과 점선 · 체험한 반대 영상</div>
         <div class="lg-sub" style="margin-left:0">순서 = 비중이 큰 것부터 시계 방향</div>
-        <small>비교 기준 = ${this.baseName}${this.baseN ? ` ${this.baseN}개` : ''}</small></div>`);
+        <small>비교 기준 = ${this.baseName} (CJ메조미디어 설문)</small></div>`);
       // 좁은 화면(폰·아이패드 세로)에선 범례가 행성을 가려서 접어 두고, 누르면 펼친다
-      const lg = $('uniLegend'); if (lg && !lg._tog){ lg._tog = 1; lg.addEventListener('click', e => { e.stopPropagation(); lg.classList.toggle('open'); }); }
+      const lg = $('uniLegend'); if (lg && !lg._tog){
+        lg._tog = 1;
+        // PC는 펼친 채 시작하고 제목을 누르면 접힘(fold), 좁은 화면은 접힌 채 시작하고 누르면 펼침(open)
+        const narrow = () => matchMedia('(max-width:1100px)').matches, head = lg.querySelector('b');
+        const aria = () => head.setAttribute('aria-expanded', String(narrow() ? lg.classList.contains('open') : !lg.classList.contains('fold')));
+        const tog = () => { if (narrow()) lg.classList.toggle('open'); else this._fold = lg.classList.toggle('fold'); aria(); };
+        lg.classList.toggle('fold', !!this._fold); aria();   // 창 크기를 바꿔 다시 그려도 접어 둔 상태 유지
+        lg.addEventListener('click', e => { e.stopPropagation(); if (narrow() || e.target.closest('b')) tog(); });
+        head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.stopPropagation(); tog(); } });
+      }
+      this._lgDirty = true;
+    },
+    // PC: 범례가 행성 이름·체험한 영상 이름표를 덮지 않는 구석(오른쪽 위 → 오른쪽 아래 → 왼쪽 아래)을 골라 앉힌다
+    placeLegend(){
+      const lg = $('uniLegend'), box = $('uniBox'); if (!lg || !box || !box.offsetWidth) return;
+      this._lgDirty = false; lg.classList.remove('at-br', 'at-bl', 'fold');   // 자리는 펼친 크기로 고른다
+      if (matchMedia('(max-width:1100px)').matches) return;   // 좁은 화면은 접힌 단추라 자리 고를 필요 없음
+      const p0 = this.p;
+      try {
+        this.setProgress(1);   // 행성이 다 자리 잡은 모습으로 잠깐 놓고 잰 뒤 되돌린다 (같은 프레임 안이라 화면엔 안 보임)
+        const rs = [...box.querySelectorAll('g.planet text.plabel, g.planet circle, g.slabel text, #uniHud')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
+        const hit = () => { const L = lg.getBoundingClientRect(); return rs.reduce((n, r) => n + Math.max(0, Math.min(L.right, r.right) - Math.max(L.left, r.left)) * Math.max(0, Math.min(L.bottom, r.bottom) - Math.max(L.top, r.top)), 0); };
+        let best = '', min = hit();
+        for (const c of ['at-br', 'at-bl']){ if (min < 1) break; lg.classList.add(c); const h = hit(); lg.classList.remove(c); if (h < min - 1){ min = h; best = c; } }
+        if (best) lg.classList.add(best);
+      } catch (e) {}
+      lg.classList.toggle('fold', !!this._fold);
+      this.setProgress(p0 == null ? 0 : p0); this.p = p0;
     },
     onExplore(id){
       if (!this.g) return;
@@ -759,6 +808,9 @@ const Explore = (() => {
       this._act = act;
       const li = act - 1;
       oc.querySelectorAll('.ping').forEach(p => p.classList.toggle('dim', li >= 0 && li < LAYERS.length && +p.dataset.li !== li));
+      const hud = oc.querySelector('.dive-hud');
+      if (hud){ const h = hud.getBoundingClientRect();
+        hud.classList.toggle('under', [...oc.querySelectorAll('.dcard')].some(c => { const b = c.getBoundingClientRect(); return b.top < h.bottom + 8 && b.bottom > h.top - 8 && b.right > h.left && b.left < h.right; })); }
       $('bsMark').style.top = (focus*100).toFixed(2) + '%';
       $('bsDepth').textContent = depth.toLocaleString() + 'm';
       $('bsZone').textContent = act === 0 ? '수면' : act > LAYERS.length ? '해저' : LAYERS[act-1].zone;

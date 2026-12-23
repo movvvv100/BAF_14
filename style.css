@@ -546,10 +546,11 @@ details td:first-child,details th:first-child{text-align:left}
 .st-brow b{text-align:right;font:700 11px/1 "SF Mono","JetBrains Mono",ui-monospace,Menlo,monospace;color:#9cf2ab;font-variant-numeric:tabular-nums}
 
 /* 슬라이드(캡처 넘기기) 전환 시: CRT 창은 물러나고 #btnSkip만 좌하단 고정 유지 */
+.stage.sliding .st-win,.stage.sliding .st-chrome{transform:none;filter:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;contain:none;will-change:auto}   /* 이게 남아 있으면 건너뛰기의 fixed 기준이 창 안이 돼 가운데에 찌그러짐 */
 .stage.sliding .st-win{position:static;width:0;height:0;overflow:visible;background:none;border:0;box-shadow:none;pointer-events:none}
 .stage.sliding .st-chrome{background:none;border:0;padding:0;height:0}
 .stage.sliding .st-deck,.stage.sliding .st-dots,.stage.sliding .st-url,.stage.sliding .st-tabs,.stage.sliding .st-mute{display:none}
-.stage.sliding .skip{position:fixed;left:20px;bottom:16px;z-index:8;pointer-events:auto;background:rgba(15,18,16,.84);border-color:rgba(255,255,255,.22)}
+.stage.sliding .skip{position:fixed;white-space:nowrap;left:20px;bottom:16px;z-index:8;pointer-events:auto;background:rgba(15,18,16,.84);border-color:rgba(255,255,255,.22)}
 .slides{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;transition:filter .32s ease}
 .slides::after{content:"";position:absolute;inset:12px;border:1px solid rgba(110,231,135,.16);border-radius:10px;pointer-events:none;z-index:2}
 .slides img{width:100%;height:100%;object-fit:contain;background:#000}
@@ -1536,8 +1537,8 @@ body[data-tab="recap"] :is(#s-report,#s-spectrum,#s-others,#s-restore,#s-compare
 body[data-tab="recap"] :is(#s-spectrum,#s-others) .panels>.panel:first-child{border-top:0;padding-top:4px}
 body[data-tab="recap"] :is(#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) .panel.tool{background:color-mix(in srgb,var(--rc-ink) 5%,transparent);border-radius:20px;padding:24px 26px;margin-top:14px}
 /* 조작: 유튜브식 알약 셀렉터 · 명확한 비활성 버튼 대비 */
-body[data-tab="recap"] :is(#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) :is(select,.input){height:38px;border-radius:19px;border:1px solid var(--rc-line);background:color-mix(in srgb,var(--rc-ink) 7%,transparent);color:var(--rc-ink);font-size:13.5px;font-weight:600;padding:0 14px;transition:border-color .15s,background .15s}
-body[data-tab="recap"] :is(#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) select{appearance:none;-webkit-appearance:none;padding:0 34px 0 14px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a6a9b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:15px}
+body[data-tab="recap"] :is(#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) :is(select,.input){height:38px;border-radius:19px;border:1px solid var(--rc-line);background-color:color-mix(in srgb,var(--rc-ink) 7%,transparent);color:var(--rc-ink);font-size:13.5px;font-weight:600;padding:0 14px;transition:border-color .15s,background .15s}
+body[data-tab="recap"] :is(#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) select{appearance:none;-webkit-appearance:none;padding:0 34px 0 14px!important;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a6a9b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:15px}
 :root[data-theme="light"] body[data-tab="recap"] :is(#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b5f70' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
 body[data-tab="recap"] :is(#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) select:hover,body[data-tab="recap"] :is(#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) .input:focus{border-color:color-mix(in srgb,var(--rc-ink) 32%,transparent);background-color:color-mix(in srgb,var(--rc-ink) 11%,transparent)}
 body[data-tab="recap"] :is(#s-report,#s-spectrum,#s-others,#s-restore,#s-compare) .controls{gap:10px 12px}
@@ -1806,6 +1807,8 @@ html.touch .vg-go{padding-left:16px}
 .rc-dots i.hi{width:5px;height:5px;margin:-1px 0 0 -1px;background:var(--rc-hi);opacity:1}
 /* 유니버스 범례·거리 눈금 */
 .uni-legend{right:22px;top:22px;width:254px;line-height:1.7;background:rgba(4,8,20,.9)!important}
+.uni-legend.at-br{top:auto;bottom:22px}
+.uni-legend.at-bl{top:auto;bottom:22px;right:auto;left:22px}
 .uni-legend .lg-star{background:#a9d8ff;width:5px;height:5px;margin:0 11px 0 3px;vertical-align:2px}
 .uni-legend .lg-area{background:rgba(232,238,255,.85)}
 .uni-legend .lg-sub{font-size:12px;line-height:1.45;margin:0 0 4px 19px}
@@ -2390,3 +2393,47 @@ body[data-tab="explore"] .dcard .dk{color:var(--c,#7ee8ff)}
 .cp-entry-nav span:first-of-type{overflow:hidden;text-overflow:ellipsis}
 .cp-entry-nav[hidden]{display:none}
 .cp-entry-cnt{margin-left:auto;flex:none;font:500 12px/1 var(--font);color:var(--text-3);font-variant-numeric:tabular-nums}
+
+/* 12/22 겹침 점검 */
+.rc-miss span.more{opacity:1;width:auto;height:auto;margin:0;display:inline;cursor:inherit}   /* 피드 카드 ⋮ 단추용 .more 규칙(투명)이 섞여 '외 N개'가 안 보이던 것 */
+.rc-back[hidden]{display:none}
+.dive-hud{transition:opacity .2s}
+.dive-hud.under{opacity:0}
+.legend{flex-wrap:wrap;row-gap:6px}
+.legend>span:not(.lg-note){white-space:nowrap}
+@media(max-width:640px){
+  .rc-back{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}
+  .rc-back span{display:none}
+  .desc .mk{margin:0 12px 0 0}
+  .rc-diff .r{column-gap:12px}
+  .rc-diff .ax .v small{font-size:11px;letter-spacing:-.03em}
+}
+
+/* 12/23 PC 점검: 낮은 화면(노트북·빔프로젝터 720p)에선 유니버스 범례를 조금 줄여 행성 이름을 덜 가리게 */
+@media(min-width:1101px) and (max-height:800px){
+  .uni-legend{width:236px;padding:9px 12px 8px;line-height:1.5;font-size:11.5px}
+  .uni-legend .lg-sub,.uni-legend b span,.uni-legend small{font-size:11px;line-height:1.35}
+  .uni-legend .lg-sub{margin-bottom:2px}
+}
+/* 12/23 PC 점검: 낮은 PC 화면(1280×720)에선 카드가 좁아 '인기 영상에 더 많음 / 내 피드에 더 많음' 두 설명이 붙어 읽힘
+   → 가운데 0선을 기준으로 왼쪽·오른쪽에 붙여, 칸이 좁아도 서로 닿지 않게 */
+@media(min-width:701px){
+  .rc-diff .dir .tr span{position:absolute;top:0;white-space:nowrap}
+  .rc-diff .dir .tr span:first-child{right:50%;padding-right:7px;text-align:right}
+  .rc-diff .dir .tr span:last-child{left:50%;padding-left:7px;text-align:left}
+}
+/* 12/23 폰 점검: 아이폰 SE처럼 보이는 높이가 600px 안 되는 폰에선 '직접 해 보기' 6줄이 카드 밖으로 잘림 → 작은 설명 줄을 접어 6줄이 다 보이게 */
+@media(max-width:640px) and (max-height:600px){.rc-act{padding:8px 2px}.rc-act span{display:none}}
+/* 사파리 주소 막대가 보일 때 100vh는 실제 보이는 높이보다 커서 질문 창 아래가 잘릴 수 있음 → 보이는 높이(dvh) 기준 */
+.ask-box{max-height:calc(100dvh - 32px)}
+/* 유니버스 범례 접기: PC는 펼친 채 시작, 제목 줄을 누르면 접힘 */
+.uni-legend b[role=button]{pointer-events:auto;cursor:pointer}
+.uni-legend b[role=button]:focus-visible{outline:2px solid #7fb8ff;outline-offset:3px;border-radius:4px}
+@media(min-width:1101px){
+  .uni-legend b[role=button]::after{content:"접기";float:right;font-weight:500;font-size:12px;color:#9cc8ff}
+  .uni-legend b[role=button]:hover::after{text-decoration:underline}
+  .uni-legend.fold{width:auto;padding:0;line-height:1.2}
+  .uni-legend.fold>:not(b){display:none}
+  .uni-legend.fold b[role=button]{border:0;margin:0;padding:10px 16px}
+  .uni-legend.fold b[role=button]::after{content:" 보기";float:none;font:inherit;color:inherit}
+}
